@@ -15,8 +15,23 @@ createClient(url, anonKey, { db: { schema: 'wsai' } });
 ```
 
 For PostgREST to serve the schema to the authenticated client, add it once:
-**Dashboard → Settings → API → Exposed schemas → add `wsai`** (alongside
-`public`, `gna`).
+**Dashboard → Settings → Data API → Exposed schemas → add `wsai`** (alongside
+`public`, `gna`). *(In the current dashboard the old "API" settings page is
+split into "Data API" and "API Keys"; exposed schemas + the Project URL live
+under Data API.)*
+
+### Keys (current dashboard)
+
+Supabase's new key system maps onto our env vars directly:
+
+| Env var | New key | Notes |
+|---|---|---|
+| `PUBLIC_SUPABASE_ANON_KEY` | **Publishable** (`sb_publishable_…`) | browser-safe (RLS on) |
+| `SUPABASE_SERVICE_ROLE_KEY` | **Secret** (`sb_secret_…`) | server-side only; bypasses RLS |
+
+The legacy `anon` / `service_role` JWT keys still work (under the "Legacy" tab).
+Since WSAI shares this project with GNA, reusing the keys GNA already uses is
+the least-moving-parts option.
 
 ## Migrations
 
