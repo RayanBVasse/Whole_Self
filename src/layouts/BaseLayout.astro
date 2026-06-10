@@ -1,0 +1,65 @@
+---
+/**
+ * BaseLayout — shared chrome for both public marketing pages and /app/*.
+ *
+ * Mirrors the Global Narrative Atlas layout conventions so the Living
+ * Literature platforms stay visually and structurally consistent. Design
+ * tokens are imported once here; header / footer render via components;
+ * fonts load from the Google CDN (Fraunces + JetBrains Mono).
+ */
+import '../styles/tokens.css';
+import Nav from '../components/Nav.astro';
+import Footer from '../components/Footer.astro';
+
+interface Props {
+  title: string;
+  description: string;
+  /** Path of this page, e.g. "/methods/" — used to set aria-current and og:url */
+  pathname: string;
+  /** Optional OG title override; defaults to `title` */
+  ogTitle?: string;
+  /** When true, emits <meta name="robots" content="noindex, nofollow" /> in <head>. */
+  noindex?: boolean;
+}
+
+const { title, description, pathname, ogTitle, noindex } = Astro.props;
+
+const SITE_ORIGIN = 'https://wsai.living-literature.org';
+const url = SITE_ORIGIN + pathname;
+---
+
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content={description} />
+    <meta name="author" content="Rayan B. Vasse" />
+    {noindex && <meta name="robots" content="noindex, nofollow" />}
+    <meta property="og:title" content={ogTitle ?? title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content={url} />
+    <link rel="canonical" href={url} />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <title>{title}</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,300;1,9..144,400&family=JetBrains+Mono:wght@400;500&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body>
+    <a href="#main" class="skip-link">Skip to content</a>
+
+    <Nav pathname={pathname} />
+
+    <main id="main">
+      <slot />
+    </main>
+
+    <Footer />
+  </body>
+</html>

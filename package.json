@@ -1,0 +1,21 @@
+{
+  "name": "wsai-platform",
+  "type": "module",
+  "version": "0.1.0",
+  "description": "Whole Self with AI — public site and platform for AI-driven, scientifically-grounded self-awareness methods. A platform of Living Literature.",
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "astro": "astro"
+  },
+  "dependencies": {
+    "@astrojs/vercel": "^10.0.6",
+    "@supabase/ssr": "^0.10.2",
+    "@supabase/supabase-js": "^2.105.3",
+    "astro": "^6.2.2"
+  }
+}

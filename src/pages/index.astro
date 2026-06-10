@@ -1,0 +1,78 @@
+---
+/**
+ * Homepage — PLACEHOLDER.
+ *
+ * This is intentionally minimal. The real hero, narrative, and section
+ * structure will be built from the WSAI overview document once it is
+ * available. The markup below exists so the site builds, runs, and deploys
+ * to Vercel today.
+ */
+import BaseLayout from '../layouts/BaseLayout.astro';
+---
+
+<BaseLayout
+  title="Whole Self with AI — Living Literature"
+  description="AI-driven, scientifically-grounded methods for self-awareness. A platform of Living Literature."
+  pathname="/"
+>
+  <section class="hero container">
+    <p class="hero__eyebrow">Living Literature</p>
+    <h1 class="hero__title">Whole Self with AI</h1>
+    <p class="hero__lede">
+      A collection of AI-driven, scientifically-grounded methods for
+      self-awareness. This site is being built — the full overview and
+      method suite are coming soon.
+    </p>
+    <p class="hero__note">
+      <span class="tag">Scaffold</span>
+      Foundation matches the Living Literature platform stack
+      (Astro · Vercel · Supabase-ready).
+    </p>
+  </section>
+</BaseLayout>
+
+<style>
+  .hero {
+    padding: clamp(3rem, 10vw, 7rem) 1.5rem;
+    max-width: var(--narrow-max);
+  }
+  .hero__eyebrow {
+    font-family: var(--mono);
+    font-size: var(--fs-sm);
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--ink-faint);
+    margin: 0 0 1rem;
+  }
+  .hero__title {
+    font-size: clamp(2.6rem, 7vw, 4.4rem);
+    line-height: 1.05;
+    font-weight: 400;
+    margin: 0 0 1.4rem;
+  }
+  .hero__lede {
+    font-size: var(--fs-lg);
+    color: var(--ink-soft);
+    margin: 0 0 2.4rem;
+  }
+  .hero__note {
+    font-family: var(--mono);
+    font-size: var(--fs-sm);
+    color: var(--ink-faint);
+    border-top: 1px solid var(--rule);
+    padding-top: 1.4rem;
+    display: flex;
+    gap: 0.75rem;
+    align-items: baseline;
+    flex-wrap: wrap;
+  }
+  .tag {
+    background: var(--ochre);
+    color: var(--paper);
+    padding: 0.15rem 0.6rem;
+    border-radius: 3px;
+    font-size: var(--fs-xs);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+</style>

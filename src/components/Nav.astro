@@ -1,0 +1,58 @@
+---
+/**
+ * Site header / primary navigation.
+ *
+ * Active state is derived from `pathname` via prefix match against each
+ * NavItem.match. The nav set below is a minimal placeholder — the real
+ * information architecture will be filled in once the WSAI overview lands.
+ */
+interface Props {
+  pathname: string;
+}
+
+const { pathname } = Astro.props;
+
+type NavItem = { href: string; label: string; match: string };
+const navItems: NavItem[] = [
+  // Placeholder — replace with real sections from the WSAI overview.
+  { href: '/methods/', label: 'Methods', match: '/methods' },
+  { href: '/about/', label: 'About', match: '/about' },
+];
+---
+
+<header class="site-header">
+  <div class="site-header__inner">
+    <a href="/" class="site-header__brand" aria-label="Whole Self with AI — home">
+      Whole Self with AI <span class="site-header__sub">Living Literature</span>
+    </a>
+
+    <nav class="site-nav" aria-label="Primary">
+      <ul class="site-nav__list">
+        {navItems.map((item) => {
+          const isCurrent = pathname.startsWith(item.match);
+          return (
+            <li>
+              <a
+                class="site-nav__link"
+                href={item.href}
+                aria-current={isCurrent ? 'page' : undefined}
+              >
+                {item.label}
+              </a>
+            </li>
+          );
+        })}
+      </ul>
+
+      <div class="site-nav__signin">
+        <a
+          class="site-nav__link"
+          href="/app"
+          aria-current={pathname.startsWith('/app') ? 'page' : undefined}
+        >
+          Sign in →
+        </a>
+      </div>
+    </nav>
+  </div>
+</header>
