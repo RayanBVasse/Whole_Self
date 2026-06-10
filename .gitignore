@@ -31,3 +31,11 @@ Thumbs.db
 # local env templates
 .env.local
 .env.*.local
+
+# generated safety-parity artifacts (rebuilt by CI and locally before tests)
+safety-parity/corpus.json
+safety-parity/oracle.json
+
+# Python bytecode (from running the vendored oracle locally)
+__pycache__/
+*.pyc

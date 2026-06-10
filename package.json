@@ -10,12 +10,19 @@
     "dev": "astro dev",
     "build": "astro build",
     "preview": "astro preview",
-    "astro": "astro"
+    "astro": "astro",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "parity:build-corpus": "node safety-parity/build-corpus.mjs",
+    "oracle:verify": "node safety-parity/verify-oracle-checksums.mjs"
   },
   "dependencies": {
     "@astrojs/vercel": "^10.0.6",
     "@supabase/ssr": "^0.10.2",
     "@supabase/supabase-js": "^2.105.3",
     "astro": "^6.2.2"
+  },
+  "devDependencies": {
+    "vitest": "^3.2.4"
   }
 }

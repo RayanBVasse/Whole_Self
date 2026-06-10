@@ -1,0 +1,43 @@
+name: safety-gates
+
+# The hard gate. The two deterministic walls (crisis gate + refusal filter) and
+# their parity against the Python oracle must be green before any LLM endpoint
+# ships. This workflow is the enforcement point.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  safety:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Verify vendored Python oracle checksums
+        run: npm run oracle:verify
+
+      - name: Build deterministic parity corpus
+        run: npm run parity:build-corpus
+
+      - name: Generate Python oracle results
+        run: python safety-parity/oracle.py
+
+      - name: Run safety batteries + differential parity (Vitest)
+        run: npm test
