@@ -2,9 +2,9 @@
 /**
  * Site header / primary navigation.
  *
- * Active state is derived from `pathname` via prefix match against each
- * NavItem.match. The nav set below is a minimal placeholder — the real
- * information architecture will be filled in once the WSAI overview lands.
+ * The public site is currently a single landing page, so the primary nav
+ * uses in-page anchors. `pathname` is accepted for API parity with the
+ * BaseLayout and future multi-page expansion.
  */
 interface Props {
   pathname: string;
@@ -12,12 +12,14 @@ interface Props {
 
 const { pathname } = Astro.props;
 
-type NavItem = { href: string; label: string; match: string };
+type NavItem = { href: string; label: string };
 const navItems: NavItem[] = [
-  // Placeholder — replace with real sections from the WSAI overview.
-  { href: '/methods/', label: 'Methods', match: '/methods' },
-  { href: '/about/', label: 'About', match: '/about' },
+  { href: '/#indices', label: 'The five indices' },
+  { href: '/#how', label: 'How it works' },
+  { href: '/#different', label: 'Why it differs' },
 ];
+
+void pathname;
 ---
 
 <header class="site-header">
@@ -28,29 +30,16 @@ const navItems: NavItem[] = [
 
     <nav class="site-nav" aria-label="Primary">
       <ul class="site-nav__list">
-        {navItems.map((item) => {
-          const isCurrent = pathname.startsWith(item.match);
-          return (
-            <li>
-              <a
-                class="site-nav__link"
-                href={item.href}
-                aria-current={isCurrent ? 'page' : undefined}
-              >
-                {item.label}
-              </a>
-            </li>
-          );
-        })}
+        {navItems.map((item) => (
+          <li>
+            <a class="site-nav__link" href={item.href}>{item.label}</a>
+          </li>
+        ))}
       </ul>
 
       <div class="site-nav__signin">
-        <a
-          class="site-nav__link"
-          href="/app"
-          aria-current={pathname.startsWith('/app') ? 'page' : undefined}
-        >
-          Sign in →
+        <a class="site-nav__link" href="mailto:rayan@living-literature.org?subject=Whole%20Self%20with%20AI%20%E2%80%94%20early%20access">
+          Request access →
         </a>
       </div>
     </nav>

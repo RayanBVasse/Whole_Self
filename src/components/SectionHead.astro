@@ -1,0 +1,30 @@
+---
+/**
+ * Reusable §-numbered section header.
+ *
+ * <SectionHead
+ *   number="01"
+ *   kicker="The cost case"
+ *   title="What changes when the <em>administrator</em> is no longer the bottleneck."
+ *   blurb="Optional plain-text blurb."
+ * />
+ */
+interface Props {
+  number: string;
+  kicker: string;
+  title: string;        // HTML allowed (e.g. <em> for emphasis)
+  blurb?: string;
+}
+const { number, kicker, title, blurb } = Astro.props;
+---
+
+<div class="section-head">
+  <div>
+    <div class="label">§ {number} {kicker}</div>
+  </div>
+  <div>
+    <h2 set:html={title}></h2>
+    {blurb && <p class="blurb">{blurb}</p>}
+    <slot />
+  </div>
+</div>

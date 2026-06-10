@@ -1,78 +1,345 @@
 ---
 /**
- * Homepage — PLACEHOLDER.
+ * /  —  Whole Self with AI landing page
  *
- * This is intentionally minimal. The real hero, narrative, and section
- * structure will be built from the WSAI overview document once it is
- * available. The markup below exists so the site builds, runs, and deploys
- * to Vercel today.
+ * Single static marketing page for the Psychometric Synthesis Platform:
+ * five umbrella indices integrating peer-reviewed instruments, an elicited
+ * intake, deterministic cross-validation, and bounded AI interpretation.
+ *
+ * Content grounded in D-e_Project_Plan_PsychometricSynthesis.md (5 Jun 2026).
  */
 import BaseLayout from '../layouts/BaseLayout.astro';
+import SectionHead from '../components/SectionHead.astro';
+
+type Index = {
+  code: string;
+  group: string;
+  title: string;
+  body: string;
+  grounding: string;
+};
+
+const indices: Index[] = [
+  {
+    code: 'STI',
+    group: 'Self-architecture',
+    title: 'Solitude Tolerance Index',
+    body:
+      'The capacity to be alone — chosen versus imposed solitude, the settings that suit you, and whether you use time alone for emotional repair or merely endure it.',
+    grounding: 'Storr · Winnicott · Long & Averill · Nguyen, Ryan & Deci',
+  },
+  {
+    code: 'PFI',
+    group: 'Self-architecture',
+    title: 'Persona Fluidity Index',
+    body:
+      'How the self shifts across contexts — which roles feel authentic and which feel costumed, where you sit on the identity diffusion–achievement spectrum, and your protean capacity to hold many voices without dissolving.',
+    grounding: 'Goffman · Markus & Nurius · Hermans · Marcia · Lifton',
+  },
+  {
+    code: 'BTI',
+    group: 'Self-architecture',
+    title: 'Bonding Tribes Index',
+    body:
+      'Attachment and belonging — fusion, transactional, organic, and autonomy patterns mapped onto the established adult-attachment styles, with a secure-base and inclusion-of-other reading.',
+    grounding: 'Bowlby · Ainsworth · Hazan & Shaver · Mikulincer & Shaver',
+  },
+  {
+    code: 'CCI',
+    group: 'Self-architecture',
+    title: 'Cross-Cultural Index',
+    body:
+      'Bicultural identity integration, cultural frame-switching, and sociocultural adaptation — adapted directly from published cross-cultural instruments.',
+    grounding: 'Benet-Martínez & Haritatos (BIIS) · Searle & Ward (SCAS) · Hong et al.',
+  },
+  {
+    code: 'PRI',
+    group: 'Inner life',
+    title: 'Psychological Richness Index',
+    body:
+      'Four inner-life sub-scales in one composite — psychological richness, narrative identity, curiosity, and self-reflection & insight — scored individually and as a whole.',
+    grounding: 'Oishi · McLean / NISE · Kashdan (5DCR) · Grant (SRIS)',
+  },
+];
+
+type Step = { n: string; title: string; body: string };
+const steps: Step[] = [
+  {
+    n: '01',
+    title: 'Elicited intake',
+    body:
+      'Established, peer-reviewed questionnaires under five umbrella indices. Likert items, staggered across sessions, resumable — no clinical appointment, no waiting room.',
+  },
+  {
+    n: '02',
+    title: 'Narrative in your own words',
+    body:
+      'Optional reflective prompts capture how you actually talk about your life — the naturalistic text the scores can be checked against.',
+  },
+  {
+    n: '03',
+    title: 'Cross-validation',
+    body:
+      'Your self-report scores are compared, deterministically, against text features from your narrative. Where the two diverge by more than a standard deviation, the platform surfaces it as an interesting tension — no AI judgement involved.',
+  },
+  {
+    n: '04',
+    title: 'Bounded AI interpretation',
+    body:
+      'A schema-constrained model synthesises your structured scores — never the raw text — into a short, personalised summary. It is prohibited from speculating beyond what the scores support.',
+  },
+];
+
+const guarantees = [
+  'No expert validator needed',
+  'No clinical license required',
+  'No black-box AI scoring',
+];
+
+const differences = [
+  'Combines multiple peer-reviewed instruments under one accessible architecture.',
+  'Pairs self-report with analysis of your own elicited narrative.',
+  'Cross-validates self-report scores against your naturalistic text.',
+  'Applies bounded AI interpretation — synthesis of structured scores, not LLM-as-judge.',
+  'Tracks every dimension longitudinally in a single instrument.',
+];
 ---
 
 <BaseLayout
-  title="Whole Self with AI — Living Literature"
-  description="AI-driven, scientifically-grounded methods for self-awareness. A platform of Living Literature."
+  title="Whole Self with AI — an integrated instrument for self-awareness"
+  description="Fifteen years of scattered psychometric work, integrated into one elicited-intake instrument with bounded AI interpretation. Five umbrella indices, grounded in peer-reviewed literature. A platform of Living Literature."
   pathname="/"
 >
-  <section class="hero container">
-    <p class="hero__eyebrow">Living Literature</p>
-    <h1 class="hero__title">Whole Self with AI</h1>
-    <p class="hero__lede">
-      A collection of AI-driven, scientifically-grounded methods for
-      self-awareness. This site is being built — the full overview and
-      method suite are coming soon.
-    </p>
-    <p class="hero__note">
-      <span class="tag">Scaffold</span>
-      Foundation matches the Living Literature platform stack
-      (Astro · Vercel · Supabase-ready).
-    </p>
+  <!-- HERO -->
+  <header class="hero container">
+    <div class="hero__inner">
+      <div>
+        <div class="label">A Living Literature platform · est. 2026</div>
+        <h1>Your <em>whole self</em>, measured in one place.</h1>
+        <p class="lead">
+          Fifteen years of scattered psychometric work, integrated into one
+          elicited-intake instrument with bounded AI interpretation.
+        </p>
+        <div class="hero__actions">
+          <a class="btn primary" href="mailto:rayan@living-literature.org?subject=Whole%20Self%20with%20AI%20%E2%80%94%20early%20access">Request early access →</a>
+          <a class="btn" href="#how">How it works</a>
+        </div>
+      </div>
+      <aside class="hero__aside">
+        <ul class="guarantees">
+          {guarantees.map((g) => <li>{g}</li>)}
+        </ul>
+        <p class="hero__aside-note">
+          Grounded in already-validated, peer-reviewed literature — not a new
+          test demanding fresh validation, and not a clinician in disguise.
+        </p>
+      </aside>
+    </div>
+  </header>
+
+  <!-- §01 THE CLAIM -->
+  <section class="section section--tinted" id="claim">
+    <div class="container">
+      <SectionHead
+        number="01"
+        kicker="The claim"
+        title="The literature is <em>scattered.</em> Your self isn't."
+        blurb="Solitude, persona, bonding, culture, inner richness — each has a mature research literature and its own validated scales, scored in different labs, in different decades, never together. Whole Self with AI synthesises that work into a single architecture: five umbrella indices, each aggregating established instruments into one accessible score and an interpretive structure you can actually read."
+      />
+    </div>
+  </section>
+
+  <!-- §02 THE FIVE INDICES -->
+  <section class="section" id="indices">
+    <div class="container">
+      <SectionHead
+        number="02"
+        kicker="The five indices"
+        title="Four read the <em>architecture</em> of the self. One reads its <em>inner life.</em>"
+      />
+      <div class="grid grid--3 index-grid">
+        {indices.map((ix) => (
+          <article class="card index-card">
+            <p class="card__eyebrow">{ix.code} · {ix.group}</p>
+            <h3 class="card__title">{ix.title}</h3>
+            <p class="card__body">{ix.body}</p>
+            <p class="index-card__grounding">{ix.grounding}</p>
+          </article>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <!-- §03 HOW IT WORKS -->
+  <section class="section section--tinted" id="how">
+    <div class="container">
+      <SectionHead
+        number="03"
+        kicker="How it works"
+        title="Self-report, checked against your <em>own words.</em>"
+        blurb="The cross-validation layer is what makes the instrument honest: where what you report and how you narrate diverge, the platform shows you the tension rather than smoothing it over."
+      />
+      <div class="grid grid--2 steps">
+        {steps.map((s) => (
+          <div class="step">
+            <span class="step__n">{s.n}</span>
+            <div>
+              <h3 class="step__title">{s.title}</h3>
+              <p class="step__body">{s.body}</p>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <!-- §04 WHY IT DIFFERS -->
+  <section class="section" id="different">
+    <div class="container">
+      <SectionHead
+        number="04"
+        kicker="Why it differs"
+        title="A white square the field hasn't <em>shipped.</em>"
+        blurb="Plenty of work bridges parts of this — NISE for narrative identity, PERMA for flourishing, the Dialogical Self for multiplicity, attachment for bonding. None brings the whole architecture together. What no existing tool does:"
+      />
+      <ul class="diff-list">
+        {differences.map((d) => <li>{d}</li>)}
+      </ul>
+    </div>
+  </section>
+
+  <!-- CTA -->
+  <section class="section section--tinted" id="access">
+    <div class="container cta">
+      <h2>Built openly, launching as a closed beta.</h2>
+      <p>
+        Whole Self with AI is in active development. The first release walks you
+        through the five indices, returns your scores and interpretive bands, and
+        adds the elicited cross-validation that makes it novel. If you'd like to be
+        among the first to try it, get in touch.
+      </p>
+      <div class="hero__actions">
+        <a class="btn primary" href="mailto:rayan@living-literature.org?subject=Whole%20Self%20with%20AI%20%E2%80%94%20early%20access">Request early access →</a>
+        <a class="btn" href="https://www.living-literature.org/">About Living Literature</a>
+      </div>
+    </div>
   </section>
 </BaseLayout>
 
 <style>
-  .hero {
-    padding: clamp(3rem, 10vw, 7rem) 1.5rem;
-    max-width: var(--narrow-max);
+  .hero__inner {
+    display: grid;
+    grid-template-columns: 1.4fr 1fr;
+    gap: 3rem;
+    align-items: start;
+    max-width: var(--max);
+    margin: 0 auto;
   }
-  .hero__eyebrow {
-    font-family: var(--mono);
-    font-size: var(--fs-sm);
-    letter-spacing: 0.18em;
-    text-transform: uppercase;
-    color: var(--ink-faint);
-    margin: 0 0 1rem;
+  .hero__aside {
+    border-left: 2px solid var(--ink);
+    padding-left: 1.6rem;
+    margin-top: 0.5rem;
   }
-  .hero__title {
-    font-size: clamp(2.6rem, 7vw, 4.4rem);
-    line-height: 1.05;
-    font-weight: 400;
+  .guarantees {
+    list-style: none;
     margin: 0 0 1.4rem;
+    padding: 0;
   }
-  .hero__lede {
-    font-size: var(--fs-lg);
+  .guarantees li {
+    font-family: var(--serif);
+    font-style: italic;
+    font-size: 1.15rem;
+    color: var(--ink);
+    padding: 0.55rem 0;
+    border-bottom: 1px solid var(--rule);
+  }
+  .guarantees li:first-child { padding-top: 0; }
+  .hero__aside-note {
+    font-size: 0.95rem;
     color: var(--ink-soft);
-    margin: 0 0 2.4rem;
+    margin: 1.2rem 0 0;
   }
-  .hero__note {
+
+  /* Indices */
+  .index-grid { margin-top: 2.6rem; }
+  .index-card { display: flex; flex-direction: column; }
+  .index-card__grounding {
     font-family: var(--mono);
-    font-size: var(--fs-sm);
+    font-size: 0.7rem;
+    line-height: 1.5;
+    letter-spacing: 0.04em;
     color: var(--ink-faint);
+    margin: 1.1rem 0 0;
+    padding-top: 0.9rem;
     border-top: 1px solid var(--rule);
-    padding-top: 1.4rem;
-    display: flex;
-    gap: 0.75rem;
-    align-items: baseline;
-    flex-wrap: wrap;
   }
-  .tag {
-    background: var(--ochre);
-    color: var(--paper);
-    padding: 0.15rem 0.6rem;
-    border-radius: 3px;
-    font-size: var(--fs-xs);
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
+
+  /* Steps */
+  .steps { margin-top: 2.6rem; }
+  .step {
+    display: flex;
+    gap: 1.2rem;
+    align-items: baseline;
+  }
+  .step__n {
+    font-family: var(--mono);
+    font-size: 0.85rem;
+    color: var(--ochre);
+    letter-spacing: 0.1em;
+    flex-shrink: 0;
+  }
+  .step__title {
+    font-family: var(--serif);
+    font-style: italic;
+    font-weight: 400;
+    font-size: 1.2rem;
+    margin: 0 0 0.5rem;
+  }
+  .step__body {
+    font-size: 0.98rem;
+    color: var(--ink-soft);
+    margin: 0;
+    line-height: 1.6;
+  }
+
+  /* Why it differs */
+  .diff-list {
+    margin: 2.4rem 0 0;
+    padding: 0;
+    list-style: none;
+    max-width: 46rem;
+  }
+  .diff-list li {
+    font-size: 1.1rem;
+    color: var(--ink);
+    padding: 1rem 0 1rem 2.2rem;
+    border-top: 1px solid var(--rule);
+    position: relative;
+  }
+  .diff-list li::before {
+    content: '→';
+    position: absolute;
+    left: 0;
+    color: var(--ochre);
+  }
+
+  /* CTA */
+  .cta { max-width: var(--narrow-max); }
+  .cta h2 {
+    font-family: var(--serif);
+    font-weight: 300;
+    font-size: clamp(1.8rem, 4vw, 2.6rem);
+    line-height: 1.1;
+    margin: 0 0 1.2rem;
+  }
+  .cta p {
+    font-size: 1.1rem;
+    color: var(--ink-soft);
+    margin: 0 0 1.8rem;
+  }
+
+  @media (max-width: 48rem) {
+    .hero__inner { grid-template-columns: 1fr; }
+    .hero__aside { border-left: none; padding-left: 0; }
   }
 </style>
