@@ -14,7 +14,9 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "parity:build-corpus": "node safety-parity/build-corpus.mjs",
-    "oracle:verify": "node safety-parity/verify-oracle-checksums.mjs"
+    "oracle:verify": "node safety-parity/verify-oracle-checksums.mjs",
+    "parity:build-engine-corpus": "node engine-parity/build-corpus.mjs",
+    "oracle:verify-engine": "node engine-parity/verify-oracle-checksums.mjs"
   },
   "dependencies": {
     "@astrojs/vercel": "^10.0.6",

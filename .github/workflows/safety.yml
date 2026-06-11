@@ -30,14 +30,20 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Verify vendored Python oracle checksums
-        run: npm run oracle:verify
+      - name: Verify vendored Python oracle checksums (walls + engine)
+        run: |
+          npm run oracle:verify
+          npm run oracle:verify-engine
 
-      - name: Build deterministic parity corpus
-        run: npm run parity:build-corpus
+      - name: Build deterministic parity corpora
+        run: |
+          npm run parity:build-corpus
+          npm run parity:build-engine-corpus
 
       - name: Generate Python oracle results
-        run: python safety-parity/oracle.py
+        run: |
+          python safety-parity/oracle.py
+          python engine-parity/oracle.py
 
-      - name: Run safety batteries + differential parity (Vitest)
+      - name: Run safety + engine batteries & differential parity (Vitest)
         run: npm test
