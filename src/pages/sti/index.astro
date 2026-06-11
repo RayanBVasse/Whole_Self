@@ -1,151 +1,48 @@
 ---
 /**
- * /sti — the Solitude (STI) member index.
+ * /sti — SSO transition (kept for backwards-compatibility).
  *
- * Gated member page. Not signed in → redirect to /login (which uses your
- * Living Literature reader account). Signed in → the STI landing (placeholder
- * for now; the Selene chat-room becomes the member landing later).
- *
- * Auth is client-side via the shared Supabase project. This page holds no
- * sensitive data; real intake/scoring/LLM endpoints (later milestones) enforce
- * auth + the crisis/refusal walls server-side, and data is protected by RLS.
+ * The reader-landing card on www.living-literature.org links here with the
+ * session tokens (?at/rt). This page adopts that session and forwards to the
+ * member dashboard. Direct visits forward too: to /dashboard if signed in, or
+ * /login otherwise. (STI is now a dimension inside the single /room, not its
+ * own page — see /dashboard.)
  */
 import BaseLayout from '../../layouts/BaseLayout.astro';
 ---
 
 <BaseLayout
-  title="Whole Self — Solitude (STI)"
-  description="The Solitude unit of Whole Self with AI."
+  title="Whole Self — Signing you in"
+  description="Signing you in to Whole Self."
   pathname="/sti"
   noindex={true}
 >
-  <section class="sti container">
-    <!-- Verifying session; redirects to /login if signed out -->
-    <div id="sti-loading" class="sti-loading">
-      <p class="mono">Loading…</p>
-    </div>
-
-    <!-- Signed-in member landing (placeholder) -->
-    <div id="sti-member" class="sti-member" hidden>
-      <p class="label">Signed in as <span id="sti-member-email">your account</span></p>
-      <h1>Welcome to <em>Solitude</em>.</h1>
-      <p class="lead">
-        The Solitude Tolerance Index looks at your relationship to being alone —
-        chosen versus imposed solitude, the settings that suit you, and whether
-        you use time alone to restore or merely endure it.
-      </p>
-
-      <div class="sti-next">
-        <div class="sti-next__card">
-          <p class="card__eyebrow">Coming next</p>
-          <h2 class="card__title">The Solitude assessment</h2>
-          <p class="card__body">
-            A short, returnable questionnaire with a bounded, science-grounded
-            reflection. It’s being built now — you’ll find it here when it opens.
-          </p>
-          <button class="btn" type="button" disabled>Begin assessment — coming soon</button>
-        </div>
-      </div>
-
-      <button id="sti-signout" class="sti-signout" type="button">Sign out</button>
-    </div>
+  <section class="sti-transition container">
+    <p class="mono">Signing you in…</p>
+    <noscript><p>JavaScript is required. <a href="/dashboard">Continue to your dashboard</a>.</p></noscript>
   </section>
 </BaseLayout>
 
 <script>
-  import { getSupabaseBrowser } from '../../lib/supabaseBrowser';
+  import { getSupabaseBrowser, adoptTokensFromUrl } from '../../lib/supabaseBrowser';
 
   const supabase = getSupabaseBrowser();
-  const $ = (id: string) => document.getElementById(id);
-  const loadingEl = $('sti-loading')!;
-  const memberEl = $('sti-member')!;
-  const memberEmailEl = $('sti-member-email')!;
-  const signoutEl = $('sti-signout')!;
-
-  const show = (el: HTMLElement) => (el.hidden = false);
-  const hide = (el: HTMLElement) => (el.hidden = true);
-
-  function toLogin() {
-    window.location.replace('/login?next=/sti');
-  }
-
-  function renderMember(session: any) {
-    hide(loadingEl);
-    memberEmailEl.textContent = session?.user?.email ?? 'your account';
-    show(memberEl);
-  }
-
   if (!supabase) {
-    // Auth not configured — send to /login, which shows the clear message.
-    toLogin();
+    window.location.replace('/login');
   } else {
     (async () => {
-      try {
-        const params = new URLSearchParams(window.location.search);
-        const at = params.get('at');
-        const rt = params.get('rt');
-        if (at && rt) {
-          await supabase.auth.setSession({ access_token: at, refresh_token: rt });
-          ['at', 'rt', 'src'].forEach((k) => params.delete(k));
-          const q = params.toString();
-          window.history.replaceState({}, '', window.location.pathname + (q ? `?${q}` : '') + window.location.hash);
-        }
-      } catch {
-        /* ignore — fall through to session check */
-      }
+      await adoptTokensFromUrl(supabase);
       const { data } = await supabase.auth.getSession();
-      if (data.session) renderMember(data.session);
-      else toLogin();
+      window.location.replace(data.session ? '/dashboard' : '/login');
     })();
-
-    supabase.auth.onAuthStateChange((_event, session) => {
-      if (!session) toLogin();
-    });
-
-    signoutEl.addEventListener('click', async () => {
-      await supabase.auth.signOut();
-      toLogin();
-    });
   }
 </script>
 
 <style>
-  .sti {
+  .sti-transition {
     max-width: var(--narrow-max);
     padding: clamp(3rem, 8vw, 6rem) 1.5rem;
-    min-height: 50vh;
-  }
-  .sti-loading { color: var(--ink-faint); }
-  .sti-member h1 {
-    font-family: var(--serif);
-    font-weight: 300;
-    font-size: clamp(2.2rem, 6vw, 3.4rem);
-    line-height: 1.05;
-    margin: 0.6rem 0 1.2rem;
-  }
-  .sti-member h1 em { font-style: italic; color: var(--ochre-dark); }
-  .sti-member .lead { color: var(--ink-soft); margin: 0 0 2rem; }
-
-  .sti-next { margin: 2rem 0; }
-  .sti-next__card {
-    border-top: 2px solid var(--ink);
-    padding: 1.4rem 0 0;
-    max-width: 32rem;
-  }
-  .sti-next__card .btn { margin-top: 1.2rem; }
-  .sti-signout {
-    margin-top: 1.5rem;
-    background: none;
-    border: none;
+    min-height: 40vh;
     color: var(--ink-faint);
-    font-family: var(--mono);
-    font-size: 0.78rem;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    cursor: pointer;
-    text-decoration: underline;
-    text-underline-offset: 3px;
-    padding: 0;
   }
-  .sti-signout:hover { color: var(--ink); }
 </style>

@@ -1,0 +1,102 @@
+---
+/**
+ * /room — the per-user reading-room with Selene (placeholder).
+ *
+ * One room per user, spanning all dimensions. This is where Selene loads prior
+ * chat history and either prompts the next question or waits, depending on the
+ * saved status. The live room is built in later milestones (deterministic
+ * intake → Selene behind the two safety walls). For now this is a gated
+ * placeholder so the dashboard flow is complete end-to-end.
+ *
+ * Gated client-side: redirect to /login if there is no session.
+ */
+import BaseLayout from '../layouts/BaseLayout.astro';
+---
+
+<BaseLayout
+  title="Whole Self — Reading-room"
+  description="Your reading-room with Selene."
+  pathname="/room"
+  noindex={true}
+>
+  <section class="room container">
+    <div id="room-loading" class="room-loading"><p class="mono">Loading…</p></div>
+
+    <div id="room-main" hidden>
+      <p class="label"><a href="/dashboard" class="room-back">← Dashboard</a></p>
+      <h1>Your reading-room with <em>Selene</em>.</h1>
+      <p class="lead">
+        This is your space — one room for every dimension of Whole Self. Selene
+        will pick up where you left off, or wait for you to begin.
+      </p>
+
+      <div class="room-soon">
+        <p class="card__eyebrow">In build</p>
+        <p>
+          The Solitude conversation is being prepared behind its safety layer.
+          When it opens, your past sessions load here and Selene guides the next
+          step. Thanks for your patience.
+        </p>
+        <a class="btn" href="/dashboard">Back to dashboard</a>
+      </div>
+    </div>
+  </section>
+</BaseLayout>
+
+<script>
+  import { getSupabaseBrowser, adoptTokensFromUrl } from '../lib/supabaseBrowser';
+
+  const supabase = getSupabaseBrowser();
+  const loadingEl = document.getElementById('room-loading')!;
+  const mainEl = document.getElementById('room-main')!;
+
+  function toLogin() {
+    window.location.replace('/login?next=/room');
+  }
+
+  if (!supabase) {
+    toLogin();
+  } else {
+    (async () => {
+      await adoptTokensFromUrl(supabase);
+      const { data } = await supabase.auth.getSession();
+      if (!data.session) {
+        toLogin();
+        return;
+      }
+      loadingEl.hidden = true;
+      mainEl.hidden = false;
+    })();
+
+    supabase.auth.onAuthStateChange((_event, session) => {
+      if (!session) toLogin();
+    });
+  }
+</script>
+
+<style>
+  .room {
+    max-width: var(--narrow-max);
+    padding: clamp(3rem, 8vw, 6rem) 1.5rem;
+    min-height: 50vh;
+  }
+  .room-loading { color: var(--ink-faint); }
+  .room-back { color: var(--ink-faint); }
+  .room-back:hover { color: var(--ink); }
+  .room h1 {
+    font-family: var(--serif);
+    font-weight: 300;
+    font-size: clamp(2.2rem, 6vw, 3.4rem);
+    line-height: 1.05;
+    margin: 0.6rem 0 1.2rem;
+  }
+  .room h1 em { font-style: italic; color: var(--ochre-dark); }
+  .room .lead { color: var(--ink-soft); margin: 0 0 2.4rem; }
+  .room-soon {
+    border-top: 2px solid var(--ink);
+    padding-top: 1.4rem;
+    max-width: 34rem;
+  }
+  .room-soon p { color: var(--ink-soft); margin: 0 0 1.4rem; }
+  .room-soon .card__eyebrow { color: var(--ochre); }
+</style>

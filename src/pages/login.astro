@@ -69,11 +69,11 @@ const LL_LOGIN = 'https://www.living-literature.org/login.html';
   const pwEl = $('login-password') as HTMLInputElement;
   const formEl = $('login-form') as HTMLFormElement;
 
-  // Where to go after sign-in: a local ?next= path, else /sti.
+  // Where to go after sign-in: a local ?next= path, else the dashboard.
   function nextPath(): string {
     const raw = new URLSearchParams(window.location.search).get('next') ?? '';
     if (raw.startsWith('/') && !raw.startsWith('//')) return raw;
-    return '/sti';
+    return '/dashboard';
   }
 
   const show = (el: HTMLElement) => (el.hidden = false);

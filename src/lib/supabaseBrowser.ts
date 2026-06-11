@@ -31,3 +31,25 @@ export function getSupabaseBrowser(): SupabaseClient | null {
   });
   return client;
 }
+
+/**
+ * Adopt a session passed via the LL cross-subdomain pattern (?at/rt tokens),
+ * then scrub the tokens from the URL. Safe to call on any member page; a no-op
+ * when the tokens are absent. Used so a reader arriving from reader-landing
+ * lands already signed in.
+ */
+export async function adoptTokensFromUrl(supabase: SupabaseClient): Promise<void> {
+  try {
+    const params = new URLSearchParams(window.location.search);
+    const at = params.get('at');
+    const rt = params.get('rt');
+    if (at && rt) {
+      await supabase.auth.setSession({ access_token: at, refresh_token: rt });
+      ['at', 'rt', 'src'].forEach((k) => params.delete(k));
+      const q = params.toString();
+      window.history.replaceState({}, '', window.location.pathname + (q ? `?${q}` : '') + window.location.hash);
+    }
+  } catch {
+    /* ignore — caller falls through to its own session check */
+  }
+}

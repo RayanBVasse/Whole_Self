@@ -1,0 +1,192 @@
+---
+/**
+ * /dashboard — the member soft-landing hub.
+ *
+ * Shown after sign-in. Account strip + an entry card per dimension (STI free
+ * and active; PFI/CCI/BTI/PRI locked) + a "where you left off" status line per
+ * dimension. From here the user enters the single per-user reading-room (/room)
+ * where Selene guides them across dimensions.
+ *
+ * Gated client-side: adopts ?at/rt tokens (LL cross-subdomain hand-off) then
+ * redirects to /login if there is no session. No sensitive data on this page.
+ * Statuses read "Not started" until the STI intake exists (later milestone).
+ */
+import BaseLayout from '../layouts/BaseLayout.astro';
+
+type Dim = {
+  code: string;
+  name: string;
+  blurb: string;
+  state: 'free' | 'locked';
+};
+
+// STI is the free, active dimension; the rest are locked for now (static).
+const dimensions: Dim[] = [
+  { code: 'STI', name: 'Solitude Tolerance', blurb: 'Your relationship to being alone — chosen vs imposed, and how you use it.', state: 'free' },
+  { code: 'PFI', name: 'Persona Fluidity', blurb: 'How the self shifts across contexts and roles.', state: 'locked' },
+  { code: 'CCI', name: 'Cross-Cultural', blurb: 'Identity across cultures — integration and frame-switching.', state: 'locked' },
+  { code: 'BTI', name: 'Bonding Tribes', blurb: 'Attachment and belonging patterns.', state: 'locked' },
+  { code: 'PRI', name: 'Psychological Richness', blurb: 'Your inner life — richness, curiosity, narrative, reflection.', state: 'locked' },
+];
+---
+
+<BaseLayout
+  title="Whole Self — Dashboard"
+  description="Your Whole Self dashboard."
+  pathname="/dashboard"
+  noindex={true}
+>
+  <section class="dash container">
+    <div id="dash-loading" class="dash-loading"><p class="mono">Loading…</p></div>
+
+    <div id="dash-main" hidden>
+      <!-- Account strip -->
+      <div class="dash-account">
+        <div>
+          <p class="label">Whole Self with AI</p>
+          <h1>Your dashboard</h1>
+          <p class="dash-account__email">Signed in as <strong id="dash-email">your account</strong></p>
+        </div>
+        <button id="dash-signout" class="dash-signout" type="button">Sign out</button>
+      </div>
+
+      <!-- Dimension entry points -->
+      <div class="grid grid--3 dash-grid">
+        {dimensions.map((d) => (
+          <article class={`card dim-card ${d.state === 'locked' ? 'dim-card--locked' : ''}`}>
+            <p class="card__eyebrow">
+              {d.code}
+              {d.state === 'free' ? <span class="dim-tag dim-tag--free">Free</span> : <span class="dim-tag dim-tag--locked">Locked</span>}
+            </p>
+            <h2 class="card__title">{d.name}</h2>
+            <p class="card__body">{d.blurb}</p>
+            <p class="dim-status">Status: <span>Not started</span></p>
+            {d.state === 'free' ? (
+              <a class="btn primary dim-cta" href="/room">Open {d.name} →</a>
+            ) : (
+              <button class="btn dim-cta" type="button" disabled>Locked</button>
+            )}
+          </article>
+        ))}
+      </div>
+
+      <p class="dash-foot">
+        One reading-room, all your dimensions. Free dimensions open now; others unlock later.
+      </p>
+    </div>
+  </section>
+</BaseLayout>
+
+<script>
+  import { getSupabaseBrowser, adoptTokensFromUrl } from '../lib/supabaseBrowser';
+
+  const supabase = getSupabaseBrowser();
+  const $ = (id: string) => document.getElementById(id);
+  const loadingEl = $('dash-loading')!;
+  const mainEl = $('dash-main')!;
+  const emailEl = $('dash-email')!;
+  const signoutEl = $('dash-signout')!;
+
+  function toLogin() {
+    window.location.replace('/login?next=/dashboard');
+  }
+
+  if (!supabase) {
+    toLogin();
+  } else {
+    (async () => {
+      await adoptTokensFromUrl(supabase);
+      const { data } = await supabase.auth.getSession();
+      if (!data.session) {
+        toLogin();
+        return;
+      }
+      emailEl.textContent = data.session.user?.email ?? 'your account';
+      loadingEl.hidden = true;
+      mainEl.hidden = false;
+    })();
+
+    supabase.auth.onAuthStateChange((_event, session) => {
+      if (!session) toLogin();
+    });
+
+    signoutEl.addEventListener('click', async () => {
+      await supabase.auth.signOut();
+      toLogin();
+    });
+  }
+</script>
+
+<style>
+  .dash {
+    max-width: var(--max);
+    padding: clamp(2.5rem, 6vw, 4.5rem) 1.5rem 4rem;
+    min-height: 50vh;
+  }
+  .dash-loading { color: var(--ink-faint); }
+
+  .dash-account {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 1.5rem;
+    border-bottom: 1px solid var(--rule);
+    padding-bottom: 1.6rem;
+    margin-bottom: 2.4rem;
+  }
+  .dash-account h1 {
+    font-family: var(--serif);
+    font-weight: 300;
+    font-size: clamp(2rem, 5vw, 3rem);
+    line-height: 1.05;
+    margin: 0.4rem 0 0.6rem;
+  }
+  .dash-account__email { color: var(--ink-soft); margin: 0; font-size: 0.95rem; }
+  .dash-signout {
+    flex-shrink: 0;
+    background: none;
+    border: none;
+    color: var(--ink-faint);
+    font-family: var(--mono);
+    font-size: 0.74rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    cursor: pointer;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    padding: 0;
+  }
+  .dash-signout:hover { color: var(--ink); }
+
+  .dash-grid { margin: 0 0 2rem; }
+  .dim-card { display: flex; flex-direction: column; }
+  .dim-card--locked { opacity: 0.66; }
+  .dim-card__body { flex: 1; }
+  .card__eyebrow { display: flex; align-items: center; gap: 0.6rem; }
+  .dim-tag {
+    font-size: 0.6rem;
+    letter-spacing: 0.1em;
+    padding: 0.1rem 0.45rem;
+    border-radius: 999px;
+  }
+  .dim-tag--free { background: var(--ochre); color: var(--paper); }
+  .dim-tag--locked { background: var(--rule); color: var(--ink-soft); }
+  .dim-status {
+    font-family: var(--mono);
+    font-size: 0.72rem;
+    color: var(--ink-faint);
+    margin: 1rem 0 1rem;
+    padding-top: 0.8rem;
+    border-top: 1px solid var(--rule);
+  }
+  .dim-cta { margin-top: auto; align-self: flex-start; }
+  .dim-cta:disabled { opacity: 0.5; cursor: not-allowed; }
+
+  .dash-foot {
+    font-family: var(--mono);
+    font-size: 0.74rem;
+    color: var(--ink-faint);
+    border-top: 1px solid var(--rule);
+    padding-top: 1.4rem;
+  }
+</style>
