@@ -1,63 +1,28 @@
 ---
 /**
- * /sti — the Solitude (STI) unit entry point.
+ * /sti — the Solitude (STI) member index.
  *
- * Auth-gated member page. Not signed in → a sign-in panel (WSAI uses your
- * Living Literature reader account) + a link to create one at the central
- * login. Signed in → the STI member landing (placeholder for now; the Selene
- * chat-room will become the member landing later).
+ * Gated member page. Not signed in → redirect to /login (which uses your
+ * Living Literature reader account). Signed in → the STI landing (placeholder
+ * for now; the Selene chat-room becomes the member landing later).
  *
- * Auth is client-side via the shared Supabase project (same accounts as the
- * rest of Living Literature). This page intentionally holds no sensitive data
- * — real intake/scoring/LLM endpoints (later milestones) enforce auth + the
- * crisis/refusal walls server-side, and data is protected by RLS regardless.
+ * Auth is client-side via the shared Supabase project. This page holds no
+ * sensitive data; real intake/scoring/LLM endpoints (later milestones) enforce
+ * auth + the crisis/refusal walls server-side, and data is protected by RLS.
  */
 import BaseLayout from '../../layouts/BaseLayout.astro';
-
-const LL_LOGIN = 'https://www.living-literature.org/login.html';
 ---
 
 <BaseLayout
   title="Whole Self — Solitude (STI)"
-  description="The Solitude unit of Whole Self with AI. Sign in with your Living Literature reader account."
+  description="The Solitude unit of Whole Self with AI."
   pathname="/sti"
   noindex={true}
 >
   <section class="sti container">
-    <!-- Loading -->
+    <!-- Verifying session; redirects to /login if signed out -->
     <div id="sti-loading" class="sti-loading">
-      <p class="mono">Checking your session…</p>
-    </div>
-
-    <!-- Signed-out gate -->
-    <div id="sti-gate" class="sti-gate" hidden>
-      <div class="sti-gate__intro">
-        <p class="label">Whole Self with AI · Solitude</p>
-        <h1>Sign in to begin.</h1>
-        <p class="lead">
-          Whole Self uses your <strong>Living Literature reader account</strong>.
-          Sign in below, or create one first — it takes a minute.
-        </p>
-      </div>
-
-      <div class="auth-card">
-        <form id="sti-signin-form" novalidate>
-          <label class="form-label" for="sti-email">Email</label>
-          <input class="form-input" id="sti-email" type="email" autocomplete="email" inputmode="email" required />
-
-          <label class="form-label" for="sti-password">Password</label>
-          <input class="form-input" id="sti-password" type="password" autocomplete="current-password" required />
-
-          <p id="sti-error" class="auth-error" hidden></p>
-
-          <button class="btn primary auth-submit" type="submit">Sign in</button>
-        </form>
-
-        <p class="auth-fineprint">
-          Don’t have an account?
-          <a href={LL_LOGIN}>Create a reader account →</a>
-        </p>
-      </div>
+      <p class="mono">Loading…</p>
     </div>
 
     <!-- Signed-in member landing (placeholder) -->
@@ -92,53 +57,28 @@ const LL_LOGIN = 'https://www.living-literature.org/login.html';
 
   const supabase = getSupabaseBrowser();
   const $ = (id: string) => document.getElementById(id);
-
   const loadingEl = $('sti-loading')!;
-  const gateEl = $('sti-gate')!;
   const memberEl = $('sti-member')!;
-  const errEl = $('sti-error') as HTMLParagraphElement;
-  const emailEl = $('sti-email') as HTMLInputElement;
-  const pwEl = $('sti-password') as HTMLInputElement;
-  const formEl = $('sti-signin-form') as HTMLFormElement;
   const memberEmailEl = $('sti-member-email')!;
   const signoutEl = $('sti-signout')!;
 
   const show = (el: HTMLElement) => (el.hidden = false);
   const hide = (el: HTMLElement) => (el.hidden = true);
 
-  function setError(msg: string) {
-    if (!msg) {
-      errEl.hidden = true;
-      errEl.textContent = '';
-      return;
-    }
-    errEl.hidden = false;
-    errEl.textContent = msg;
+  function toLogin() {
+    window.location.replace('/login?next=/sti');
   }
 
-  function renderSignedOut() {
+  function renderMember(session: any) {
     hide(loadingEl);
-    hide(memberEl);
-    show(gateEl);
-  }
-
-  function renderSignedIn(session: any) {
-    hide(loadingEl);
-    hide(gateEl);
     memberEmailEl.textContent = session?.user?.email ?? 'your account';
     show(memberEl);
   }
 
   if (!supabase) {
-    hide(loadingEl);
-    show(gateEl);
-    setError(
-      'Sign-in is not configured yet. Set PUBLIC_SUPABASE_URL and PUBLIC_SUPABASE_ANON_KEY (the Living Literature project values).',
-    );
-    formEl.querySelectorAll('input, button').forEach((n) => ((n as HTMLInputElement).disabled = true));
+    // Auth not configured — send to /login, which shows the clear message.
+    toLogin();
   } else {
-    // Future-proof: if arriving with ?at/rt tokens (the LL cross-subdomain
-    // pattern), adopt the session and scrub the tokens from the URL.
     (async () => {
       try {
         const params = new URLSearchParams(window.location.search);
@@ -154,44 +94,17 @@ const LL_LOGIN = 'https://www.living-literature.org/login.html';
         /* ignore — fall through to session check */
       }
       const { data } = await supabase.auth.getSession();
-      if (data.session) renderSignedIn(data.session);
-      else renderSignedOut();
+      if (data.session) renderMember(data.session);
+      else toLogin();
     })();
 
     supabase.auth.onAuthStateChange((_event, session) => {
-      if (session) renderSignedIn(session);
-      else renderSignedOut();
-    });
-
-    formEl.addEventListener('submit', async (e) => {
-      e.preventDefault();
-      setError('');
-      const email = emailEl.value.trim();
-      const password = pwEl.value;
-      if (!email || !password) {
-        setError('Enter your email and password.');
-        return;
-      }
-      const btn = formEl.querySelector('button[type="submit"]') as HTMLButtonElement;
-      btn.disabled = true;
-      btn.textContent = 'Signing in…';
-      const { error } = await supabase.auth.signInWithPassword({ email, password });
-      btn.disabled = false;
-      btn.textContent = 'Sign in';
-      if (error) {
-        const msg = error.message.toLowerCase();
-        setError(
-          msg.includes('invalid login') ? 'Email or password is incorrect.' :
-          msg.includes('email not confirmed') ? 'Please confirm your email first, then sign in.' :
-          error.message,
-        );
-      }
-      // success → onAuthStateChange renders the member view
+      if (!session) toLogin();
     });
 
     signoutEl.addEventListener('click', async () => {
       await supabase.auth.signOut();
-      renderSignedOut();
+      toLogin();
     });
   }
 </script>
@@ -203,8 +116,6 @@ const LL_LOGIN = 'https://www.living-literature.org/login.html';
     min-height: 50vh;
   }
   .sti-loading { color: var(--ink-faint); }
-
-  .sti-gate__intro h1,
   .sti-member h1 {
     font-family: var(--serif);
     font-weight: 300;
@@ -213,46 +124,7 @@ const LL_LOGIN = 'https://www.living-literature.org/login.html';
     margin: 0.6rem 0 1.2rem;
   }
   .sti-member h1 em { font-style: italic; color: var(--ochre-dark); }
-  .sti-gate__intro .lead,
   .sti-member .lead { color: var(--ink-soft); margin: 0 0 2rem; }
-
-  .auth-card {
-    border-top: 2px solid var(--ink);
-    background: var(--paper);
-    padding: 1.8rem 0 0;
-    max-width: 26rem;
-  }
-  .form-label {
-    display: block;
-    font-family: var(--mono);
-    font-size: 0.72rem;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-    color: var(--ink-faint);
-    margin: 1rem 0 0.4rem;
-  }
-  .form-input {
-    width: 100%;
-    font-family: var(--serif);
-    font-size: 1rem;
-    padding: 0.65rem 0.8rem;
-    border: 1px solid var(--rule);
-    background: var(--paper-warm);
-    color: var(--ink);
-    border-radius: 2px;
-  }
-  .form-input:focus { outline: 2px solid var(--ochre); outline-offset: 1px; }
-  .auth-submit { margin-top: 1.6rem; width: 100%; }
-  .auth-error {
-    color: var(--ochre-dark);
-    font-size: 0.9rem;
-    margin: 1rem 0 0;
-  }
-  .auth-fineprint {
-    font-size: 0.92rem;
-    color: var(--ink-soft);
-    margin: 1.4rem 0 0;
-  }
 
   .sti-next { margin: 2rem 0; }
   .sti-next__card {

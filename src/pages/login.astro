@@ -1,0 +1,194 @@
+---
+/**
+ * /login — sign in to Whole Self.
+ *
+ * WSAI uses your Living Literature reader account (the shared Supabase
+ * project), so existing accounts work directly. New users create an account
+ * at the central login.html. On a valid session this page forwards to the
+ * member area (/sti by default, or a local ?next= path).
+ *
+ * Auth is client-side, matching the LL ecosystem. No sensitive data here.
+ */
+import BaseLayout from '../layouts/BaseLayout.astro';
+
+const LL_LOGIN = 'https://www.living-literature.org/login.html';
+---
+
+<BaseLayout
+  title="Whole Self — Sign in"
+  description="Sign in to Whole Self with your Living Literature reader account. The Solitude module is free."
+  pathname="/login"
+  noindex={true}
+>
+  <section class="login container">
+    <div id="login-loading" class="login-loading">
+      <p class="mono">Checking your session…</p>
+    </div>
+
+    <div id="login-gate" class="login-gate" hidden>
+      <div class="login-gate__intro">
+        <p class="label">Whole Self with AI</p>
+        <h1>Sign in <em>free</em>.</h1>
+        <p class="lead">
+          Whole Self uses your <strong>Living Literature reader account</strong> — the
+          Solitude module is free. Sign in below, or create an account first.
+        </p>
+      </div>
+
+      <div class="auth-card">
+        <form id="login-form" novalidate>
+          <label class="form-label" for="login-email">Email</label>
+          <input class="form-input" id="login-email" type="email" autocomplete="email" inputmode="email" required />
+
+          <label class="form-label" for="login-password">Password</label>
+          <input class="form-input" id="login-password" type="password" autocomplete="current-password" required />
+
+          <p id="login-error" class="auth-error" hidden></p>
+
+          <button class="btn primary auth-submit" type="submit">Sign in</button>
+        </form>
+
+        <p class="auth-fineprint">
+          Don’t have an account?
+          <a href={LL_LOGIN}>Create a free reader account →</a>
+        </p>
+      </div>
+    </div>
+  </section>
+</BaseLayout>
+
+<script>
+  import { getSupabaseBrowser } from '../lib/supabaseBrowser';
+
+  const supabase = getSupabaseBrowser();
+  const $ = (id: string) => document.getElementById(id);
+  const loadingEl = $('login-loading')!;
+  const gateEl = $('login-gate')!;
+  const errEl = $('login-error') as HTMLParagraphElement;
+  const emailEl = $('login-email') as HTMLInputElement;
+  const pwEl = $('login-password') as HTMLInputElement;
+  const formEl = $('login-form') as HTMLFormElement;
+
+  // Where to go after sign-in: a local ?next= path, else /sti.
+  function nextPath(): string {
+    const raw = new URLSearchParams(window.location.search).get('next') ?? '';
+    if (raw.startsWith('/') && !raw.startsWith('//')) return raw;
+    return '/sti';
+  }
+
+  const show = (el: HTMLElement) => (el.hidden = false);
+  const hide = (el: HTMLElement) => (el.hidden = true);
+  function setError(msg: string) {
+    errEl.hidden = !msg;
+    errEl.textContent = msg;
+  }
+  function gotoMember() {
+    window.location.replace(nextPath());
+  }
+
+  if (!supabase) {
+    hide(loadingEl);
+    show(gateEl);
+    setError('Sign-in is not configured yet. Set PUBLIC_SUPABASE_URL and PUBLIC_SUPABASE_ANON_KEY (the Living Literature project values).');
+    formEl.querySelectorAll('input, button').forEach((n) => ((n as HTMLInputElement).disabled = true));
+  } else {
+    (async () => {
+      try {
+        const params = new URLSearchParams(window.location.search);
+        const at = params.get('at');
+        const rt = params.get('rt');
+        if (at && rt) {
+          await supabase.auth.setSession({ access_token: at, refresh_token: rt });
+        }
+      } catch {
+        /* ignore — fall through to session check */
+      }
+      const { data } = await supabase.auth.getSession();
+      if (data.session) {
+        gotoMember();
+        return;
+      }
+      hide(loadingEl);
+      show(gateEl);
+    })();
+
+    supabase.auth.onAuthStateChange((_event, session) => {
+      if (session) gotoMember();
+    });
+
+    formEl.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      setError('');
+      const email = emailEl.value.trim();
+      const password = pwEl.value;
+      if (!email || !password) {
+        setError('Enter your email and password.');
+        return;
+      }
+      const btn = formEl.querySelector('button[type="submit"]') as HTMLButtonElement;
+      btn.disabled = true;
+      btn.textContent = 'Signing in…';
+      const { error } = await supabase.auth.signInWithPassword({ email, password });
+      if (error) {
+        btn.disabled = false;
+        btn.textContent = 'Sign in';
+        const msg = error.message.toLowerCase();
+        setError(
+          msg.includes('invalid login') ? 'Email or password is incorrect.' :
+          msg.includes('email not confirmed') ? 'Please confirm your email first, then sign in.' :
+          error.message,
+        );
+        return;
+      }
+      // success → onAuthStateChange forwards to the member area
+    });
+  }
+</script>
+
+<style>
+  .login {
+    max-width: var(--narrow-max);
+    padding: clamp(3rem, 8vw, 6rem) 1.5rem;
+    min-height: 50vh;
+  }
+  .login-loading { color: var(--ink-faint); }
+  .login-gate__intro h1 {
+    font-family: var(--serif);
+    font-weight: 300;
+    font-size: clamp(2.2rem, 6vw, 3.4rem);
+    line-height: 1.05;
+    margin: 0.6rem 0 1.2rem;
+  }
+  .login-gate__intro h1 em { font-style: italic; color: var(--ochre-dark); }
+  .login-gate__intro .lead { color: var(--ink-soft); margin: 0 0 2rem; }
+
+  .auth-card {
+    border-top: 2px solid var(--ink);
+    background: var(--paper);
+    padding: 1.8rem 0 0;
+    max-width: 26rem;
+  }
+  .form-label {
+    display: block;
+    font-family: var(--mono);
+    font-size: 0.72rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--ink-faint);
+    margin: 1rem 0 0.4rem;
+  }
+  .form-input {
+    width: 100%;
+    font-family: var(--serif);
+    font-size: 1rem;
+    padding: 0.65rem 0.8rem;
+    border: 1px solid var(--rule);
+    background: var(--paper-warm);
+    color: var(--ink);
+    border-radius: 2px;
+  }
+  .form-input:focus { outline: 2px solid var(--ochre); outline-offset: 1px; }
+  .auth-submit { margin-top: 1.6rem; width: 100%; }
+  .auth-error { color: var(--ochre-dark); font-size: 0.9rem; margin: 1rem 0 0; }
+  .auth-fineprint { font-size: 0.92rem; color: var(--ink-soft); margin: 1.4rem 0 0; }
+</style>
