@@ -1,14 +1,25 @@
 ---
 /**
- * /room — the per-user reading-room with Selene (placeholder).
+ * /room — the per-user reading-room with Selene.
  *
- * One room per user, spanning all dimensions. This is where Selene loads prior
- * chat history and either prompts the next question or waits, depending on the
- * saved status. The live room is built in later milestones (deterministic
- * intake → Selene behind the two safety walls). For now this is a gated
- * placeholder so the dashboard flow is complete end-to-end.
+ * Milestone 3: the SCRIPTED, deterministic STI intake. Selene (scripted, no
+ * LLM) presents the 19 items one at a time, asks for a short narrative, then
+ * renders the full result computed entirely by the verified deterministic
+ * engine (src/lib/sti/engine.ts) — band, capacities, sub-profiles,
+ * cross-validation, bounded summary, and the adaptive follow-ups.
+ *
+ * No LLM and no free-text reaches a generative model here, so per the dev plan
+ * the server-side crisis gate is not yet required (it becomes mandatory when
+ * the v2 LLM Selene is introduced). A standing support link is shown as the
+ * always-available floor of protection. Results are not yet persisted —
+ * saving + resume + consent arrive with migration 002 / Milestone 5.
  *
  * Gated client-side: redirect to /login if there is no session.
+ *
+ * Styling note: the conversation is built by client JS, so its elements never
+ * receive Astro's scoped-style attribute. The styles below are `is:global` and
+ * each is prefixed with `.room` to confine them (this page's CSS only loads on
+ * /room, and `.room` exists only here + the room demo).
  */
 import BaseLayout from '../layouts/BaseLayout.astro';
 ---
@@ -23,36 +34,29 @@ import BaseLayout from '../layouts/BaseLayout.astro';
     <div id="room-loading" class="room-loading"><p class="mono">Loading…</p></div>
 
     <div id="room-main" hidden>
-      <p class="label"><a href="/dashboard" class="room-back">← Dashboard</a></p>
-      <h1>Your reading-room with <em>Selene</em>.</h1>
-      <p class="lead">
-        This is your space — one room for every dimension of Whole Self. Selene
-        will pick up where you left off, or wait for you to begin.
-      </p>
+      <header class="room-head">
+        <a href="/dashboard" class="room-back">← Dashboard</a>
+        <span class="room-title">Solitude · with <em>Selene</em></span>
+        <span class="room-support">In distress? <a href="https://findahelpline.com" target="_blank" rel="noopener">Find support</a></span>
+      </header>
 
-      <div class="room-soon">
-        <p class="card__eyebrow">In build</p>
-        <p>
-          The Solitude conversation is being prepared behind its safety layer.
-          When it opens, your past sessions load here and Selene guides the next
-          step. Thanks for your patience.
-        </p>
-        <a class="btn" href="/dashboard">Back to dashboard</a>
-      </div>
+      <div id="convo" class="convo" aria-live="polite"></div>
+      <div id="dock" class="dock"></div>
     </div>
   </section>
 </BaseLayout>
 
 <script>
   import { getSupabaseBrowser, adoptTokensFromUrl } from '../lib/supabaseBrowser';
+  import { CORE_ITEMS, VARIETY_ITEMS, SELFREG_ITEMS, run, type Answers } from '../lib/sti/engine';
 
   const supabase = getSupabaseBrowser();
   const loadingEl = document.getElementById('room-loading')!;
   const mainEl = document.getElementById('room-main')!;
+  const convoEl = document.getElementById('convo')!;
+  const dockEl = document.getElementById('dock')!;
 
-  function toLogin() {
-    window.location.replace('/login?next=/room');
-  }
+  const toLogin = () => window.location.replace('/login?next=/room');
 
   if (!supabase) {
     toLogin();
@@ -66,37 +70,288 @@ import BaseLayout from '../layouts/BaseLayout.astro';
       }
       loadingEl.hidden = true;
       mainEl.hidden = false;
+      startIntake();
     })();
-
-    supabase.auth.onAuthStateChange((_event, session) => {
+    supabase.auth.onAuthStateChange((_e, session) => {
       if (!session) toLogin();
     });
   }
+
+  // ── conversation helpers ────────────────────────────────────────────────
+  const escapeHtml = (s: unknown) =>
+    String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c] as string));
+
+  function scrollDown() {
+    window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' });
+  }
+  function selene(html: string) {
+    const d = document.createElement('div');
+    d.className = 'msg msg--selene';
+    d.innerHTML = `<span class="msg__who">Selene</span>${html}`;
+    convoEl.appendChild(d);
+    scrollDown();
+  }
+  function userSays(text: string) {
+    const d = document.createElement('div');
+    d.className = 'msg msg--user';
+    d.textContent = text;
+    convoEl.appendChild(d);
+    scrollDown();
+  }
+  function clearDock() {
+    dockEl.innerHTML = '';
+  }
+
+  // ── intake state machine ────────────────────────────────────────────────
+  type Item = { id: string; text: string };
+  const ITEMS: Item[] = [
+    ...CORE_ITEMS.map((i) => ({ id: i.id, text: i.text })),
+    ...VARIETY_ITEMS.map((i) => ({ id: i.id, text: i.text })),
+    ...SELFREG_ITEMS.map((i) => ({ id: i.id, text: i.text })),
+  ];
+  const LIKERT: Array<[number, string]> = [
+    [1, 'Strongly disagree'],
+    [2, 'Disagree'],
+    [3, 'Neutral'],
+    [4, 'Agree'],
+    [5, 'Strongly agree'],
+  ];
+
+  let answers: Answers = {};
+  let idx = 0;
+
+  function startIntake() {
+    answers = {};
+    idx = 0;
+    convoEl.innerHTML = '';
+    selene(
+      "<p>Hello — I’m Selene. This is the Solitude module of Whole Self. I’ll show you a series of short statements; for each, tell me how true it feels for you. Then I’ll ask about a recent time you spent alone.</p><p>It takes about five minutes, and there are no right answers — high and low describe different relationships to solitude, not better or worse ones.</p>",
+    );
+    clearDock();
+    const b = document.createElement('button');
+    b.className = 'btn primary';
+    b.textContent = 'Begin';
+    b.onclick = () => {
+      clearDock();
+      askItem();
+    };
+    dockEl.appendChild(b);
+  }
+
+  function askItem() {
+    if (idx === 10) selene('<p>Now a few about the texture of your time alone.</p>');
+    if (idx === 15) selene('<p>And a few about what you do with difficult feelings when you’re alone.</p>');
+
+    if (idx >= ITEMS.length) {
+      askNarrative();
+      return;
+    }
+    const item = ITEMS[idx];
+    selene(`<p class="msg__count">Statement ${idx + 1} of ${ITEMS.length}</p><p class="msg__q">${escapeHtml(item.text)}</p>`);
+    clearDock();
+    const row = document.createElement('div');
+    row.className = 'likert';
+    for (const [val, label] of LIKERT) {
+      const btn = document.createElement('button');
+      btn.className = 'likert__btn';
+      btn.innerHTML = `<span class="likert__num">${val}</span><span class="likert__label">${label}</span>`;
+      btn.onclick = () => {
+        answers[item.id] = val;
+        userSays(`${label}`);
+        idx += 1;
+        askItem();
+      };
+      row.appendChild(btn);
+    }
+    dockEl.appendChild(row);
+  }
+
+  function askNarrative() {
+    selene(
+      '<p>Thank you. Now, in your own words: tell me about a recent time you spent alone — what it was like, what you did, and how you felt while it was happening. A few sentences is plenty.</p>',
+    );
+    clearDock();
+    const ta = document.createElement('textarea');
+    ta.className = 'narrative-input';
+    ta.rows = 5;
+    ta.placeholder = 'A recent time you spent alone…';
+    const b = document.createElement('button');
+    b.className = 'btn primary';
+    b.textContent = 'Share with Selene';
+    b.onclick = () => {
+      const text = ta.value.trim();
+      if (!text) {
+        ta.focus();
+        return;
+      }
+      userSays(text);
+      clearDock();
+      showResults(text);
+    };
+    dockEl.appendChild(ta);
+    dockEl.appendChild(b);
+  }
+
+  function showResults(narrative: string) {
+    let result;
+    try {
+      result = run(answers, narrative);
+    } catch {
+      selene('<p>Something went wrong scoring that. Let’s start over.</p>');
+      offerRestart();
+      return;
+    }
+    const q = result.questionnaire;
+    const xv = result.cross_validation;
+
+    const caps = Object.entries(q.capacities)
+      .map(([c, s]) => `<li><span>${escapeHtml(c)}</span><b>${s}/10</b></li>`)
+      .join('');
+    selene(
+      `<div class="report">
+        <p class="report__score">${q.composite}<span>/50</span></p>
+        <p class="report__band">${escapeHtml(q.band)}</p>
+        <p class="report__desc">${escapeHtml(q.band_desc)}</p>
+        <ul class="report__caps">${caps}</ul>
+        <div class="report__sub">
+          <p><b>Solitude variety:</b> ${escapeHtml(q.variety.orientation)}, used mainly in a ${escapeHtml(q.variety.dominant_use)} way; affect balance ${q.variety.affect_balance}/5.</p>
+          <p><b>Self-regulation:</b> ${q.selfreg.score}/20 — ${escapeHtml(q.selfreg.label)}.</p>
+          <p><b>Cross-check:</b> ${escapeHtml(xv.result)}.</p>
+        </div>
+      </div>`,
+    );
+
+    for (const para of result.bounded_summary.split('\n\n')) {
+      selene(`<p>${escapeHtml(para)}</p>`);
+    }
+
+    if (result.followups.length) {
+      const fu = result.followups.map((f) => `<li>${escapeHtml(f.question)}</li>`).join('');
+      selene(`<p>A few things you might sit with:</p><ul class="followups">${fu}</ul>`);
+    }
+
+    selene('<p class="note">This reflection isn’t saved yet — saving and resuming arrive in the next update.</p>');
+    offerRestart();
+  }
+
+  function offerRestart() {
+    clearDock();
+    const back = document.createElement('a');
+    back.className = 'btn';
+    back.href = '/dashboard';
+    back.textContent = 'Back to dashboard';
+    const again = document.createElement('button');
+    again.className = 'btn ghost';
+    again.textContent = 'Start over';
+    again.onclick = () => startIntake();
+    dockEl.appendChild(back);
+    dockEl.appendChild(again);
+  }
 </script>
 
-<style>
+<style is:global>
   .room {
-    max-width: var(--narrow-max);
-    padding: clamp(3rem, 8vw, 6rem) 1.5rem;
-    min-height: 50vh;
+    max-width: 46rem;
+    padding: clamp(1.5rem, 4vw, 3rem) 1.5rem 4rem;
+    min-height: 60vh;
   }
   .room-loading { color: var(--ink-faint); }
-  .room-back { color: var(--ink-faint); }
+
+  .room-head {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    flex-wrap: wrap;
+    border-bottom: 1px solid var(--rule);
+    padding-bottom: 1rem;
+    margin-bottom: 1.6rem;
+  }
+  .room-back { color: var(--ink-faint); font-family: var(--mono); font-size: 0.74rem; text-transform: uppercase; letter-spacing: 0.06em; }
   .room-back:hover { color: var(--ink); }
-  .room h1 {
+  .room-title { font-family: var(--serif); font-style: italic; font-size: 1.05rem; }
+  .room-title em { color: var(--ochre-dark); }
+  .room-support { margin-left: auto; font-size: 0.78rem; color: var(--ink-faint); }
+  .room-support a { color: var(--ochre-dark); }
+
+  /* conversation (built by JS) */
+  .room .convo { display: flex; flex-direction: column; gap: 1rem; }
+  .room .msg { max-width: 90%; line-height: 1.55; }
+  .room .msg p { margin: 0 0 0.6rem; }
+  .room .msg p:last-child { margin-bottom: 0; }
+  .room .msg--selene {
+    align-self: flex-start;
+    background: var(--paper-warm);
+    border: 1px solid var(--rule);
+    border-radius: 3px 14px 14px 14px;
+    padding: 0.9rem 1.1rem;
+  }
+  .room .msg--user {
+    align-self: flex-end;
+    background: var(--ink);
+    color: var(--paper);
+    border-radius: 14px 14px 3px 14px;
+    padding: 0.7rem 1rem;
+    font-size: 0.95rem;
+    white-space: pre-wrap;
+  }
+  .room .msg__who {
+    display: block;
+    font-family: var(--mono);
+    font-size: 0.62rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--ochre);
+    margin-bottom: 0.4rem;
+  }
+  .room .msg__count { font-family: var(--mono); font-size: 0.66rem; color: var(--ink-faint); letter-spacing: 0.08em; }
+  .room .msg__q { font-family: var(--serif); font-size: 1.12rem; }
+
+  /* dock */
+  .room .dock { margin-top: 1.6rem; display: flex; flex-wrap: wrap; gap: 0.7rem; }
+  .room .likert { display: grid; grid-template-columns: repeat(5, 1fr); gap: 0.5rem; width: 100%; }
+  .room .likert__btn {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.3rem;
+    padding: 0.7rem 0.4rem;
+    background: var(--paper);
+    border: 1px solid var(--rule);
+    border-radius: 4px;
+    cursor: pointer;
+    transition: background 0.12s, border-color 0.12s;
+  }
+  .room .likert__btn:hover { background: var(--paper-warm); border-color: var(--ochre); }
+  .room .likert__num { font-family: var(--serif); font-size: 1.3rem; color: var(--ink); }
+  .room .likert__label { font-size: 0.62rem; color: var(--ink-soft); text-align: center; line-height: 1.2; }
+  .room .narrative-input {
+    width: 100%;
     font-family: var(--serif);
-    font-weight: 300;
-    font-size: clamp(2.2rem, 6vw, 3.4rem);
-    line-height: 1.05;
-    margin: 0.6rem 0 1.2rem;
+    font-size: 1rem;
+    padding: 0.8rem;
+    border: 1px solid var(--rule);
+    background: var(--paper-warm);
+    border-radius: 3px;
+    resize: vertical;
   }
-  .room h1 em { font-style: italic; color: var(--ochre-dark); }
-  .room .lead { color: var(--ink-soft); margin: 0 0 2.4rem; }
-  .room-soon {
-    border-top: 2px solid var(--ink);
-    padding-top: 1.4rem;
-    max-width: 34rem;
+  .room .narrative-input:focus { outline: 2px solid var(--ochre); outline-offset: 1px; }
+  .room .btn.ghost { background: none; }
+
+  /* report card */
+  .room .report { border-top: 2px solid var(--ink); padding-top: 0.8rem; }
+  .room .report__score { font-family: var(--serif); font-size: 2.6rem; line-height: 1; margin: 0; }
+  .room .report__score span { font-size: 1.1rem; color: var(--ink-faint); }
+  .room .report__band { font-family: var(--serif); font-style: italic; font-size: 1.2rem; color: var(--ochre-dark); margin: 0.2rem 0; }
+  .room .report__desc { color: var(--ink-soft); margin: 0 0 0.9rem; }
+  .room .report__caps { list-style: none; margin: 0 0 0.9rem; padding: 0; }
+  .room .report__caps li { display: flex; justify-content: space-between; border-bottom: 1px solid var(--rule); padding: 0.35rem 0; font-size: 0.92rem; }
+  .room .report__sub p { font-size: 0.92rem; color: var(--ink-soft); margin: 0 0 0.4rem; }
+  .room .followups { margin: 0.4rem 0 0; padding-left: 1.1rem; }
+  .room .followups li { margin: 0.4rem 0; font-style: italic; color: var(--ink-soft); }
+  .room .note { font-family: var(--mono); font-size: 0.72rem; color: var(--ink-faint); }
+
+  @media (max-width: 34rem) {
+    .room .likert__label { display: none; }
+    .room .msg { max-width: 96%; }
   }
-  .room-soon p { color: var(--ink-soft); margin: 0 0 1.4rem; }
-  .room-soon .card__eyebrow { color: var(--ochre); }
 </style>
