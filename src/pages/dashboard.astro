@@ -53,7 +53,7 @@ const dimensions: Dim[] = [
       <!-- Dimension entry points -->
       <div class="grid grid--3 dash-grid">
         {dimensions.map((d) => (
-          <article class={`card dim-card ${d.state === 'locked' ? 'dim-card--locked' : ''}`}>
+          <article class={`card dim-card ${d.state === 'locked' ? 'dim-card--locked' : ''}`} data-dim={d.code}>
             <p class="card__eyebrow">
               {d.code}
               {d.state === 'free' ? <span class="dim-tag dim-tag--free">Free</span> : <span class="dim-tag dim-tag--locked">Locked</span>}
@@ -104,6 +104,7 @@ const dimensions: Dim[] = [
       emailEl.textContent = data.session.user?.email ?? 'your account';
       loadingEl.hidden = true;
       mainEl.hidden = false;
+      void loadStiStatus(data.session.user.id);
     })();
 
     supabase.auth.onAuthStateChange((_event, session) => {
@@ -114,6 +115,39 @@ const dimensions: Dim[] = [
       await supabase.auth.signOut();
       toLogin();
     });
+
+    /**
+     * Live STI status from the latest saved run (wsai.sti_sessions, RLS
+     * owner-only). Errors — e.g. schema not exposed, no consent rows yet —
+     * leave the static "Not started" in place; status must never block
+     * the dashboard.
+     */
+    async function loadStiStatus(userId: string) {
+      try {
+        const { data: row, error } = await supabase!
+          .from('sti_sessions')
+          .select('status, last_active_at, resume_ref, band')
+          .eq('user_id', userId)
+          .order('last_active_at', { ascending: false })
+          .limit(1)
+          .maybeSingle();
+        if (error || !row) return;
+        const el = document.querySelector('[data-dim="STI"] .dim-status span');
+        if (!el) return;
+        if (row.status === 'intake_in_progress' && row.resume_ref) {
+          const at = Math.min((row.resume_ref.idx ?? 0) + 1, 19);
+          el.textContent = `In progress — statement ${at} of 19`;
+        } else if (row.status === 'reflected' || row.status === 'intake_complete') {
+          const when = new Date(row.last_active_at);
+          const date = isNaN(when.getTime())
+            ? ''
+            : ' · ' + when.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+          el.textContent = `Reflection saved${row.band ? ` — ${row.band}` : ''}${date}`;
+        }
+      } catch {
+        /* leave "Not started" */
+      }
+    }
   }
 </script>
 

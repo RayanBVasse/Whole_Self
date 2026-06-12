@@ -38,6 +38,7 @@ import RoomShell from '../components/RoomShell.astro';
 <script>
   import { getSupabaseBrowser, adoptTokensFromUrl } from '../lib/supabaseBrowser';
   import { initRoom } from '../lib/sti/roomUi';
+  import { createSupabasePersistence } from '../lib/sti/persistence';
 
   const supabase = getSupabaseBrowser();
   const loadingEl = document.getElementById('room-loading')!;
@@ -59,6 +60,7 @@ import RoomShell from '../components/RoomShell.astro';
       wrapEl.hidden = false;
       initRoom({
         email: data.session.user?.email ?? 'your account',
+        persist: createSupabasePersistence(supabase, data.session.user.id),
         onLogout: async () => {
           await supabase.auth.signOut();
           toLogin();

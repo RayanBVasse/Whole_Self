@@ -38,6 +38,7 @@ the least-moving-parts option.
 | File | Purpose | Required by |
 |---|---|---|
 | `001_init_wsai_schema.sql` | Creates the `wsai` schema + six tables (`profiles`, `sti_sessions`, `narratives`, `self_portrait`, `chat_logs`, `crisis_events`), RLS owner-only on every row, cascading deletes. | STI v2 skeleton onwards |
+| `002_sti_progress.sql` | Makes `sti_sessions` resumable + longitudinal: `status` state machine (`intake_in_progress → intake_complete → reflected → active_chat`), `last_active_at`, `resume_ref` (mid-intake pointer), raw `answers`, `bounded_summary`, `followups`. One row per run; retakes append. | Room save/resume + live dashboard status |
 
 ## Running a migration
 
