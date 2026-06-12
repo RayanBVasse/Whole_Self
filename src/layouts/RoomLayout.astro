@@ -1,0 +1,51 @@
+---
+/**
+ * RoomLayout — chrome-free layout for the member reading-room.
+ *
+ * The room is an app surface (like the LL subscriber reader room), not a
+ * marketing page: no public Nav/Footer, the room provides its own header
+ * (theme toggle · dashboard · log out) and sidebar. Design tokens are still
+ * imported so the room inherits the WSAI palette; the room's own stylesheet
+ * defines a light/dark theme on top (room-only, per decision).
+ */
+import '../styles/tokens.css';
+import '../styles/room.css';
+
+interface Props {
+  title: string;
+  description: string;
+  pathname: string;
+}
+
+const { title, description, pathname } = Astro.props;
+const SITE_ORIGIN = 'https://wsai.living-literature.org';
+const url = SITE_ORIGIN + pathname;
+---
+
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content={description} />
+    <meta name="author" content="Rayan B. Vasse" />
+    <meta name="robots" content="noindex, nofollow" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content={url} />
+    <link rel="canonical" href={url} />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <title>{title}</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,300;1,9..144,400&family=JetBrains+Mono:wght@400;500&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body class="room-body">
+    <slot />
+  </body>
+</html>

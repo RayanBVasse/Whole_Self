@@ -1,0 +1,66 @@
+---
+/**
+ * RoomShell — static markup for the reading-room app surface.
+ *
+ * Header (theme toggle · dashboard · log out), left sidebar (account, room
+ * state, report, support, session), chat column (#convo + #dock). All dynamic
+ * behaviour lives in src/lib/sti/roomUi.ts, which the page wires up after its
+ * auth gate. Styles in src/styles/room.css (via RoomLayout).
+ */
+---
+
+<div class="room-shell" id="room-shell" data-theme="light">
+  <header class="room-top">
+    <span class="room-top__brand">Whole Self · Reading-room — Solitude, with <em>Selene</em></span>
+    <span class="room-top__sub">Scripted guide · v1</span>
+    <div class="room-top__actions">
+      <button class="room-ctl" id="rm-theme" type="button">Switch to dark</button>
+      <a class="room-ctl" href="/dashboard">← Dashboard</a>
+      <button class="room-ctl" id="rm-logout" type="button">Log out</button>
+    </div>
+  </header>
+
+  <div class="room-cols">
+    <aside class="room-side" aria-label="Room information">
+      <div class="side-block">
+        <h3>Account</h3>
+        <p>Signed in as <b id="side-email">…</b></p>
+      </div>
+
+      <div class="side-block">
+        <h3>Room state</h3>
+        <p class="side-kv"><span>Module</span> <b>Solitude (STI) <span class="side-tag">Free</span></b></p>
+        <p class="side-kv"><span>Progress</span> <b id="side-progress">—</b></p>
+        <p class="side-kv"><span>Status</span> <b id="side-status">Not started</b></p>
+        <p class="side-note">Other dimensions (Persona, Cross-Cultural, Bonding, Richness) unlock here later.</p>
+      </div>
+
+      <div class="side-block">
+        <h3>Report</h3>
+        <button class="side-btn" id="side-report" type="button" disabled>Generate report</button>
+        <p class="side-note">Available once more dimensions are complete.</p>
+      </div>
+
+      <div class="side-block">
+        <h3>Support</h3>
+        <p>If you’re struggling or in crisis, you can reach a real person any time. <a class="side-link" href="https://findahelpline.com" target="_blank" rel="noopener">Find support →</a></p>
+        <ul class="side-links">
+          <li><a href="/disclaimer">Disclaimer</a></li>
+          <li><a href="/terms">Terms &amp; Conditions</a></li>
+          <li><a href="/privacy">Privacy Policy</a></li>
+        </ul>
+      </div>
+
+      <div class="side-block">
+        <h3>Session</h3>
+        <button class="side-btn" id="side-restart" type="button">Start over</button>
+        <p class="side-note">This session isn’t saved yet — saving and resuming arrive in the next update.</p>
+      </div>
+    </aside>
+
+    <main class="room-chat">
+      <div id="convo" class="convo" aria-live="polite"></div>
+      <div id="dock" class="dock"></div>
+    </main>
+  </div>
+</div>
