@@ -314,6 +314,12 @@ export function initRoom(opts: RoomOptions): void {
   // Explore Mode — topics whose follow-up has been answered this session.
   const exploredTopics = new Set<string>();
   let profilingConsent: boolean | null = null; // lazily resolved, then cached
+  // Whether the server LLM layer is reachable. Flips false the first time any
+  // endpoint answers 503 (WSAI_LLM_ENABLED off), so we stop offering live chat.
+  let llmAvailable = !!opts.llm;
+  const noteLlmDown = (e: unknown) => {
+    if (e instanceof LlmDisabledError) llmAvailable = false;
+  };
 
   function setProgress(text: string, status: string) {
     progressEl.textContent = text;
@@ -618,7 +624,7 @@ export function initRoom(opts: RoomOptions): void {
       userSays(text);
       clearDock();
       lastNarrative = text;
-      if (opts.llm) {
+      if (opts.llm && llmAvailable) {
         void llmJourney(text);
       } else {
         showScriptedResults(text);
@@ -632,7 +638,8 @@ export function initRoom(opts: RoomOptions): void {
     let fu;
     try {
       fu = await opts.llm!.followups(answers, narrative);
-    } catch {
+    } catch (e) {
+      noteLlmDown(e);
       off();
       showScriptedResults(narrative); // disabled or failed → scripted journey
       return;
@@ -680,7 +687,8 @@ export function initRoom(opts: RoomOptions): void {
     let r;
     try {
       r = await opts.llm!.reflect(answers, narrative, followupAnswers);
-    } catch {
+    } catch (e) {
+      noteLlmDown(e);
       off();
       showScriptedResults(narrative);
       return;
@@ -717,7 +725,8 @@ export function initRoom(opts: RoomOptions): void {
         return;
       }
       void selene(`<p class="msg__count">Your Solitude mini-report</p>${renderProse(r.text)}`, 600);
-    } catch {
+    } catch (e) {
+      noteLlmDown(e);
       off();
       void selene('<p class="note">The report isn’t available right now — your reflection above stands on its own.</p>', 300);
     } finally {
@@ -780,7 +789,7 @@ export function initRoom(opts: RoomOptions): void {
     if (paused) return;
     enableExplore();
     clearDock();
-    if (opts.llm) {
+    if (opts.llm && llmAvailable) {
       dockButton('Talk with Selene', () => {
         clearDock();
         openChat(true);
@@ -806,7 +815,7 @@ export function initRoom(opts: RoomOptions): void {
    * before any free chat begins (spec §10 light re-grounding).
    */
   function offerContinue() {
-    if (opts.llm && !paused) {
+    if (opts.llm && llmAvailable && !paused) {
       void selene(
         '<p>If you’d like, we can talk a little about how solitude actually sits in your life right now — what’s going on around it. I’m not here as a friend to confide in, more as a light you’re using to see yourself, so I’ll keep turning things back to you. Or you can stop here.</p>',
         420,
@@ -859,10 +868,21 @@ export function initRoom(opts: RoomOptions): void {
     let r;
     try {
       r = await opts.llm!.converse(message, conversation.slice(0, -1));
-    } catch {
+    } catch (e) {
       off();
+      if (e instanceof LlmDisabledError) {
+        // The live conversation is switched off server-side — don't loop the
+        // composer; say so once and return to the standing controls.
+        noteLlmDown(e);
+        void selene(
+          '<p class="note">Selene’s live conversation isn’t available in this session. Everything else here still works.</p>',
+          300,
+        );
+        endControls();
+        return;
+      }
       void selene(
-        '<p class="note">I couldn’t reach the conversation just now. Your reflection above still stands.</p>',
+        '<p class="note">I couldn’t reach the conversation just now — let’s try again in a moment.</p>',
         300,
       );
       openChat(false);
