@@ -10,6 +10,7 @@
 import '../styles/tokens.css';
 import Nav from '../components/Nav.astro';
 import Footer from '../components/Footer.astro';
+import StandingHelp from '../components/StandingHelp.astro';
 
 interface Props {
   title: string;
@@ -61,5 +62,14 @@ const url = SITE_ORIGIN + pathname;
     </main>
 
     <Footer />
+
+    <StandingHelp />
   </body>
 </html>
+
+<style is:global>
+  /* Reserve space for the fixed standing-resources bar (Deliverable 1.5). */
+  body {
+    padding-bottom: var(--standing-h);
+  }
+</style>

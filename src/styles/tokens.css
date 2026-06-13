@@ -1028,9 +1028,15 @@ section.container { padding-left: 2rem; padding-right: 2rem; }
 .site-footer .container { padding: 0; }
 .site-footer__top {
   display: grid;
-  grid-template-columns: 2fr 1fr 1fr;
-  gap: 2.4rem;
+  grid-template-columns: 1.7fr repeat(4, 1fr);
+  gap: 1.8rem;
   margin-bottom: 2.4rem;
+}
+.site-footer__limit {
+  font-size: 0.82rem;
+  color: var(--ink-soft);
+  line-height: 1.5;
+  margin: 0 0 0.7rem;
 }
 .site-footer__brand {
   font-family: var(--serif);
@@ -1402,6 +1408,7 @@ section.container { padding-left: 2rem; padding-right: 2rem; }
 @media (max-width: 1024px) {
   .grid--3 { grid-template-columns: 1fr 1fr; }
   .grid--4 { grid-template-columns: 1fr 1fr; }
+  .site-footer__top { grid-template-columns: 1fr 1fr 1fr; }
 }
 
 @media (max-width: 880px) {

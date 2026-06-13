@@ -1,0 +1,87 @@
+---
+/**
+ * StandingHelp — Deliverable 1.5 standing resources (DRAFT, see
+ * safety/standing_resources_1.5.md).
+ *
+ * A slim, always-visible, non-dismissible bar fixed to the foot of the
+ * viewport. Included in BOTH layouts (BaseLayout + RoomLayout) so it is present
+ * on every route and genuinely fixed on the immersive chat surface where a page
+ * footer would never show. It is independent of the crisis gate and of the LLM
+ * flag — it is the unconditional help route the cross-cultural caveat (spec §11)
+ * requires.
+ *
+ * It declares a fixed height via --standing-h; the layouts reserve exactly that
+ * much space (body padding / room frame height) so it never covers content or
+ * the chat dock.
+ */
+---
+
+<div class="standing-help" role="complementary" aria-label="Support and limitations">
+  <p class="standing-help__text">
+    <span class="standing-help__limit">
+      Whole&nbsp;Self is a reflective tool — not therapy, diagnosis, or crisis care.
+    </span>
+    <a class="standing-help__cta" href="/support">
+      If you’re struggling, reach a real person → <strong>Find support</strong>
+    </a>
+  </p>
+</div>
+
+<style is:global>
+  :root {
+    --standing-h: 2.75rem;
+  }
+  .standing-help {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 1000;
+    min-height: var(--standing-h);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0.4rem 1rem;
+    background: #1d1a17;
+    color: #f0e9dd;
+    border-top: 2px solid var(--ochre, #c97b30);
+    box-shadow: 0 -2px 12px rgba(0, 0, 0, 0.18);
+  }
+  .standing-help__text {
+    margin: 0;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: center;
+    gap: 0.3rem 0.9rem;
+    font-family: var(--mono, ui-monospace, monospace);
+    font-size: 0.74rem;
+    line-height: 1.35;
+    text-align: center;
+  }
+  .standing-help__limit {
+    color: #c8bfae;
+  }
+  .standing-help__cta {
+    color: #f0e9dd;
+    text-decoration: none;
+    border-bottom: 1px solid var(--ochre, #c97b30);
+    padding-bottom: 1px;
+    white-space: nowrap;
+  }
+  .standing-help__cta strong {
+    color: var(--ochre-dark, #e8a96b);
+    font-weight: 600;
+  }
+  .standing-help__cta:hover {
+    color: #fff;
+  }
+  @media (max-width: 34rem) {
+    :root {
+      --standing-h: 3.6rem;
+    }
+    .standing-help__text {
+      font-size: 0.7rem;
+    }
+  }
+</style>

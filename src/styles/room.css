@@ -42,8 +42,9 @@
 .room-body { margin: 0; }
 .room-shell {
   /* Fixed-height app frame: header + sidebar stay put, the conversation
-     scrolls inside its own pane (desktop). Mobile reverts to page scroll. */
-  height: 100vh;
+     scrolls inside its own pane (desktop). Mobile reverts to page scroll.
+     Leave room for the fixed standing-resources bar (Deliverable 1.5). */
+  height: calc(100vh - var(--standing-h, 0px));
   overflow: hidden;
   background: var(--rm-bg);
   color: var(--rm-text);
@@ -312,6 +313,7 @@
   /* Sidebar stacks above the chat → fall back to normal page scroll so the
      conversation isn't trapped in a cramped pane. */
   .room-shell { height: auto; overflow: visible; }
+  .room-body { padding-bottom: var(--standing-h); }
   .room-cols { grid-template-columns: 1fr; }
   .room-side {
     border-right: none;
