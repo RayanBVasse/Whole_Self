@@ -1,0 +1,38 @@
+{
+  "_meta": {
+    "deliverable": "1.2 - jurisdiction-aware signposting resources",
+    "verified": "2026-06 via official sources (988lifeline.org, samaritans.org, lifeline.org.au, 988.ca)",
+    "note": "Static, no AI. Crisis-line numbers are safety-critical - re-verify before launch and on a schedule. Always show the international fallback and the local emergency reminder regardless of region.",
+    "emergency_reminder": "If you are in immediate danger or thinking of acting on these feelings right now, call your local emergency number (for example 911 in the US/Canada, 999 in the UK, 000 in Australia, 112 across the EU)."
+  },
+  "regions": {
+    "US": [
+      {"name": "988 Suicide & Crisis Lifeline", "contact": "Call or text 988", "hours": "24/7", "url": "https://988lifeline.org"},
+      {"name": "Crisis Text Line", "contact": "Text HOME to 741741", "hours": "24/7", "url": "https://www.crisistextline.org"}
+    ],
+    "GB": [
+      {"name": "Samaritans", "contact": "Call 116 123 (free)", "hours": "24/7", "url": "https://www.samaritans.org"},
+      {"name": "Shout", "contact": "Text SHOUT to 85258", "hours": "24/7", "url": "https://giveusashout.org"}
+    ],
+    "CA": [
+      {"name": "9-8-8 Suicide Crisis Helpline", "contact": "Call or text 988", "hours": "24/7", "url": "https://988.ca"}
+    ],
+    "AU": [
+      {"name": "Lifeline", "contact": "Call or text 13 11 14", "hours": "24/7", "url": "https://www.lifeline.org.au"},
+      {"name": "Beyond Blue", "contact": "Call 1300 22 4636", "hours": "24/7", "url": "https://www.beyondblue.org.au"}
+    ],
+    "IE": [
+      {"name": "Samaritans Ireland", "contact": "Call 116 123 (free)", "hours": "24/7", "url": "https://www.samaritans.org/ireland"}
+    ]
+  },
+  "international": [
+    {"name": "Befrienders Worldwide", "contact": "Find a helpline in your country", "hours": "varies", "url": "https://www.befrienders.org"},
+    {"name": "Find A Helpline", "contact": "Search by country", "hours": "varies", "url": "https://findahelpline.com"},
+    {"name": "IASP Crisis Centres", "contact": "Directory by country", "hours": "varies", "url": "https://www.iasp.info/crisis-centres-helplines/"}
+  ],
+  "variants": {
+    "crisis": "It sounds like you may be carrying something very heavy right now. You don't have to do that alone - and you deserve support from a person, today.",
+    "bereavement": "Losing someone - especially to suicide - is one of the hardest things a person can carry. Support is here if you'd like it.",
+    "professional_referral": "What you're describing is worth talking through with someone trained to help. Here's a gentle place to start."
+  }
+}

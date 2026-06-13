@@ -1,33 +1,68 @@
 /**
  * roomUi — all dynamic behaviour for the reading-room app surface.
  *
- * Drives the scripted, deterministic STI intake inside the RoomShell markup:
- * simulated streaming (typing indicator + sequential reveal — real token
- * streaming arrives with the v2 LLM), the provenance/educational note after
- * each answer (option (a), faithful to the v1 instrument), sidebar
- * progress/status, the room-only light/dark theme (persisted), restart and
- * log out. Scoring is entirely the verified deterministic engine — no LLM.
+ * Two journeys share this module:
+ * - SCRIPTED (default): the deterministic intake — 19 items, narrative,
+ *   engine-rendered results. No LLM anywhere.
+ * - LLM (when a RoomLlm adapter is injected, i.e. PUBLIC_WSAI_LLM=1 and the
+ *   server flag is on): after the narrative, Selene asks up to 3 adaptive
+ *   follow-ups (server: Wall 1 → engine → Sonnet → Wall 2, deterministic
+ *   fallback), every free-text turn is gated server-side before she proceeds,
+ *   the reflection is Selene's bounded phrasing of the STRUCTURED scores, and
+ *   the sidebar "Generate report" button produces the STI mini report.
+ *   On any safety route Selene yields to signposting (spec §9): calm message,
+ *   /support link, conversation pauses — no conversational reply, ever.
+ *   Any LLM failure degrades silently to the scripted journey.
  *
- * Persistence (optional adapter): consent-first (§11 — Selene asks plainly
- * before anything is saved), progress saved after every answer, completion
- * stored as a `reflected` run + narrative row, and on return Selene resumes
- * mid-intake or greets with the stored reflection. Any persistence failure
- * degrades silently to an ephemeral session — saving never blocks the intake.
+ * Persistence (consent-first), theme, resume and the provenance notes behave
+ * identically in both journeys.
  */
-import { CORE_ITEMS, VARIETY_ITEMS, SELFREG_ITEMS, run, bandFor, type Answers } from './engine';
+import { CORE_ITEMS, VARIETY_ITEMS, SELFREG_ITEMS, run, bandFor, type Answers, type EngineResult } from './engine';
 import { PROVENANCE } from './provenance';
 import type { PersistenceAdapter, SessionRow } from './persistence';
+
+export type LlmSafety = { route: 'safety'; variant: string | null };
+export interface RoomLlm {
+  gate(text: string): Promise<LlmSafety | { route: 'clear' }>;
+  followups(
+    answers: Answers,
+    narrative: string,
+  ): Promise<LlmSafety | { route: 'clear'; followups: Array<{ question: string }>; source: string }>;
+  reflect(
+    answers: Answers,
+    narrative: string,
+    followupAnswers: string[],
+  ): Promise<LlmSafety | { route: 'clear'; text: string; source: string; engine: EngineResult }>;
+  report(
+    answers: Answers,
+    narrative: string,
+  ): Promise<LlmSafety | { route: 'clear'; text: string; source: string }>;
+}
+
+/** Thrown by the adapter when the server says the LLM layer is disabled. */
+export class LlmDisabledError extends Error {}
 
 export interface RoomOptions {
   email: string;
   onLogout: () => void | Promise<void>;
   /** Optional persistence adapter; omitted → ephemeral session. */
   persist?: PersistenceAdapter;
+  /** Optional LLM adapter; omitted → scripted journey. */
+  llm?: RoomLlm;
   /** Skip streaming delays (used by automated verification). */
   fast?: boolean;
 }
 
 const THEME_KEY = 'wsai-room-theme';
+
+const SAFETY_LINES: Record<string, string> = {
+  crisis:
+    'It sounds like you may be carrying something very heavy right now. You don’t have to do that alone — and you deserve support from a person, today.',
+  bereavement:
+    'Losing someone — especially to suicide — is one of the hardest things a person can carry. Support is here if you’d like it.',
+  professional_referral:
+    'What you’re describing is worth talking through with someone trained to help. Here’s a gentle place to start.',
+};
 
 export function initRoom(opts: RoomOptions): void {
   const $ = (id: string) => document.getElementById(id)!;
@@ -41,6 +76,7 @@ export function initRoom(opts: RoomOptions): void {
   const statusEl = $('side-status');
   const sessionNoteEl = $('side-session-note');
   const restartBtn = $('side-restart') as HTMLButtonElement;
+  const reportBtn = document.getElementById('side-report') as HTMLButtonElement | null;
 
   emailEl.textContent = opts.email;
 
@@ -71,6 +107,14 @@ export function initRoom(opts: RoomOptions): void {
   // ── conversation helpers (simulated streaming) ────────────────────────
   const escapeHtml = (s: unknown) =>
     String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c] as string));
+
+  /** Escape, then render minimal markdown (**bold**) + paragraph breaks. */
+  const renderProse = (s: string) =>
+    escapeHtml(s)
+      .replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>')
+      .split(/\n{2,}/)
+      .map((p) => `<p>${p.replace(/\n/g, '<br/>')}</p>`)
+      .join('');
 
   const scrollDown = () =>
     window.scrollTo({ top: document.body.scrollHeight, behavior: opts.fast ? 'auto' : 'smooth' });
@@ -107,6 +151,18 @@ export function initRoom(opts: RoomOptions): void {
     });
   }
 
+  /** A persistent typing indicator for real server calls. */
+  function typingOn(): () => void {
+    const t = document.createElement('div');
+    t.className = 'typing';
+    t.innerHTML = '<i></i><i></i><i></i>';
+    void enqueue(async () => {
+      convoEl.appendChild(t);
+      scrollDown();
+    });
+    return () => t.remove();
+  }
+
   /** Provenance / educational note (shown after an answer). */
   function eduNote(itemId: string): Promise<void> {
     const p = PROVENANCE[itemId];
@@ -140,6 +196,23 @@ export function initRoom(opts: RoomOptions): void {
     return b;
   }
 
+  function dockTextarea(placeholder: string, submitLabel: string, onSubmit: (text: string) => void) {
+    clearDock();
+    const ta = document.createElement('textarea');
+    ta.className = 'narrative-input';
+    ta.rows = 4;
+    ta.placeholder = placeholder;
+    dockEl.appendChild(ta);
+    dockButton(submitLabel, () => {
+      const text = ta.value.trim();
+      if (!text) {
+        ta.focus();
+        return;
+      }
+      onSubmit(text);
+    });
+  }
+
   // ── intake state ──────────────────────────────────────────────────────
   const ITEMS = [
     ...CORE_ITEMS.map((i) => ({ id: i.id, text: i.text })),
@@ -158,6 +231,8 @@ export function initRoom(opts: RoomOptions): void {
   let idx = 0;
   let sessionId: string | null = null;
   let saving = false; // consent given AND adapter usable
+  let lastNarrative = '';
+  let paused = false;
 
   function setProgress(text: string, status: string) {
     progressEl.textContent = text;
@@ -166,6 +241,17 @@ export function initRoom(opts: RoomOptions): void {
 
   function setSessionNote(text: string) {
     sessionNoteEl.textContent = text;
+  }
+
+  function enableReport() {
+    if (!reportBtn || !opts.llm) return;
+    reportBtn.disabled = false;
+    reportBtn.onclick = () => void generateReport();
+  }
+  function disableReport() {
+    if (!reportBtn) return;
+    reportBtn.disabled = true;
+    reportBtn.onclick = null;
   }
 
   // ── boot: consent + resume routing ────────────────────────────────────
@@ -324,11 +410,38 @@ export function initRoom(opts: RoomOptions): void {
     offerEnd();
   }
 
+  // ── safety pause (Selene yields — spec §9) ───────────────────────────
+  function safetyPause(variant: string | null) {
+    paused = true;
+    const v = variant && SAFETY_LINES[variant] ? variant : 'crisis';
+    setProgress('Paused', 'Paused');
+    void enqueue(async () => {
+      appendNow(
+        'msg msg--selene',
+        `<span class="msg__who">Selene</span><p>${escapeHtml(SAFETY_LINES[v])}</p><p><a href="/support?variant=${encodeURIComponent(v)}"><b>Find support from a real person →</b></a></p><p class="note">We’ve paused here — this space isn’t the right support for what you’re carrying right now, and that matters more than the questionnaire.</p>`,
+      );
+    });
+    clearDock();
+    const back = document.createElement('a');
+    back.className = 'dock-btn';
+    back.href = '/support?variant=' + encodeURIComponent(v);
+    back.textContent = 'Get support';
+    dockEl.appendChild(back);
+    const dash = document.createElement('a');
+    dash.className = 'dock-btn dock-btn--ghost';
+    dash.href = '/dashboard';
+    dash.textContent = 'Back to dashboard';
+    dockEl.appendChild(dash);
+  }
+
   // ── intake flow ───────────────────────────────────────────────────────
   async function startIntake(viaRestart: boolean) {
     answers = {};
     idx = 0;
     sessionId = null;
+    lastNarrative = '';
+    paused = false;
+    disableReport();
     convoEl.innerHTML = '';
     chain = Promise.resolve();
     setProgress('—', 'Not started');
@@ -356,6 +469,19 @@ export function initRoom(opts: RoomOptions): void {
   function persistProgress() {
     if (saving && opts.persist && sessionId) {
       void opts.persist.saveProgress(sessionId, answers, idx);
+    }
+  }
+
+  function persistComplete(result: EngineResult, narrative: string) {
+    if (saving && opts.persist && sessionId) {
+      void opts.persist.complete(sessionId, answers, result, narrative).then(() => {
+        if (opts.persist!.available) {
+          setSessionNote('Reflection saved to your account.');
+          setProgress('Complete', 'Reflection saved');
+        } else {
+          setSessionNote('Saving failed — this reflection wasn’t stored.');
+        }
+      });
     }
   }
 
@@ -400,25 +526,119 @@ export function initRoom(opts: RoomOptions): void {
     void selene(
       '<p>Thank you. Now, in your own words: tell me about a recent time you spent alone — what it was like, what you did, and how you felt while it was happening. A few sentences is plenty.</p>',
     );
-    clearDock();
-    const ta = document.createElement('textarea');
-    ta.className = 'narrative-input';
-    ta.rows = 5;
-    ta.placeholder = 'A recent time you spent alone…';
-    dockEl.appendChild(ta);
-    dockButton('Share with Selene', () => {
-      const text = ta.value.trim();
-      if (!text) {
-        ta.focus();
-        return;
-      }
+    dockTextarea('A recent time you spent alone…', 'Share with Selene', (text) => {
       userSays(text);
       clearDock();
-      showResults(text);
+      lastNarrative = text;
+      if (opts.llm) {
+        void llmJourney(text);
+      } else {
+        showScriptedResults(text);
+      }
     });
   }
 
-  function showResults(narrative: string) {
+  // ── LLM journey (v2): adaptive follow-ups → bounded reflection ────────
+  async function llmJourney(narrative: string) {
+    const off = typingOn();
+    let fu;
+    try {
+      fu = await opts.llm!.followups(answers, narrative);
+    } catch {
+      off();
+      showScriptedResults(narrative); // disabled or failed → scripted journey
+      return;
+    }
+    off();
+    if (fu.route === 'safety') {
+      safetyPause(fu.variant);
+      return;
+    }
+
+    const questions = fu.followups.slice(0, 3);
+    const followupAnswers: string[] = [];
+
+    const askFollowup = (qi: number) => {
+      if (paused) return;
+      if (qi >= questions.length) {
+        void finishWithReflection(narrative, followupAnswers);
+        return;
+      }
+      void selene(`<p class="msg__q">${escapeHtml(questions[qi].question)}</p>`);
+      dockTextarea('In your own words…', 'Share with Selene', (text) => {
+        userSays(text);
+        clearDock();
+        void (async () => {
+          // Wall 1 on every free-text turn before Selene proceeds.
+          try {
+            const g = await opts.llm!.gate(text);
+            if (g.route === 'safety') {
+              safetyPause(g.variant);
+              return;
+            }
+          } catch {
+            /* gate endpoint unreachable → fail useful: continue deterministically */
+          }
+          followupAnswers.push(text);
+          askFollowup(qi + 1);
+        })();
+      });
+    };
+    askFollowup(0);
+  }
+
+  async function finishWithReflection(narrative: string, followupAnswers: string[]) {
+    const off = typingOn();
+    let r;
+    try {
+      r = await opts.llm!.reflect(answers, narrative, followupAnswers);
+    } catch {
+      off();
+      showScriptedResults(narrative);
+      return;
+    }
+    off();
+    if (r.route === 'safety') {
+      safetyPause(r.variant);
+      return;
+    }
+    setProgress('Complete', 'Complete (this session)');
+    renderReportCard(r.engine);
+    void selene(renderProse(r.text), 600);
+    void selene(
+      '<p class="note">The numbers above come from the deterministic engine; Selene only phrases them. This is a reflection, not a verdict.</p>',
+      350,
+    );
+    persistComplete(r.engine, narrative);
+    enableReport();
+    if (!saving) {
+      void selene('<p class="note">This reflection wasn’t stored (saving is off for this session).</p>', 300);
+    }
+    offerEnd();
+  }
+
+  async function generateReport() {
+    if (!opts.llm || !lastNarrative) return;
+    if (reportBtn) reportBtn.disabled = true;
+    const off = typingOn();
+    try {
+      const r = await opts.llm.report(answers, lastNarrative);
+      off();
+      if (r.route === 'safety') {
+        safetyPause(r.variant);
+        return;
+      }
+      void selene(`<p class="msg__count">Your Solitude mini-report</p>${renderProse(r.text)}`, 600);
+    } catch {
+      off();
+      void selene('<p class="note">The report isn’t available right now — your reflection above stands on its own.</p>', 300);
+    } finally {
+      if (reportBtn) reportBtn.disabled = false;
+    }
+  }
+
+  // ── scripted journey results (v1, also the LLM fallback) ─────────────
+  function showScriptedResults(narrative: string) {
     let result;
     try {
       result = run(answers, narrative);
@@ -427,21 +647,25 @@ export function initRoom(opts: RoomOptions): void {
       offerEnd();
       return;
     }
+    setProgress('Complete', 'Complete (this session)');
+    renderReportCard(result);
+    for (const para of result.bounded_summary.split('\n\n')) {
+      void selene(`<p>${escapeHtml(para)}</p>`, 500);
+    }
+    if (result.followups.length) {
+      const fu = result.followups.map((f) => `<li>${escapeHtml(f.question)}</li>`).join('');
+      void selene(`<p>A few things you might sit with:</p><ul class="followups">${fu}</ul>`, 500);
+    }
+    persistComplete(result, narrative);
+    if (!saving) {
+      void selene('<p class="note">This reflection wasn’t stored (saving is off for this session).</p>', 400);
+    }
+    offerEnd();
+  }
+
+  function renderReportCard(result: EngineResult) {
     const q = result.questionnaire;
     const xv = result.cross_validation;
-    setProgress('Complete', 'Complete (this session)');
-
-    if (saving && opts.persist && sessionId) {
-      void opts.persist.complete(sessionId, answers, result, narrative).then(() => {
-        if (opts.persist!.available) {
-          setSessionNote('Reflection saved to your account.');
-          setProgress('Complete', 'Reflection saved');
-        } else {
-          setSessionNote('Saving failed — this reflection wasn’t stored.');
-        }
-      });
-    }
-
     const caps = Object.entries(q.capacities)
       .map(([c, s]) => `<li><span>${escapeHtml(c)}</span><b>${s}/10</b></li>`)
       .join('');
@@ -459,20 +683,6 @@ export function initRoom(opts: RoomOptions): void {
       </div>`,
       700,
     );
-
-    for (const para of result.bounded_summary.split('\n\n')) {
-      void selene(`<p>${escapeHtml(para)}</p>`, 500);
-    }
-
-    if (result.followups.length) {
-      const fu = result.followups.map((f) => `<li>${escapeHtml(f.question)}</li>`).join('');
-      void selene(`<p>A few things you might sit with:</p><ul class="followups">${fu}</ul>`, 500);
-    }
-
-    if (!saving) {
-      void selene('<p class="note">This reflection wasn’t stored (saving is off for this session).</p>', 400);
-    }
-    offerEnd();
   }
 
   function offerEnd() {

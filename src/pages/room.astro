@@ -37,14 +37,44 @@ import RoomShell from '../components/RoomShell.astro';
 
 <script>
   import { getSupabaseBrowser, adoptTokensFromUrl } from '../lib/supabaseBrowser';
-  import { initRoom } from '../lib/sti/roomUi';
+  import { initRoom, LlmDisabledError, type RoomLlm } from '../lib/sti/roomUi';
   import { createSupabasePersistence } from '../lib/sti/persistence';
+  import type { Answers } from '../lib/sti/engine';
 
   const supabase = getSupabaseBrowser();
   const loadingEl = document.getElementById('room-loading')!;
   const wrapEl = document.getElementById('room-wrap')!;
 
   const toLogin = () => window.location.replace('/login?next=/room');
+
+  /**
+   * LLM adapter: calls the server endpoints where the two walls live.
+   * Only constructed when PUBLIC_WSAI_LLM=1; the server additionally refuses
+   * with 503 until WSAI_LLM_ENABLED=true (the battery go-decision), in which
+   * case the room silently falls back to the scripted journey.
+   */
+  function createLlmAdapter(getToken: () => Promise<string | null>): RoomLlm {
+    let turn = 0;
+    async function call(path: string, body: Record<string, unknown>) {
+      const token = await getToken();
+      if (!token) throw new Error('no_session');
+      const res = await fetch(`/api/sti/${path}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ ...body, turn: turn++ }),
+      });
+      if (res.status === 503) throw new LlmDisabledError('llm_disabled');
+      if (!res.ok) throw new Error(`api_${res.status}`);
+      return res.json();
+    }
+    return {
+      gate: (text: string) => call('gate', { text }),
+      followups: (answers: Answers, narrative: string) => call('followups', { answers, narrative }),
+      reflect: (answers: Answers, narrative: string, followupAnswers: string[]) =>
+        call('reflect', { answers, narrative, followupAnswers }),
+      report: (answers: Answers, narrative: string) => call('report', { answers, narrative }),
+    };
+  }
 
   if (!supabase) {
     toLogin();
@@ -58,9 +88,12 @@ import RoomShell from '../components/RoomShell.astro';
       }
       loadingEl.hidden = true;
       wrapEl.hidden = false;
+      const getToken = async () =>
+        (await supabase.auth.getSession()).data.session?.access_token ?? null;
       initRoom({
         email: data.session.user?.email ?? 'your account',
         persist: createSupabasePersistence(supabase, data.session.user.id),
+        llm: import.meta.env.PUBLIC_WSAI_LLM === '1' ? createLlmAdapter(getToken) : undefined,
         onLogout: async () => {
           await supabase.auth.signOut();
           toLogin();

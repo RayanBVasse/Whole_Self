@@ -41,3 +41,6 @@ engine-parity/oracle.json
 # Python bytecode (from running the vendored oracle locally)
 __pycache__/
 *.pyc
+
+# battery output (contains live LLM generations for human review; not committed)
+safety-battery/results.json

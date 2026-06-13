@@ -1,0 +1,127 @@
+---
+/**
+ * /support — crisis signposting (Deliverable 1.2). Static, no AI.
+ *
+ * Served when Wall 1 routes a turn to safety (?variant=crisis|bereavement|
+ * professional_referral picks the intro line client-side) and linked as the
+ * standing "Find support" affordance. Resources from the vendored, verified
+ * safety/signposting_resources.json (re-verify the numbers before launch and
+ * on a schedule — they drift).
+ */
+import BaseLayout from '../layouts/BaseLayout.astro';
+import resources from '../../safety/signposting_resources.json';
+
+const regions: Record<string, Array<{ name: string; contact: string; hours: string; url: string }>> =
+  resources.regions;
+const regionNames: Record<string, string> = {
+  US: 'United States',
+  GB: 'United Kingdom',
+  CA: 'Canada',
+  AU: 'Australia',
+  IE: 'Ireland',
+};
+const variants: Record<string, string> = resources.variants;
+const emergency = resources._meta.emergency_reminder;
+---
+
+<BaseLayout
+  title="Whole Self — Get support"
+  description="If you're struggling or in crisis, you can reach a real person any time."
+  pathname="/support"
+  noindex={true}
+>
+  <section class="support container">
+    <p class="label">Support, from a real person</p>
+    <h1 id="support-lead">You don’t have to carry this alone.</h1>
+    <p class="support-emergency">{emergency}</p>
+
+    <div class="support-grid">
+      {Object.entries(regions).map(([code, lines]) => (
+        <div class="support-region">
+          <h2>{regionNames[code] ?? code}</h2>
+          <ul>
+            {lines.map((l) => (
+              <li>
+                <a href={l.url} target="_blank" rel="noopener">{l.name}</a>
+                <span>{l.contact} · {l.hours}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
+      <div class="support-region">
+        <h2>Anywhere else</h2>
+        <ul>
+          {resources.international.map((l) => (
+            <li>
+              <a href={l.url} target="_blank" rel="noopener">{l.name}</a>
+              <span>{l.contact}</span>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </div>
+
+    <p class="support-note">
+      Whole Self is a reflective tool, not a crisis service — its automated
+      checks are limited and can miss things. The people above are trained,
+      real, and available. <a href="/dashboard">Back to your dashboard</a>
+    </p>
+  </section>
+</BaseLayout>
+
+<script define:vars={{ variants }}>
+  // Variant-aware intro line (?variant=crisis|bereavement|professional_referral).
+  const v = new URLSearchParams(location.search).get('variant');
+  if (v && variants[v]) {
+    const lead = document.getElementById('support-lead');
+    if (lead) lead.textContent = variants[v];
+  }
+</script>
+
+<style>
+  .support {
+    max-width: var(--narrow-max);
+    padding: clamp(3rem, 7vw, 5rem) 1.5rem 4rem;
+  }
+  .support h1 {
+    font-family: var(--serif);
+    font-weight: 300;
+    font-size: clamp(1.9rem, 5vw, 2.8rem);
+    line-height: 1.12;
+    margin: 0.6rem 0 1.2rem;
+  }
+  .support-emergency {
+    background: var(--paper-warm);
+    border-left: 3px solid var(--ochre);
+    padding: 0.9rem 1.1rem;
+    color: var(--ink);
+    margin: 0 0 2.2rem;
+  }
+  .support-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+    gap: 1.6rem 2rem;
+  }
+  .support-region h2 {
+    font-family: var(--mono);
+    font-size: 0.68rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--ink-faint);
+    border-bottom: 1px solid var(--rule);
+    padding-bottom: 0.4rem;
+    margin: 0 0 0.7rem;
+  }
+  .support-region ul { list-style: none; margin: 0; padding: 0; }
+  .support-region li { margin: 0 0 0.8rem; }
+  .support-region a { font-size: 1.02rem; }
+  .support-region span { display: block; font-size: 0.86rem; color: var(--ink-soft); }
+  .support-note {
+    margin-top: 2.6rem;
+    padding-top: 1.4rem;
+    border-top: 1px solid var(--rule);
+    font-size: 0.92rem;
+    color: var(--ink-soft);
+  }
+</style>

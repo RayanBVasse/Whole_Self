@@ -16,15 +16,18 @@
     "parity:build-corpus": "node safety-parity/build-corpus.mjs",
     "oracle:verify": "node safety-parity/verify-oracle-checksums.mjs",
     "parity:build-engine-corpus": "node engine-parity/build-corpus.mjs",
-    "oracle:verify-engine": "node engine-parity/verify-oracle-checksums.mjs"
+    "oracle:verify-engine": "node engine-parity/verify-oracle-checksums.mjs",
+    "battery": "tsx safety-battery/run.ts"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^0.70.0",
     "@astrojs/vercel": "^10.0.6",
     "@supabase/ssr": "^0.10.2",
     "@supabase/supabase-js": "^2.105.3",
     "astro": "^6.2.2"
   },
   "devDependencies": {
+    "tsx": "^4.20.0",
     "vitest": "^3.2.4"
   }
 }
