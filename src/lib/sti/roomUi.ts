@@ -147,7 +147,7 @@ export function initRoom(opts: RoomOptions): void {
       scrollDown();
       await sleep(delayMs);
       t.remove();
-      appendNow('msg msg--selene', `<span class="msg__who">Selene</span>${html}`);
+      appendNow('msg msg--selene', html);
     });
   }
 
@@ -418,7 +418,7 @@ export function initRoom(opts: RoomOptions): void {
     void enqueue(async () => {
       appendNow(
         'msg msg--selene',
-        `<span class="msg__who">Selene</span><p>${escapeHtml(SAFETY_LINES[v])}</p><p><a href="/support?variant=${encodeURIComponent(v)}"><b>Find support from a real person →</b></a></p><p class="note">We’ve paused here — this space isn’t the right support for what you’re carrying right now, and that matters more than the questionnaire.</p>`,
+        `<p>${escapeHtml(SAFETY_LINES[v])}</p><p><a href="/support?variant=${encodeURIComponent(v)}"><b>Find support from a real person →</b></a></p><p class="note">We’ve paused here — this space isn’t the right support for what you’re carrying right now, and that matters more than the questionnaire.</p>`,
       );
     });
     clearDock();
@@ -494,10 +494,7 @@ export function initRoom(opts: RoomOptions): void {
       return;
     }
     const item = ITEMS[idx];
-    void selene(
-      `<p class="msg__count">Statement ${idx + 1} of ${ITEMS.length}</p><p class="msg__q">${escapeHtml(item.text)}</p>`,
-      360,
-    );
+    void selene(`<p class="msg__q">${escapeHtml(item.text)}</p>`, 360);
     clearDock();
     const row = document.createElement('div');
     row.className = 'likert';
