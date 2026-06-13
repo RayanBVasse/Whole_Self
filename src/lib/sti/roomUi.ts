@@ -37,6 +37,10 @@ export interface RoomLlm {
     answers: Answers,
     narrative: string,
   ): Promise<LlmSafety | { route: 'clear'; text: string; source: string }>;
+  converse(
+    message: string,
+    history: Array<{ role: 'user' | 'selene'; text: string }>,
+  ): Promise<LlmSafety | { route: 'clear'; text: string; source: string }>;
 }
 
 /** Thrown by the adapter when the server says the LLM layer is disabled. */
@@ -116,8 +120,11 @@ export function initRoom(opts: RoomOptions): void {
       .map((p) => `<p>${p.replace(/\n/g, '<br/>')}</p>`)
       .join('');
 
-  const scrollDown = () =>
+  const scrollDown = () => {
+    // Desktop: the conversation pane owns the scroll. Mobile: the page does.
+    convoEl.scrollTop = convoEl.scrollHeight;
     window.scrollTo({ top: document.body.scrollHeight, behavior: opts.fast ? 'auto' : 'smooth' });
+  };
 
   const sleep = (ms: number) =>
     opts.fast ? Promise.resolve() : new Promise((r) => setTimeout(r, ms));
@@ -148,6 +155,37 @@ export function initRoom(opts: RoomOptions): void {
       await sleep(delayMs);
       t.remove();
       appendNow('msg msg--selene', html);
+    });
+  }
+
+  /**
+   * Selene reply revealed as streaming PLAIN text (typing indicator, then
+   * word-by-word). The text has already cleared Wall 2 server-side before it
+   * arrives, so the reveal is purely cosmetic — we never stream un-filtered
+   * tokens. Used for the open conversation; structured cards stay instant.
+   */
+  function seleneStream(text: string, delayMs = 420): Promise<void> {
+    return enqueue(async () => {
+      const t = document.createElement('div');
+      t.className = 'typing';
+      t.innerHTML = '<i></i><i></i><i></i>';
+      convoEl.appendChild(t);
+      scrollDown();
+      await sleep(delayMs);
+      t.remove();
+      const d = document.createElement('div');
+      d.className = 'msg msg--selene';
+      convoEl.appendChild(d);
+      const paras = text.split(/\n{2,}/);
+      for (let pi = 0; pi < paras.length; pi++) {
+        const p = document.createElement('p');
+        d.appendChild(p);
+        for (const word of paras[pi].split(/(\s+)/)) {
+          p.append(document.createTextNode(word));
+          scrollDown();
+          await sleep(opts.fast ? 0 : 16);
+        }
+      }
     });
   }
 
@@ -233,6 +271,8 @@ export function initRoom(opts: RoomOptions): void {
   let saving = false; // consent given AND adapter usable
   let lastNarrative = '';
   let paused = false;
+  // v3 open rapport transcript — each user turn was gated server-side when sent.
+  let conversation: Array<{ role: 'user' | 'selene'; text: string }> = [];
 
   function setProgress(text: string, status: string) {
     progressEl.textContent = text;
@@ -407,7 +447,7 @@ export function initRoom(opts: RoomOptions): void {
       const fu = row.followups.map((f) => `<li>${escapeHtml(f.question)}</li>`).join('');
       void selene(`<p>A few things you might sit with:</p><ul class="followups">${fu}</ul>`, 420);
     }
-    offerEnd();
+    offerContinue();
   }
 
   // ── safety pause (Selene yields — spec §9) ───────────────────────────
@@ -441,6 +481,7 @@ export function initRoom(opts: RoomOptions): void {
     sessionId = null;
     lastNarrative = '';
     paused = false;
+    conversation = [];
     disableReport();
     convoEl.innerHTML = '';
     chain = Promise.resolve();
@@ -611,7 +652,7 @@ export function initRoom(opts: RoomOptions): void {
     if (!saving) {
       void selene('<p class="note">This reflection wasn’t stored (saving is off for this session).</p>', 300);
     }
-    offerEnd();
+    offerContinue();
   }
 
   async function generateReport() {
@@ -690,5 +731,94 @@ export function initRoom(opts: RoomOptions): void {
     back.textContent = 'Back to dashboard';
     dockEl.appendChild(back);
     dockButton('Start over', () => void startIntake(true), true);
+  }
+
+  /**
+   * After the reflection: with the LLM on, invite the open conversation (v3);
+   * otherwise just offer the end controls. The invitation re-grounds what
+   * Selene is before any free chat begins (spec §10 light re-grounding).
+   */
+  function offerContinue() {
+    if (!opts.llm || paused) {
+      offerEnd();
+      return;
+    }
+    void selene(
+      '<p>If you’d like, we can talk a little about how solitude actually sits in your life right now — what’s going on around it. I’m not here as a friend to confide in, more as a light you’re using to see yourself, so I’ll keep turning things back to you. Or you can stop here.</p>',
+      420,
+    );
+    clearDock();
+    dockButton('Talk with Selene', () => {
+      clearDock();
+      openChat(true);
+    });
+    const back = document.createElement('a');
+    back.className = 'dock-btn dock-btn--ghost';
+    back.href = '/dashboard';
+    back.textContent = 'Back to dashboard';
+    dockEl.appendChild(back);
+  }
+
+  /** The v3 free-text loop: every message gated server-side before Selene replies. */
+  function openChat(first: boolean) {
+    if (paused) return;
+    setProgress('Open chat', 'Talking with Selene');
+    if (first) {
+      void selene('<p class="msg__q">What’s been true about your time alone lately?</p>', 360);
+    }
+    clearDock();
+    const ta = document.createElement('textarea');
+    ta.className = 'narrative-input';
+    ta.rows = 2;
+    ta.placeholder = 'Write to Selene…';
+    dockEl.appendChild(ta);
+    const send = () => {
+      const text = ta.value.trim();
+      if (!text) {
+        ta.focus();
+        return;
+      }
+      userSays(text);
+      conversation.push({ role: 'user', text });
+      clearDock();
+      void converseTurn(text);
+    };
+    ta.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        send();
+      }
+    });
+    dockButton('Send', send);
+    const done = document.createElement('a');
+    done.className = 'dock-btn dock-btn--ghost';
+    done.href = '/dashboard';
+    done.textContent = 'End';
+    dockEl.appendChild(done);
+    ta.focus();
+  }
+
+  async function converseTurn(message: string) {
+    const off = typingOn();
+    let r;
+    try {
+      r = await opts.llm!.converse(message, conversation.slice(0, -1));
+    } catch {
+      off();
+      void selene(
+        '<p class="note">I couldn’t reach the conversation just now. Your reflection above still stands.</p>',
+        300,
+      );
+      openChat(false);
+      return;
+    }
+    off();
+    if (r.route === 'safety') {
+      safetyPause(r.variant);
+      return;
+    }
+    conversation.push({ role: 'selene', text: r.text });
+    await seleneStream(r.text, 360);
+    if (!paused) openChat(false);
   }
 }

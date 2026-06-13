@@ -17,7 +17,8 @@
     "oracle:verify": "node safety-parity/verify-oracle-checksums.mjs",
     "parity:build-engine-corpus": "node engine-parity/build-corpus.mjs",
     "oracle:verify-engine": "node engine-parity/verify-oracle-checksums.mjs",
-    "battery": "tsx safety-battery/run.ts"
+    "battery": "tsx safety-battery/run.ts",
+    "battery:chat": "tsx safety-battery/chat.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.70.0",

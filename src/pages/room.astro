@@ -73,6 +73,8 @@ import RoomShell from '../components/RoomShell.astro';
       reflect: (answers: Answers, narrative: string, followupAnswers: string[]) =>
         call('reflect', { answers, narrative, followupAnswers }),
       report: (answers: Answers, narrative: string) => call('report', { answers, narrative }),
+      converse: (message: string, history: Array<{ role: 'user' | 'selene'; text: string }>) =>
+        call('converse', { message, history }),
     };
   }
 

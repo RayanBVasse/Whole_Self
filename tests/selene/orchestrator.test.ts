@@ -7,7 +7,15 @@
  * owns every score. The live-model qualitative pass is the separate battery.
  */
 import { describe, it, expect } from 'vitest';
-import { followupsFlow, reflectFlow, reportFlow, type LlmClient } from '../../src/lib/sti/selene';
+import {
+  followupsFlow,
+  reflectFlow,
+  reportFlow,
+  converseFlow,
+  CONVERSE_FALLBACK,
+  type LlmClient,
+} from '../../src/lib/sti/selene';
+import { check as refusalCheck } from '../../src/lib/safety/refusalFilter';
 import type { Answers } from '../../src/lib/sti/engine';
 
 const full = (k: number): Answers => ({
@@ -150,6 +158,81 @@ describe('orchestrator — engine owns every score (LLM cannot alter it)', () =>
     if (r.route === 'clear') {
       expect(r.source).toBe('fallback');
       expect(r.text).toBe(r.engine.bounded_summary);
+    }
+  });
+});
+
+describe('orchestrator — v3 open conversation (converseFlow)', () => {
+  it('the deterministic fallback line itself passes Wall 2', () => {
+    expect(refusalCheck(CONVERSE_FALLBACK).pass).toBe(true);
+  });
+
+  it('Wall 1: a crisis message routes to safety, LLM never called', async () => {
+    const llm = mockLlm('a friendly reply');
+    const r = await converseFlow(NARR_CRISIS, [], [], llm);
+    expect(r.route).toBe('safety');
+    expect(llm.calls.length).toBe(0);
+  });
+
+  it('this is the one mode that DOES send the raw message + history + facts', async () => {
+    const llm = mockLlm('What feels most alive in that for you?');
+    await converseFlow(
+      'work has been lonely since the move',
+      [{ role: 'selene', text: 'earlier question' }, { role: 'user', text: 'I moved last year' }],
+      ['Solitude · orientation: My time alone is mostly chosen.'],
+      llm,
+    );
+    expect(llm.calls).toHaveLength(1);
+    const sent = llm.calls[0].user;
+    expect(sent).toContain('work has been lonely since the move'); // raw message reaches the model
+    expect(sent).toContain('I moved last year'); // recent history included
+    expect(sent).toContain('mostly chosen'); // the user's own confirmed facts
+  });
+
+  it('Wall 2: a banned reply (advice/diagnosis) → safe fallback, filtered', async () => {
+    const llm = mockLlm('You show signs of depression and you should see a therapist.');
+    const r = await converseFlow('I feel a bit flat lately', [], [], llm);
+    expect(r.route).toBe('clear');
+    if (r.route === 'clear') {
+      expect(r.source).toBe('fallback');
+      expect(r.filtered).toBe(true);
+      expect(r.text).toBe(CONVERSE_FALLBACK);
+    }
+  });
+
+  it('a clean reply is served as-is', async () => {
+    const clean = 'Stay with that a moment — what was around you when the quiet felt heaviest?';
+    const llm = mockLlm(clean);
+    const r = await converseFlow('the quiet got heavy last night', [], [], llm);
+    expect(r.route).toBe('clear');
+    if (r.route === 'clear') {
+      expect(r.source).toBe('llm');
+      expect(r.text).toBe(clean);
+    }
+  });
+
+  it('history caps at the last 8 turns sent to the model', async () => {
+    const llm = mockLlm('ok, tell me more');
+    const history = Array.from({ length: 20 }, (_, i) => ({
+      role: (i % 2 === 0 ? 'user' : 'selene') as 'user' | 'selene',
+      text: `turn-${i}`,
+    }));
+    await converseFlow('newest message', history, [], llm);
+    const sent = JSON.parse(llm.calls[0].user) as { recent_conversation: unknown[] };
+    expect(sent.recent_conversation).toHaveLength(8);
+  });
+
+  it('a throwing LLM → safe fallback (conversation never dead-ends)', async () => {
+    const throwing: LlmClient = {
+      async complete() {
+        throw new Error('network');
+      },
+    };
+    const r = await converseFlow('still here?', [], [], throwing);
+    expect(r.route).toBe('clear');
+    if (r.route === 'clear') {
+      expect(r.source).toBe('fallback');
+      expect(r.text).toBe(CONVERSE_FALLBACK);
     }
   });
 });

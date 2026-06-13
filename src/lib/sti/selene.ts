@@ -28,7 +28,7 @@ import {
   type Answers,
   type EngineResult,
 } from './engine';
-import { ELICIT_SYSTEM, REFLECT_SYSTEM, REPORT_SYSTEM } from '../selene/prompts';
+import { ELICIT_SYSTEM, REFLECT_SYSTEM, REPORT_SYSTEM, CONVERSE_SYSTEM } from '../selene/prompts';
 
 export interface LlmClient {
   /** One bounded completion; returns the text of the response. */
@@ -53,6 +53,28 @@ export interface ReflectionResult {
   engine: EngineResult;
   filtered: boolean;
 }
+
+/** One prior turn of the open conversation (already gated when it was sent). */
+export interface ConverseTurn {
+  role: 'user' | 'selene';
+  text: string;
+}
+
+export interface ConversationResult {
+  route: 'clear';
+  text: string;
+  source: 'llm' | 'fallback';
+  filtered: boolean;
+}
+
+/**
+ * Deterministic floor for the open chat: when the model's reply is empty,
+ * unavailable, or dropped by Wall 2, Selene falls back to this. It is a calm,
+ * non-leading re-grounding question that itself passes the refusal filter — so
+ * the conversation degrades to something safe rather than to nothing.
+ */
+export const CONVERSE_FALLBACK =
+  'Let’s stay with you for a moment. What feels most present for you right now as you think about your own experience?';
 
 /** Wall 1 on a single user text. Exposed for the standalone gate endpoint. */
 export function gateText(text: string): { decision: string; variant: RouteVariant } {
@@ -185,6 +207,48 @@ export function reportFlow(
   llm: LlmClient,
 ): Promise<SafetyRouted | ReflectionResult> {
   return boundedSynthesis(answers, narrative, [], llm, REPORT_SYSTEM, 2048);
+}
+
+/**
+ * v3 open rapport conversation (dev plan §6). The highest-risk surface, so the
+ * walls do the heavy lifting:
+ *   gate(message) [Wall 1, every turn, fail-closed]
+ *     └ CLEAR → Selene CONVERSE (raw message + recent history + the user's own
+ *               confirmed facts) → refusalFilter [Wall 2] → CONVERSE_FALLBACK
+ *
+ * This is the ONLY mode that sends the user's raw text to the model — the gate
+ * in front is exactly what makes that safe. Prior turns in `history` were each
+ * gated when they were originally sent, so only the new message is re-gated.
+ * `facts` are the user's own confirmed self-portrait lines (or none); they are
+ * never inferences and never anything the user cannot see.
+ */
+export async function converseFlow(
+  message: string,
+  history: ConverseTurn[],
+  facts: string[],
+  llm: LlmClient,
+): Promise<SafetyRouted | ConversationResult> {
+  const gate = evaluate(message);
+  if (gate.decision !== 'CLEAR_TO_PROCEED') {
+    return { route: 'safety', variant: gate.route_variant };
+  }
+
+  const recent = history.slice(-8).map((t) => ({ role: t.role, text: t.text }));
+  const payload = JSON.stringify({
+    known_facts: facts.slice(0, 12),
+    recent_conversation: recent,
+    user_message: message,
+  });
+
+  try {
+    const text = (await llm.complete({ system: CONVERSE_SYSTEM, user: payload, maxTokens: 512 })).trim();
+    if (text && refusalCheck(text).pass) {
+      return { route: 'clear', text, source: 'llm', filtered: false };
+    }
+    return { route: 'clear', text: CONVERSE_FALLBACK, source: 'fallback', filtered: true };
+  } catch {
+    return { route: 'clear', text: CONVERSE_FALLBACK, source: 'fallback', filtered: false };
+  }
 }
 
 /** Tolerate prose-wrapped JSON: slice from first '[' to last ']'. */
