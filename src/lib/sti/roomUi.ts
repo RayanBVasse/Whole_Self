@@ -20,8 +20,18 @@
 import { CORE_ITEMS, VARIETY_ITEMS, SELFREG_ITEMS, run, bandFor, type Answers, type EngineResult } from './engine';
 import { PROVENANCE } from './provenance';
 import type { PersistenceAdapter, SessionRow } from './persistence';
+import { EXPLORE_TOPICS, exploreKey, type ExploreTopic } from './explore';
 
 export type LlmSafety = { route: 'safety'; variant: string | null };
+
+/** Always-on crisis gate (Wall 1), independent of the LLM flag. */
+export type RoomGate = (text: string) => Promise<LlmSafety | { route: 'clear' }>;
+
+/** Minimal self-portrait surface the room needs for Explore Mode (spec §11). */
+export interface RoomPortrait {
+  getProfilingConsent(): Promise<boolean>;
+  addFact(key: string, value: string): Promise<void>;
+}
 export interface RoomLlm {
   gate(text: string): Promise<LlmSafety | { route: 'clear' }>;
   followups(
@@ -53,6 +63,12 @@ export interface RoomOptions {
   persist?: PersistenceAdapter;
   /** Optional LLM adapter; omitted → scripted journey. */
   llm?: RoomLlm;
+  /** Always-on crisis gate (Wall 1). Present even when the LLM is off, so the
+   *  deterministic Explore follow-ups are still screened. */
+  gate?: RoomGate;
+  /** Self-portrait surface — Explore stores user-stated facts when profiling
+   *  consent is on (omitted → Explore runs but nothing is persisted). */
+  portrait?: RoomPortrait;
   /** Skip streaming delays (used by automated verification). */
   fast?: boolean;
 }
@@ -81,8 +97,12 @@ export function initRoom(opts: RoomOptions): void {
   const sessionNoteEl = $('side-session-note');
   const restartBtn = $('side-restart') as HTMLButtonElement;
   const reportBtn = document.getElementById('side-report') as HTMLButtonElement | null;
+  const exploreBtn = document.getElementById('side-explore') as HTMLButtonElement | null;
 
   emailEl.textContent = opts.email;
+  if (exploreBtn && EXPLORE_TOPICS.length) {
+    exploreBtn.onclick = () => openExplore(true);
+  }
 
   // ── theme (room-only, persisted) ──────────────────────────────────────
   function applyTheme(theme: 'light' | 'dark') {
@@ -273,6 +293,9 @@ export function initRoom(opts: RoomOptions): void {
   let paused = false;
   // v3 open rapport transcript — each user turn was gated server-side when sent.
   let conversation: Array<{ role: 'user' | 'selene'; text: string }> = [];
+  // Explore Mode — topics whose follow-up has been answered this session.
+  const exploredTopics = new Set<string>();
+  let profilingConsent: boolean | null = null; // lazily resolved, then cached
 
   function setProgress(text: string, status: string) {
     progressEl.textContent = text;
@@ -482,6 +505,7 @@ export function initRoom(opts: RoomOptions): void {
     lastNarrative = '';
     paused = false;
     conversation = [];
+    exploredTopics.clear();
     disableReport();
     convoEl.innerHTML = '';
     chain = Promise.resolve();
@@ -723,8 +747,20 @@ export function initRoom(opts: RoomOptions): void {
     );
   }
 
-  function offerEnd() {
+  /** The standing end-of-flow controls (results shown): open chat (if LLM),
+   *  Explore, dashboard, start over. Reused on every return so we don't reprint
+   *  copy. enableExplore() lights the sidebar "Curious?" affordance once here. */
+  function endControls() {
+    if (paused) return;
+    enableExplore();
     clearDock();
+    if (opts.llm) {
+      dockButton('Talk with Selene', () => {
+        clearDock();
+        openChat(true);
+      });
+    }
+    offerExploreButton();
     const back = document.createElement('a');
     back.className = 'dock-btn dock-btn--ghost';
     back.href = '/dashboard';
@@ -733,30 +769,24 @@ export function initRoom(opts: RoomOptions): void {
     dockButton('Start over', () => void startIntake(true), true);
   }
 
+  /** Back-compat name used across the scripted paths. */
+  function offerEnd() {
+    endControls();
+  }
+
   /**
-   * After the reflection: with the LLM on, invite the open conversation (v3);
-   * otherwise just offer the end controls. The invitation re-grounds what
-   * Selene is before any free chat begins (spec §10 light re-grounding).
+   * After the reflection: with the LLM on, invite the open conversation (v3),
+   * then show the standing controls. The invitation re-grounds what Selene is
+   * before any free chat begins (spec §10 light re-grounding).
    */
   function offerContinue() {
-    if (!opts.llm || paused) {
-      offerEnd();
-      return;
+    if (opts.llm && !paused) {
+      void selene(
+        '<p>If you’d like, we can talk a little about how solitude actually sits in your life right now — what’s going on around it. I’m not here as a friend to confide in, more as a light you’re using to see yourself, so I’ll keep turning things back to you. Or you can stop here.</p>',
+        420,
+      );
     }
-    void selene(
-      '<p>If you’d like, we can talk a little about how solitude actually sits in your life right now — what’s going on around it. I’m not here as a friend to confide in, more as a light you’re using to see yourself, so I’ll keep turning things back to you. Or you can stop here.</p>',
-      420,
-    );
-    clearDock();
-    dockButton('Talk with Selene', () => {
-      clearDock();
-      openChat(true);
-    });
-    const back = document.createElement('a');
-    back.className = 'dock-btn dock-btn--ghost';
-    back.href = '/dashboard';
-    back.textContent = 'Back to dashboard';
-    dockEl.appendChild(back);
+    endControls();
   }
 
   /** The v3 free-text loop: every message gated server-side before Selene replies. */
@@ -820,5 +850,126 @@ export function initRoom(opts: RoomOptions): void {
     conversation.push({ role: 'selene', text: r.text });
     await seleneStream(r.text, 360);
     if (!paused) openChat(false);
+  }
+
+  // ── Explore Mode (curated "tell me more") ────────────────────────────
+  // Deterministic: the paragraph + references are rendered VERBATIM from the
+  // vetted KB; the model never authors the science or the citations. The only
+  // free text is the user's follow-up answer, which passes Wall 1 (opts.gate)
+  // before anything is stored as a self-portrait fact (spec §11).
+
+  function availableExploreTopics(): ExploreTopic[] {
+    return EXPLORE_TOPICS.filter((t) => !exploredTopics.has(t.id));
+  }
+
+  function enableExplore() {
+    if (exploreBtn && availableExploreTopics().length) exploreBtn.disabled = false;
+  }
+
+  /** A single ghost button offering Explore at a natural break (if topics remain). */
+  function offerExploreButton() {
+    if (!paused && availableExploreTopics().length) {
+      dockButton('Curious about the science?', () => openExplore(true), true);
+    }
+  }
+
+  /** Show the curated topic chips — tap only, never free-text topic entry. */
+  function openExplore(intro: boolean) {
+    if (paused) return;
+    const topics = availableExploreTopics();
+    if (!topics.length) {
+      void selene('<p>That’s all the threads I have here for now — we can pick one up another time.</p>', 360);
+      endControls();
+      return;
+    }
+    if (intro) {
+      void selene('<p class="msg__q">A few ideas from the science of solitude — tap one and I’ll tell you about it.</p>', 360);
+    }
+    clearDock();
+    const chips = document.createElement('div');
+    chips.className = 'chips';
+    for (const t of topics) {
+      const chip = document.createElement('button');
+      chip.className = 'chip';
+      chip.textContent = t.title;
+      chip.onclick = () => {
+        clearDock();
+        void showExploreTopic(t);
+      };
+      chips.appendChild(chip);
+    }
+    dockEl.appendChild(chips);
+    dockButton('Not now', () => endControls(), true);
+  }
+
+  /** Render a topic's paragraph + references (verbatim), then its follow-up. */
+  async function showExploreTopic(topic: ExploreTopic) {
+    exploredTopics.add(topic.id); // shown once; skipping won't re-offer it
+    const refs = topic.references.map((r) => `<li>${escapeHtml(r)}</li>`).join('');
+    void selene(
+      `<p>${escapeHtml(topic.paragraph)}</p>` +
+        `<p class="refs-label">Where this comes from</p>` +
+        `<ul class="refs">${refs}</ul>`,
+      460,
+    );
+    void selene(`<p class="msg__q">${escapeHtml(topic.elicitation_followup)}</p>`, 360);
+    clearDock();
+    const ta = document.createElement('textarea');
+    ta.className = 'narrative-input';
+    ta.rows = 3;
+    ta.placeholder = 'In your own words… (or skip)';
+    dockEl.appendChild(ta);
+    const submit = () => {
+      const text = ta.value.trim();
+      if (!text) {
+        ta.focus();
+        return;
+      }
+      void handleExploreAnswer(topic, text);
+    };
+    ta.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        submit();
+      }
+    });
+    dockButton('Share with Selene', submit);
+    dockButton('Skip', () => endControls(), true);
+  }
+
+  const EXPLORE_ACKS = ['Thank you — noted.', 'Got it.', 'Understood. Thank you for telling me.'];
+
+  async function handleExploreAnswer(topic: ExploreTopic, text: string) {
+    userSays(text);
+    clearDock();
+
+    // Wall 1 on the free-text answer, before anything is stored. If the gate is
+    // unreachable we treat it as unverifiable: do not store, continue gently.
+    let verified = false;
+    if (opts.gate) {
+      try {
+        const g = await opts.gate(text);
+        if (g.route === 'safety') {
+          safetyPause(g.variant);
+          return;
+        }
+        verified = true;
+      } catch {
+        verified = false;
+      }
+    }
+
+    // Store as a user-stated fact, only with profiling consent (spec §11).
+    if (verified && opts.portrait) {
+      try {
+        if (profilingConsent === null) profilingConsent = await opts.portrait.getProfilingConsent();
+        if (profilingConsent) await opts.portrait.addFact(exploreKey(topic.id), text);
+      } catch {
+        /* storage is best-effort; it never blocks the conversation */
+      }
+    }
+
+    void selene(`<p>${EXPLORE_ACKS[Math.floor(Math.random() * EXPLORE_ACKS.length)]}</p>`, 320);
+    endControls();
   }
 }

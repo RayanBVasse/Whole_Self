@@ -322,6 +322,48 @@
 }
 .dock-btn--ghost:hover { background: var(--rm-canvas-2); border-color: var(--rm-canvas-border); }
 
+/* ── Explore Mode: topic chips + references ──────────────────────────── */
+.chips { display: flex; flex-wrap: wrap; gap: 0.45rem; width: 100%; }
+.chip {
+  font-family: var(--room-sans);
+  font-size: 0.85rem;
+  padding: 0.45rem 0.85rem;
+  border: 1px solid var(--rm-canvas-accent);
+  border-radius: 999px;
+  background: var(--rm-canvas-2);
+  color: var(--rm-canvas-text);
+  cursor: pointer;
+  transition: background 0.12s, border-color 0.12s;
+}
+.chip:hover { background: var(--rm-msg-user); border-color: var(--rm-accent); }
+.refs-label {
+  font-family: var(--room-mono);
+  font-size: 0.62rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--rm-canvas-faint);
+  margin: 0.6rem 0 0.25rem;
+}
+.refs {
+  margin: 0;
+  padding-left: 1.05rem;
+  list-style: none;
+}
+.refs li {
+  position: relative;
+  font-size: 0.8rem;
+  color: var(--rm-canvas-soft);
+  line-height: 1.45;
+  margin: 0.15rem 0;
+  padding-left: 0.9rem;
+}
+.refs li::before {
+  content: '§';
+  position: absolute;
+  left: 0;
+  color: var(--rm-canvas-accent);
+}
+
 /* ── report card (on the canvas) ─────────────────────────────────────── */
 .report { border-top: 2px solid var(--rm-canvas-border); padding-top: 0.7rem; }
 .report__score { font-family: var(--room-sans); font-weight: 600; font-size: 2.4rem; line-height: 1; margin: 0; color: var(--rm-canvas-text); }

@@ -81,6 +81,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 <script>
   import { getSupabaseBrowser, adoptTokensFromUrl } from '../lib/supabaseBrowser';
   import { createSelfPortrait, type PortraitEntry, type CandidateObservation } from '../lib/sti/selfPortrait';
+  import { exploreLabel } from '../lib/sti/explore';
 
   const supabase = getSupabaseBrowser();
   const $ = (id: string) => document.getElementById(id)!;
@@ -207,7 +208,8 @@ import BaseLayout from '../layouts/BaseLayout.astro';
           const card = document.createElement('div');
           card.className = 'pt-entry';
           const badge = e.type === 'fact' ? 'You said' : 'You confirmed';
-          card.innerHTML = `<span class="pt-entry__meta">${escapeHtml(e.key)} · ${badge}</span><p class="pt-entry__value">${escapeHtml(e.value)}</p>`;
+          const label = exploreLabel(e.key) ?? e.key;
+          card.innerHTML = `<span class="pt-entry__meta">${escapeHtml(label)} · ${badge}</span><p class="pt-entry__value">${escapeHtml(e.value)}</p>`;
           const actions = document.createElement('div');
           actions.className = 'pt-entry__actions';
           const edit = document.createElement('button');

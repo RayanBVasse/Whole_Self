@@ -1,0 +1,68 @@
+{
+  "_meta": {
+    "deliverable": "STI Explore Mode knowledge base (curated content fixture)",
+    "purpose": "The vetted topics Selene draws on for user-initiated 'tell me more' in the Solitude dimension. The LLM RETRIEVES these — it must not generate the paragraph or invent references. The LLM may only lightly phrase a transition sentence around the fixed content.",
+    "status": "v0.1 DRAFT — paragraphs are accurate paraphrases written from knowledge of the literature, NOT extracted from the texts in hand. VERIFY each against the primary source before launch, especially neuroscience claims. Same discipline as STI_educational_notes.md.",
+    "rails": "Curated topics only (user taps a chip; no free-text 'ask anything'). Each elicitation_followup answer is free text -> must pass the crisis gate before storage. Stored as a self_portrait FACT (the user stated it; confirmed=true).",
+    "fields": "id · title · paragraph (80-130 words) · references (real) · elicitation_followup (neutral personal question) · captures (what the answer tells us; may inform STI and/or other dimensions)"
+  },
+  "dimension": "STI",
+  "topics": [
+    {
+      "id": "sti_ex_01",
+      "title": "Solitude is not loneliness",
+      "paragraph": "These two get confused, but they're opposites in an important way. Loneliness is the painful gap between the connection you want and the connection you have. Solitude is simply being alone — which can be chosen, and can be restoring. The neuroscientist John Cacioppo described loneliness as a biological signal, like hunger or thirst: an evolved nudge to move back toward other people, not a verdict on being by yourself. You can be surrounded by company and lonely, or completely alone and at peace. The difference isn't how many people are in the room — it's whether your need for connection is being met.",
+      "references": ["Cacioppo & Cacioppo (2018), Loneliness in the modern age", "Coplan & Bowker (2014), The Handbook of Solitude"],
+      "elicitation_followup": "When you're alone, does it usually feel chosen — or more like something that just happened to you?",
+      "captures": "chosen-vs-imposed orientation (STI variety)"
+    },
+    {
+      "id": "sti_ex_02",
+      "title": "The capacity to be alone",
+      "paragraph": "The psychoanalyst Donald Winnicott had a lovely, counterintuitive idea: the ability to be comfortably alone is something we learn — paradoxically — in the presence of someone safe. A small child who can play quietly while a trusted person sits nearby gradually internalises that sense of safety, and carries it into adulthood as the capacity to be alone without anxiety. For Winnicott, this was one of the clearest signs of emotional maturity: not needing constant company to still feel like yourself. It reframes solitude — not as the absence of others, but as a quiet strength built early and carried for life.",
+      "references": ["Winnicott (1958), The capacity to be alone, Int. J. Psycho-Analysis"],
+      "elicitation_followup": "Growing up, did being on your own feel safe — or was it something you'd rather have avoided?",
+      "captures": "developmental relationship to solitude"
+    },
+    {
+      "id": "sti_ex_03",
+      "title": "What your brain does when you do nothing",
+      "paragraph": "When you stop focusing on a task, your brain doesn't switch off. A network neuroscientists call the 'default mode network' lights up — the seat of mind-wandering, daydreaming, remembering, and imagining the future. This is why quiet, unstructured time can feel oddly productive: it's when the mind makes unexpected connections and quietly digests experience. The same network, though, is where rumination lives if the wandering starts going in circles. Solitude is, in part, time handed to this inner network — and whether that feels restorative or restless depends a lot on where your mind tends to wander.",
+      "references": ["Raichle et al. (2001), A default mode of brain function, PNAS", "Buckner et al. (2008), The brain's default network"],
+      "elicitation_followup": "When your mind wanders in a quiet moment, where does it tend to go — somewhere good, or somewhere you'd rather it didn't?",
+      "captures": "affective tone of mind-wandering (STI affect + PRI rumination signal)"
+    },
+    {
+      "id": "sti_ex_04",
+      "title": "Meditation and the trained mind",
+      "paragraph": "Contemplative traditions worked out, long before neuroscience, that solitude could be practised. Studies of experienced meditators find measurable changes in attention, emotional regulation, and even in brain regions tied to self-awareness. You don't need a cushion or a mantra for the core of it: meditation is, at root, the skill of staying present with your own mind instead of fleeing it — which is the very thing solitude quietly asks of us. Seen that way, time alone isn't just rest; it can be a kind of training in being with yourself.",
+      "references": ["Tang, Hölzel & Posner (2015), The neuroscience of mindfulness meditation, Nature Reviews Neuroscience"],
+      "elicitation_followup": "Have you ever meditated, or practised anything like it? What was it like for you?",
+      "captures": "meditation/contemplative experience (STI + PRI)"
+    },
+    {
+      "id": "sti_ex_05",
+      "title": "Solitude and creativity",
+      "paragraph": "In his book Solitude: A Return to the Self, the psychiatrist Anthony Storr pushed back on the assumption that close relationships are the only road to a fulfilling life. He pointed to a striking pattern: many deeply creative people — writers, composers, thinkers — drew their richest work, and their firmest sense of who they were, from time spent alone. Storr's argument wasn't that solitude is better than connection, but that for some temperaments it isn't a deficit to be fixed at all — it's the soil their creativity grows in.",
+      "references": ["Storr (1988), Solitude: A Return to the Self"],
+      "elicitation_followup": "Do your best ideas tend to arrive when you're alone, or when you're around other people?",
+      "captures": "solitude-creativity link / temperament"
+    },
+    {
+      "id": "sti_ex_06",
+      "title": "The monastery and the retreat",
+      "paragraph": "Almost every culture has built a tradition around deliberate withdrawal — the monastery, the hermitage, the wilderness vigil, the solo journey. These aren't really escapes from life; they're concentrated encounters with the self, stripped of the usual audience. The 'urban monastic' idea borrows from this: you don't need a mountain or a vow, just the intention to spend time alone on purpose — as practice, rather than as something that happens to you by accident. The shift from imposed aloneness to chosen solitude turns out to change the whole experience of it.",
+      "references": ["Storr (1988)", "Coplan & Bowker (2014), The Handbook of Solitude"],
+      "elicitation_followup": "Have you ever taken time away on purpose — a retreat, a solo trip — or wanted to?",
+      "captures": "intentional-solitude experience"
+    },
+    {
+      "id": "sti_ex_07",
+      "title": "Using solitude to steady yourself",
+      "paragraph": "Recent research by Thuy-vy Nguyen and colleagues found something practical: stepping into solitude has a 'deactivation' effect — it turns down the volume on intense feelings, both the difficult ones and the high ones. A short stretch alone can settle a racing mind. But there's a catch, and it's autonomy: solitude soothes mainly when it's chosen. The very same hour by yourself can calm you if you opted into it, or sting if it was forced on you. That's why two people can describe identical time alone in completely opposite ways.",
+      "references": ["Nguyen, Ryan & Deci (2018), Solitude as an approach to affective self-regulation, PSPB"],
+      "elicitation_followup": "When your feelings run high, do you ever deliberately seek time alone to settle — or does being alone make it harder?",
+      "captures": "solitude-as-regulation use (maps to the SR self-regulation items)"
+    }
+  ]
+}

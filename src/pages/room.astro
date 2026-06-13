@@ -37,8 +37,9 @@ import RoomShell from '../components/RoomShell.astro';
 
 <script>
   import { getSupabaseBrowser, adoptTokensFromUrl } from '../lib/supabaseBrowser';
-  import { initRoom, LlmDisabledError, type RoomLlm } from '../lib/sti/roomUi';
+  import { initRoom, LlmDisabledError, type RoomLlm, type RoomGate } from '../lib/sti/roomUi';
   import { createSupabasePersistence } from '../lib/sti/persistence';
+  import { createSelfPortrait } from '../lib/sti/selfPortrait';
   import type { Answers } from '../lib/sti/engine';
 
   const supabase = getSupabaseBrowser();
@@ -78,6 +79,27 @@ import RoomShell from '../components/RoomShell.astro';
     };
   }
 
+  /**
+   * Standalone crisis gate (Wall 1) — always available, independent of the LLM
+   * flag, since /api/sti/gate is deterministic and not behind WSAI_LLM_ENABLED.
+   * Explore Mode uses this to screen follow-up answers in the scripted trial.
+   * On any transport failure it returns clear; the caller (Explore) treats an
+   * unverified answer conservatively and simply does not persist it.
+   */
+  function createGate(getToken: () => Promise<string | null>): RoomGate {
+    return async (text: string) => {
+      const token = await getToken();
+      if (!token) throw new Error('no_session');
+      const res = await fetch('/api/sti/gate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ text }),
+      });
+      if (!res.ok) throw new Error(`api_${res.status}`);
+      return res.json();
+    };
+  }
+
   if (!supabase) {
     toLogin();
   } else {
@@ -96,6 +118,8 @@ import RoomShell from '../components/RoomShell.astro';
         email: data.session.user?.email ?? 'your account',
         persist: createSupabasePersistence(supabase, data.session.user.id),
         llm: import.meta.env.PUBLIC_WSAI_LLM === '1' ? createLlmAdapter(getToken) : undefined,
+        gate: createGate(getToken),
+        portrait: createSelfPortrait(supabase, data.session.user.id),
         onLogout: async () => {
           await supabase.auth.signOut();
           toLogin();
