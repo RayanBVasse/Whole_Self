@@ -769,8 +769,8 @@ export function initRoom(opts: RoomOptions): void {
     clearDock();
     const ta = document.createElement('textarea');
     ta.className = 'narrative-input';
-    ta.rows = 2;
-    ta.placeholder = 'Write to Selene…';
+    ta.rows = 4;
+    ta.placeholder = 'Write your next prompt…';
     dockEl.appendChild(ta);
     const send = () => {
       const text = ta.value.trim();
