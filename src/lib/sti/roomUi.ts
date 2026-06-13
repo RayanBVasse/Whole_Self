@@ -101,7 +101,12 @@ export function initRoom(opts: RoomOptions): void {
 
   emailEl.textContent = opts.email;
   if (exploreBtn && EXPLORE_TOPICS.length) {
-    exploreBtn.onclick = () => openExplore(true);
+    exploreBtn.onclick = () =>
+      openExplore({
+        intro: 'A few ideas from the science of solitude — tap one and I’ll tell you about it.',
+        closeLabel: 'Not now',
+        onClose: endControls,
+      });
   }
 
   // ── theme (room-only, persisted) ──────────────────────────────────────
@@ -284,6 +289,19 @@ export function initRoom(opts: RoomOptions): void {
     [4, 'Agree'],
     [5, 'Strongly agree'],
   ];
+
+  // The 19 items are presented in staggered groups (by construct). Each entry
+  // is the index of a group's FIRST item, after the opening group. Before each
+  // new group Selene runs a short Explore interlude (a trivia topic + its
+  // follow-up), then introduces the group. GROUP_INTRO keyed by the same index.
+  const GROUP_STARTS = [4, 10, 15];
+  const GROUP_INTRO: Record<number, string> = {
+    4: 'Now a few about how steady your sense of yourself stays when no one’s around.',
+    10: 'Now a few about the texture of your time alone.',
+    15: 'And a few about what you do with difficult feelings when you’re alone.',
+  };
+  // Group boundaries whose interlude has already been offered this run.
+  const interludedBoundaries = new Set<number>();
 
   let answers: Answers = {};
   let idx = 0;
@@ -506,6 +524,7 @@ export function initRoom(opts: RoomOptions): void {
     paused = false;
     conversation = [];
     exploredTopics.clear();
+    interludedBoundaries.clear();
     disableReport();
     convoEl.innerHTML = '';
     chain = Promise.resolve();
@@ -551,13 +570,20 @@ export function initRoom(opts: RoomOptions): void {
   }
 
   function askItem() {
-    if (idx === 10) void selene('<p>Now a few about the texture of your time alone.</p>', 320);
-    if (idx === 15) void selene('<p>And a few about what you do with difficult feelings when you’re alone.</p>', 320);
-
     if (idx >= ITEMS.length) {
       askNarrative();
       return;
     }
+
+    // Between groups: a short Explore interlude (trivia + follow-up), then the
+    // group's intro line, then its items. The interlude is fully skippable.
+    if (GROUP_STARTS.includes(idx) && !interludedBoundaries.has(idx)) {
+      interludedBoundaries.add(idx);
+      exploreInterlude(() => askItem());
+      return;
+    }
+    if (GROUP_INTRO[idx]) void selene(`<p>${escapeHtml(GROUP_INTRO[idx])}</p>`, 320);
+
     const item = ITEMS[idx];
     void selene(`<p class="msg__q">${escapeHtml(item.text)}</p>`, 360);
     clearDock();
@@ -866,25 +892,46 @@ export function initRoom(opts: RoomOptions): void {
     if (exploreBtn && availableExploreTopics().length) exploreBtn.disabled = false;
   }
 
+  /** Where an Explore exchange returns to: the end controls, or the next group. */
+  type ExploreReturn = { intro?: string; closeLabel: string; onClose: () => void };
+
   /** A single ghost button offering Explore at a natural break (if topics remain). */
   function offerExploreButton() {
     if (!paused && availableExploreTopics().length) {
-      dockButton('Curious about the science?', () => openExplore(true), true);
+      dockButton('Curious about the science?', () =>
+        openExplore({
+          intro: 'A few ideas from the science of solitude — tap one and I’ll tell you about it.',
+          closeLabel: 'Not now',
+          onClose: endControls,
+        }),
+        true,
+      );
     }
   }
 
-  /** Show the curated topic chips — tap only, never free-text topic entry. */
-  function openExplore(intro: boolean) {
+  /** A short trivia interlude between question groups; fully skippable. */
+  function exploreInterlude(onContinue: () => void) {
     if (paused) return;
-    const topics = availableExploreTopics();
-    if (!topics.length) {
-      void selene('<p>That’s all the threads I have here for now — we can pick one up another time.</p>', 360);
-      endControls();
+    if (!availableExploreTopics().length) {
+      onContinue();
       return;
     }
-    if (intro) {
-      void selene('<p class="msg__q">A few ideas from the science of solitude — tap one and I’ll tell you about it.</p>', 360);
+    openExplore({
+      intro: 'Before the next few — here’s something from the science you might enjoy. Tap one, or carry on.',
+      closeLabel: 'Continue with the questions',
+      onClose: onContinue,
+    });
+  }
+
+  /** Show up to 3 curated topic chips — tap only, never free-text topic entry. */
+  function openExplore(ret: ExploreReturn) {
+    if (paused) return;
+    const topics = availableExploreTopics().slice(0, 3);
+    if (!topics.length) {
+      ret.onClose();
+      return;
     }
+    if (ret.intro) void selene(`<p class="msg__q">${escapeHtml(ret.intro)}</p>`, 360);
     clearDock();
     const chips = document.createElement('div');
     chips.className = 'chips';
@@ -894,16 +941,17 @@ export function initRoom(opts: RoomOptions): void {
       chip.textContent = t.title;
       chip.onclick = () => {
         clearDock();
-        void showExploreTopic(t);
+        // Re-offer the remaining chips after this topic (without the intro line).
+        void showExploreTopic(t, () => openExplore({ closeLabel: ret.closeLabel, onClose: ret.onClose }));
       };
       chips.appendChild(chip);
     }
     dockEl.appendChild(chips);
-    dockButton('Not now', () => endControls(), true);
+    dockButton(ret.closeLabel, () => ret.onClose(), true);
   }
 
   /** Render a topic's paragraph + references (verbatim), then its follow-up. */
-  async function showExploreTopic(topic: ExploreTopic) {
+  async function showExploreTopic(topic: ExploreTopic, onDone: () => void) {
     exploredTopics.add(topic.id); // shown once; skipping won't re-offer it
     const refs = topic.references.map((r) => `<li>${escapeHtml(r)}</li>`).join('');
     void selene(
@@ -925,7 +973,7 @@ export function initRoom(opts: RoomOptions): void {
         ta.focus();
         return;
       }
-      void handleExploreAnswer(topic, text);
+      void handleExploreAnswer(topic, text, onDone);
     };
     ta.addEventListener('keydown', (e) => {
       if (e.key === 'Enter' && !e.shiftKey) {
@@ -934,12 +982,12 @@ export function initRoom(opts: RoomOptions): void {
       }
     });
     dockButton('Share with Selene', submit);
-    dockButton('Skip', () => endControls(), true);
+    dockButton('Skip', () => onDone(), true);
   }
 
   const EXPLORE_ACKS = ['Thank you — noted.', 'Got it.', 'Understood. Thank you for telling me.'];
 
-  async function handleExploreAnswer(topic: ExploreTopic, text: string) {
+  async function handleExploreAnswer(topic: ExploreTopic, text: string, onDone: () => void) {
     userSays(text);
     clearDock();
 
@@ -970,6 +1018,6 @@ export function initRoom(opts: RoomOptions): void {
     }
 
     void selene(`<p>${EXPLORE_ACKS[Math.floor(Math.random() * EXPLORE_ACKS.length)]}</p>`, 320);
-    endControls();
+    onDone();
   }
 }
