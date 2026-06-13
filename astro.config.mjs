@@ -15,6 +15,6 @@ export default defineConfig({
   // Routes that need server execution will opt out of pre-rendering
   // individually via `export const prerender = false`.
   adapter: vercel({
-    webAnalytics: { enabled: false },
+    webAnalytics: { enabled: true },
   }),
 });
