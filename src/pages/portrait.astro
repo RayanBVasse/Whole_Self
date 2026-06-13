@@ -1,0 +1,370 @@
+---
+/**
+ * /portrait — the user-owned self-portrait (Selene spec §11).
+ *
+ * Transparent and user-controlled: nothing is stored or read without the
+ * profiling consent, which is asked plainly here (separate from the
+ * persistence consent). Stated facts the user writes are stored directly;
+ * derived observations are offered as candidates the user must explicitly
+ * confirm before they become inference-lines. Every entry is editable and
+ * deletable, and the whole portrait can be deleted — for real.
+ *
+ * All deterministic, no LLM. Gated client-side like the dashboard.
+ */
+import BaseLayout from '../layouts/BaseLayout.astro';
+---
+
+<BaseLayout
+  title="Whole Self — Your self-portrait"
+  description="The picture of yourself you own and build as you go."
+  pathname="/portrait"
+  noindex={true}
+>
+  <section class="pt container">
+    <div id="pt-loading" class="pt-loading"><p class="mono">Loading…</p></div>
+
+    <!-- Profiling consent gate -->
+    <div id="pt-consent" class="pt-consent" hidden>
+      <p class="label">Whole Self with AI</p>
+      <h1>Your self-portrait</h1>
+      <p class="lead">
+        As you explore, Whole Self can keep a small, plain-language picture of
+        what you’ve told it about yourself — so it can pick up where you left
+        off instead of starting cold each time.
+      </p>
+      <div class="pt-consent__card">
+        <p><b>It’s yours, not a hidden profile.</b> You can read it, edit it, and delete any part — or all of it — at any time. We only keep what you state or explicitly confirm; nothing is inferred about you behind your back.</p>
+        <p class="pt-consent__sep">This is separate from saving your answers. Saying no just means this page stays empty.</p>
+        <div class="pt-actions">
+          <button id="pt-consent-yes" class="btn primary" type="button">Yes, build my self-portrait</button>
+          <a class="btn" href="/dashboard">Not now</a>
+        </div>
+      </div>
+    </div>
+
+    <!-- The portrait -->
+    <div id="pt-main" hidden>
+      <p class="label">Your self-portrait</p>
+      <h1>This is <em>yours.</em></h1>
+      <p class="lead">A picture you own and build — Whole Self only helps you see it. Edit or remove anything, anytime.</p>
+
+      <div id="pt-candidates-wrap" class="pt-section" hidden>
+        <h2>From your Solitude session</h2>
+        <p class="pt-hint">Observations drawn from your answers. Add the ones that feel true — leave the rest.</p>
+        <div id="pt-candidates"></div>
+      </div>
+
+      <div class="pt-section">
+        <h2>In your words</h2>
+        <p class="pt-hint">Anything true about yourself you’d like remembered.</p>
+        <div class="pt-add">
+          <input id="pt-add-input" class="form-input" type="text" maxlength="280" placeholder="e.g. I moved countries last year…" />
+          <button id="pt-add-btn" class="btn primary" type="button">Add</button>
+        </div>
+      </div>
+
+      <div class="pt-section">
+        <h2>Your entries</h2>
+        <div id="pt-entries" class="pt-entries"></div>
+        <p id="pt-empty" class="pt-hint" hidden>Nothing here yet — your portrait fills in as you add to it.</p>
+      </div>
+
+      <div class="pt-controls">
+        <button id="pt-pause" class="pt-link-btn" type="button">Stop building my self-portrait</button>
+        <button id="pt-delete-all" class="pt-link-btn pt-danger" type="button">Delete my whole self-portrait</button>
+      </div>
+      <p class="pt-foot"><a href="/dashboard">← Back to dashboard</a></p>
+    </div>
+  </section>
+</BaseLayout>
+
+<script>
+  import { getSupabaseBrowser, adoptTokensFromUrl } from '../lib/supabaseBrowser';
+  import { createSelfPortrait, type PortraitEntry, type CandidateObservation } from '../lib/sti/selfPortrait';
+
+  const supabase = getSupabaseBrowser();
+  const $ = (id: string) => document.getElementById(id)!;
+  const loadingEl = $('pt-loading');
+  const consentEl = $('pt-consent');
+  const mainEl = $('pt-main');
+  const toLogin = () => window.location.replace('/login?next=/portrait');
+  const escapeHtml = (s: unknown) =>
+    String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c] as string));
+
+  if (!supabase) {
+    toLogin();
+  } else {
+    void (async () => {
+      await adoptTokensFromUrl(supabase);
+      const { data } = await supabase.auth.getSession();
+      if (!data.session) {
+        toLogin();
+        return;
+      }
+      const portrait = createSelfPortrait(supabase, data.session.user.id);
+      loadingEl.hidden = true;
+
+      const consented = await portrait.getProfilingConsent();
+      if (consented && portrait.available) {
+        await showPortrait();
+      } else {
+        showConsent();
+      }
+
+      // ── consent gate ────────────────────────────────────────────────
+      function showConsent() {
+        consentEl.hidden = false;
+        ($('pt-consent-yes') as HTMLButtonElement).onclick = async () => {
+          await portrait.setProfilingConsent(true);
+          consentEl.hidden = true;
+          await showPortrait();
+        };
+      }
+
+      // ── portrait view ───────────────────────────────────────────────
+      async function showPortrait() {
+        mainEl.hidden = false;
+        await render();
+
+        ($('pt-add-btn') as HTMLButtonElement).onclick = addFact;
+        ($('pt-add-input') as HTMLInputElement).addEventListener('keydown', (e) => {
+          if ((e as KeyboardEvent).key === 'Enter') addFact();
+        });
+        ($('pt-pause') as HTMLButtonElement).onclick = async () => {
+          if (!confirm('Stop building your self-portrait? Your existing entries stay until you delete them.')) return;
+          await portrait.setProfilingConsent(false);
+          window.location.assign('/dashboard');
+        };
+        ($('pt-delete-all') as HTMLButtonElement).onclick = async () => {
+          if (!confirm('Delete your entire self-portrait? This is permanent.')) return;
+          await portrait.removeAll();
+          await render();
+        };
+      }
+
+      async function addFact() {
+        const input = $('pt-add-input') as HTMLInputElement;
+        const value = input.value.trim();
+        if (!value) {
+          input.focus();
+          return;
+        }
+        await portrait.addFact('Note', value);
+        input.value = '';
+        await render();
+      }
+
+      async function render() {
+        const [entries, candidates] = await Promise.all([
+          portrait.list(),
+          portrait.latestStiObservations(),
+        ]);
+        renderEntries(entries);
+        renderCandidates(candidates, entries);
+      }
+
+      function renderCandidates(candidates: CandidateObservation[], entries: PortraitEntry[]) {
+        const wrap = $('pt-candidates-wrap');
+        const host = $('pt-candidates');
+        const have = new Set(entries.map((e) => e.value));
+        const fresh = candidates.filter((c) => !have.has(c.value));
+        if (fresh.length === 0) {
+          wrap.hidden = true;
+          host.innerHTML = '';
+          return;
+        }
+        wrap.hidden = false;
+        host.innerHTML = '';
+        for (const c of fresh) {
+          const row = document.createElement('div');
+          row.className = 'pt-cand';
+          row.innerHTML = `<p>${escapeHtml(c.value)}</p>`;
+          const actions = document.createElement('div');
+          actions.className = 'pt-cand__actions';
+          const add = document.createElement('button');
+          add.className = 'btn primary';
+          add.textContent = 'Add to portrait';
+          add.onclick = async () => {
+            await portrait.addConfirmedInference(c.key, c.value);
+            await render();
+          };
+          const dismiss = document.createElement('button');
+          dismiss.className = 'btn';
+          dismiss.textContent = 'Not this one';
+          dismiss.onclick = () => row.remove(); // dismissed = simply not stored
+          actions.append(add, dismiss);
+          row.appendChild(actions);
+          host.appendChild(row);
+        }
+      }
+
+      function renderEntries(entries: PortraitEntry[]) {
+        const host = $('pt-entries');
+        const empty = $('pt-empty');
+        host.innerHTML = '';
+        empty.hidden = entries.length > 0;
+        for (const e of entries) {
+          const card = document.createElement('div');
+          card.className = 'pt-entry';
+          const badge = e.type === 'fact' ? 'You said' : 'You confirmed';
+          card.innerHTML = `<span class="pt-entry__meta">${escapeHtml(e.key)} · ${badge}</span><p class="pt-entry__value">${escapeHtml(e.value)}</p>`;
+          const actions = document.createElement('div');
+          actions.className = 'pt-entry__actions';
+          const edit = document.createElement('button');
+          edit.className = 'pt-link-btn';
+          edit.textContent = 'Edit';
+          edit.onclick = () => startEdit(card, e);
+          const del = document.createElement('button');
+          del.className = 'pt-link-btn pt-danger';
+          del.textContent = 'Delete';
+          del.onclick = async () => {
+            await portrait.remove(e.id);
+            await render();
+          };
+          actions.append(edit, del);
+          card.appendChild(actions);
+          host.appendChild(card);
+        }
+      }
+
+      function startEdit(card: HTMLElement, e: PortraitEntry) {
+        card.innerHTML = '';
+        const input = document.createElement('input');
+        input.className = 'form-input';
+        input.type = 'text';
+        input.maxLength = 280;
+        input.value = e.value;
+        const actions = document.createElement('div');
+        actions.className = 'pt-entry__actions';
+        const save = document.createElement('button');
+        save.className = 'btn primary';
+        save.textContent = 'Save';
+        save.onclick = async () => {
+          const v = input.value.trim();
+          if (!v) return;
+          await portrait.updateValue(e.id, v);
+          await render();
+        };
+        const cancel = document.createElement('button');
+        cancel.className = 'btn';
+        cancel.textContent = 'Cancel';
+        cancel.onclick = () => render();
+        actions.append(save, cancel);
+        card.append(input, actions);
+        input.focus();
+      }
+    })();
+
+    supabase.auth.onAuthStateChange((_e, session) => {
+      if (!session) toLogin();
+    });
+  }
+</script>
+
+<style>
+  .pt {
+    max-width: var(--narrow-max);
+    padding: clamp(2.5rem, 6vw, 4.5rem) 1.5rem 4rem;
+    min-height: 50vh;
+  }
+  .pt-loading { color: var(--ink-faint); }
+  .pt h1 {
+    font-family: var(--serif);
+    font-weight: 300;
+    font-size: clamp(2rem, 5vw, 3rem);
+    line-height: 1.05;
+    margin: 0.4rem 0 1rem;
+  }
+  .pt h1 em { font-style: italic; color: var(--ochre-dark); }
+  .pt .lead { color: var(--ink-soft); margin: 0 0 2rem; }
+
+  .pt-consent__card {
+    border-top: 2px solid var(--ink);
+    padding-top: 1.4rem;
+    max-width: 34rem;
+  }
+  .pt-consent__card p { color: var(--ink-soft); margin: 0 0 1rem; }
+  .pt-consent__sep { font-size: 0.92rem; }
+  .pt-actions { display: flex; gap: 0.8rem; flex-wrap: wrap; margin-top: 0.4rem; }
+
+  .pt-section { margin: 0 0 2.4rem; }
+  .pt-section h2 {
+    font-family: var(--mono);
+    font-size: 0.68rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--ink-faint);
+    border-bottom: 1px solid var(--rule);
+    padding-bottom: 0.45rem;
+    margin: 0 0 0.7rem;
+  }
+  .pt-hint { font-size: 0.9rem; color: var(--ink-soft); margin: 0 0 1rem; }
+
+  .pt-add { display: flex; gap: 0.6rem; flex-wrap: wrap; }
+  .pt-add .form-input { flex: 1; min-width: 14rem; }
+  .form-input {
+    font-family: var(--serif);
+    font-size: 1rem;
+    padding: 0.6rem 0.8rem;
+    border: 1px solid var(--rule);
+    background: var(--paper-warm);
+    color: var(--ink);
+    border-radius: 2px;
+    width: 100%;
+  }
+  .form-input:focus { outline: 2px solid var(--ochre); outline-offset: 1px; }
+
+  .pt-cand {
+    border-left: 3px solid var(--ochre);
+    background: var(--paper-warm);
+    padding: 0.9rem 1.1rem;
+    margin-bottom: 0.8rem;
+  }
+  .pt-cand p { margin: 0 0 0.7rem; }
+  .pt-cand__actions { display: flex; gap: 0.6rem; flex-wrap: wrap; }
+
+  .pt-entries { display: flex; flex-direction: column; gap: 0.8rem; }
+  .pt-entry {
+    border-top: 1px solid var(--rule);
+    padding-top: 0.8rem;
+  }
+  .pt-entry__meta {
+    font-family: var(--mono);
+    font-size: 0.64rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--ink-faint);
+  }
+  .pt-entry__value { margin: 0.25rem 0 0.5rem; color: var(--ink); }
+  .pt-entry__actions { display: flex; gap: 1rem; }
+
+  .pt-link-btn {
+    background: none;
+    border: none;
+    padding: 0;
+    cursor: pointer;
+    font-family: var(--mono);
+    font-size: 0.74rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--ink-faint);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .pt-link-btn:hover { color: var(--ink); }
+  .pt-danger { color: var(--ochre-dark); }
+  .pt-danger:hover { color: var(--ochre); }
+
+  .pt-controls {
+    display: flex;
+    gap: 1.6rem;
+    flex-wrap: wrap;
+    border-top: 1px solid var(--rule);
+    padding-top: 1.4rem;
+    margin-top: 1.5rem;
+  }
+  .pt-foot { margin-top: 1.6rem; font-size: 0.9rem; }
+
+  /* compact .btn variants reused on this page */
+  .btn.primary { font-size: 0.8rem; }
+</style>
