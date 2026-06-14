@@ -1,0 +1,294 @@
+---
+/**
+ * /method  —  Method, Science & Sources
+ *
+ * Plain-language account of what the Whole Self instrument is built on: the
+ * fixed-rule scoring, the transparent cross-validation, the bounded AI, and the
+ * peer-reviewed literature behind each of the five dimensions. Reformatted from
+ * Method_Science_Sources.html into the site template (BaseLayout + tokens).
+ *
+ * The "did you know?" notes are plain-language general interest; the source
+ * lists are real peer-reviewed works (verify against originals for academic
+ * use). This is a reflective instrument, not a clinical/diagnostic assessment.
+ */
+import BaseLayout from '../layouts/BaseLayout.astro';
+
+type Dimension = {
+  code: string;
+  title: string;
+  desc: string;
+  sources: string[]; // may contain <i>…</i>
+  trivia: string; // may contain <b>/<i>
+  book: string;
+};
+
+const dimensions: Dimension[] = [
+  {
+    code: 'STI',
+    title: 'Solitude — how you are when you’re alone',
+    desc: 'Looks at your relationship with being alone: whether you can sit with your own mind, stay steady without others around, and whether solitude feels meaningful or empty.',
+    sources: [
+      'Storr, A. (1988). <i>Solitude: A Return to the Self.</i>',
+      'Winnicott, D. W. (1958). The capacity to be alone.',
+      'Long, C. R., &amp; Averill, J. R. (2003). Solitude: An exploration of benefits of being alone.',
+      'Nguyen, T., Ryan, R. M., &amp; Deci, E. L. (2018). Solitude as an approach to affective self-regulation.',
+      'Coplan, R. J., &amp; Bowker, J. C. (2014). <i>The Handbook of Solitude.</i>',
+      'Cacioppo, J. T., &amp; Cacioppo, S. (2018). <i>Loneliness</i> — the contrast: what solitude is <i>not</i>.',
+    ],
+    trivia:
+      'Winnicott’s most surprising idea: we learn to be comfortably <i>alone</i> as small children — by being alone <i>in the presence</i> of someone safe. The capacity for solitude is, in a sense, a gift left by good company.',
+    book: 'Urban Monasticism',
+  },
+  {
+    code: 'PFI',
+    title: 'Persona — the selves you show',
+    desc: 'Looks at how you shift across roles — work, home, friendships, online — and where you sit between a single steady self and a fluid, many-voiced one.',
+    sources: [
+      'Goffman, E. (1959). <i>The Presentation of Self in Everyday Life.</i>',
+      'Snyder, M. (1974). Self-monitoring of expressive behaviour.',
+      'Hermans, H. J. M. (2024). <i>Handbook of Dialogical Self Theory.</i>',
+      'Lifton, R. J. (1993). <i>The Protean Self.</i>',
+      'Erikson, E. (1968) &amp; Marcia, J. (1966). Identity and the four identity statuses.',
+      'Schwartz, Luyckx &amp; Vignoles (Eds.) (2011). <i>Handbook of Identity Theory and Research.</i>',
+    ],
+    trivia:
+      'The word <i>persona</i> is Latin for the <i>mask</i> an actor wore on stage. Two thousand years later, Goffman argued we’re all still performing — life as a kind of theatre, with front-stage and back-stage selves.',
+    book: 'Persona Continuum',
+  },
+  {
+    code: 'BTI',
+    title: 'Bonding — how you attach to people',
+    desc: 'Looks at the architecture of your close relationships — how you bond, who you turn to, and the patterns underneath (closeness, distance, trust, autonomy).',
+    sources: [
+      'Bowlby, J. (1969). <i>Attachment and Loss.</i>',
+      'Ainsworth, M., et al. (1978). <i>Patterns of Attachment.</i>',
+      'Hazan, C., &amp; Shaver, P. (1987). Romantic love as an attachment process.',
+      'Mikulincer, M., &amp; Shaver, P. (2016). <i>Attachment in Adulthood</i> (2nd ed.).',
+      'Bartholomew, K., &amp; Horowitz, L. (1991). The four-category attachment model.',
+      'Baumeister, R., &amp; Leary, M. (1995). The need to belong.',
+      'Aron, A., &amp; Aron, E. (1986). <i>Love and the Expansion of Self.</i>',
+    ],
+    trivia:
+      'Attachment theory began with John Bowlby studying children separated from their parents after WWII. The “blueprint” we form for closeness in our earliest years quietly shapes how we love as adults. (And yes — oxytocin, the so-called “bonding hormone,” is part of the chemistry.)',
+    book: 'Bonding Beyond Tribes',
+  },
+  {
+    code: 'CCI',
+    title: 'Cross-Cultural — how movement shaped you',
+    desc: 'Looks at how deeply, and how consciously, your sense of self has been shaped by living across cultures, languages, and places — and where “home” sits for you.',
+    sources: [
+      'Benet-Martínez, V., &amp; Haritatos, J. (2005). Bicultural Identity Integration (the BIIS scale).',
+      'Searle, W., &amp; Ward, C. (1990). Sociocultural adaptation (the SCAS).',
+      'Hong, Y., et al. (2000). Cultural frame switching.',
+      'Berry, J. W. (1997). Acculturation strategies.',
+      'Useem, R., &amp; Pollock/Van Reken — the Third Culture Kid tradition.',
+    ],
+    trivia:
+      'The term “third culture kid” was coined in the 1950s by sociologist Ruth Hill Useem, for children raised between cultures — at home in neither fully, and in a “third” culture of their own. Many bilingual people also report feeling like a slightly different person in each language.',
+    book: 'Fourth Culture / Identity Without Borders',
+  },
+  {
+    code: 'PRI',
+    title: 'Inner Life — richness, curiosity, the voice within',
+    desc: 'Looks at the texture of your inner world: how psychologically rich your life feels, how curious you are, the stories you tell about yourself, and how you reflect.',
+    sources: [
+      'Oishi, S., &amp; Westgate, E. (2022). A psychologically rich life.',
+      'McAdams, D. P. (1995+). The three levels of personality; narrative identity.',
+      'McLean, K., et al. (2020). The empirical structure of narrative identity.',
+      'Kashdan, T., et al. (2018). The Five-Dimensional Curiosity Scale.',
+      'Grant, A., Franklin, J., &amp; Langford, P. (2002). The Self-Reflection &amp; Insight Scale.',
+      'Fernyhough, C. (2016). <i>The Voices Within</i> (inner speech); Vygotsky on inner speech.',
+    ],
+    trivia:
+      'Psychologists now describe a <i>third</i> path to a good life — beyond happiness and meaning — called <b>psychological richness</b>: a life full of variety, interest, and perspective-change. And on the inner voice: research finds not everyone has a running inner monologue at all — minds are more different inside than we assume.',
+    book: 'The Whole Self',
+  },
+];
+---
+
+<BaseLayout
+  title="Method, Science & Sources — Whole Self with AI"
+  description="What the Whole Self instrument is built on, in plain language: fixed-rule scoring, transparent cross-validation, bounded AI, and the peer-reviewed literature behind each of the five dimensions."
+  pathname="/method"
+>
+  <section class="ms container">
+    <p class="label">Method, science &amp; sources</p>
+    <h1 class="ms__h1">What the Whole Self is built on <span class="ms-moon" aria-hidden="true"></span></h1>
+    <p class="ms__sub">In plain language — the method, the science, and where every question comes from.</p>
+
+    <div class="ms-lead">
+      <p>The Whole Self doesn’t invent new psychology. It takes <b>established, published research</b> on how people work — solitude, the selves we show, how we bond, how culture shapes us, our inner life — and turns it into something you can actually <b>do</b>, with an AI guide (Selene) to reflect it back.</p>
+      <p>Three things happen under the hood. Your answers are <b>scored by a fixed rule</b> — no AI deciding your number. Your own words are read by a <b>transparent method</b> and compared with your answers, only to surface interesting tensions. And the AI is <b>bounded</b> — it phrases what the method found; it doesn’t diagnose, predict, or invent. Every question shows <b>where it comes from</b> in the science.</p>
+      <p>One honest line: this is a <b>reflective tool grounded in validated research — not a clinical or diagnostic test.</b> A high or low result describes a different way of being, not a better or worse one.</p>
+    </div>
+
+    <h2 class="ms__h2">The five dimensions, and the science behind each</h2>
+    <p class="ms__hint">Tap any one to open it.</p>
+
+    {dimensions.map((d) => (
+      <details class="ms-acc">
+        <summary>
+          <span class="ms-acc__title">{d.title} <span class="ms-acc__tag">{d.code}</span></span>
+        </summary>
+        <div class="ms-acc__body">
+          <p>{d.desc}</p>
+          <h3>Key sources</h3>
+          <ul class="ms-refs">
+            {d.sources.map((s) => <li set:html={s} />)}
+          </ul>
+          <p class="ms-trivia"><b>Did you know?</b> <span set:html={d.trivia} /></p>
+          <p class="ms-book">In the book series: <i>{d.book}</i>.</p>
+        </div>
+      </details>
+    ))}
+
+    <h2 class="ms__h2">The wider ecosystem</h2>
+    <div class="ms-lead ms-eco">
+      <p>The Whole Self is one project within <b>Living Literature</b> — a small constellation of tools that bring rigorous, transparent methods to questions about identity and the inner life.</p>
+      <p class="ms-eco__links">
+        <a href="https://www.living-literature.org/">Living Literature</a>
+        <a href="https://gna.living-literature.org/">Global Narrative Atlas (GNA)</a>
+        <a href="https://wsai.living-literature.org/">Whole Self (this site)</a>
+      </p>
+      <p class="ms-book">The five dimensions also map to a book series: <i>Urban Monasticism · Persona Continuum · Bonding Beyond Tribes · Fourth Culture · The Whole Self.</i></p>
+    </div>
+
+    <p class="ms-note">
+      These sources are real, peer-reviewed works and books; full citations are available on request, and each question in the instrument links to its specific source. The “did you know?” notes are written in plain language for general interest — verify against the original works for academic use. The Whole Self is a reflective instrument grounded in this research; it is not a clinical or diagnostic assessment, and not a substitute for professional care. If you’re struggling, please see <a href="/support">Get support</a>.
+    </p>
+  </section>
+</BaseLayout>
+
+<style>
+  .ms {
+    max-width: 48rem;
+    padding-top: clamp(2.5rem, 6vw, 4.5rem);
+    padding-bottom: 5rem;
+  }
+  .ms__h1 {
+    font-family: var(--serif);
+    font-weight: 300;
+    font-size: clamp(2rem, 5vw, 3rem);
+    line-height: 1.06;
+    margin: 0 0 0.5rem;
+  }
+  .ms-moon {
+    width: 0.7rem;
+    height: 0.7rem;
+    border-radius: 50%;
+    background: radial-gradient(circle at 65% 35%, var(--paper) 0 40%, var(--ochre) 42%);
+    box-shadow: inset -2px -1px 0 rgba(122, 63, 20, 0.35);
+    display: inline-block;
+    vertical-align: middle;
+  }
+  .ms__sub {
+    color: var(--ink-faint);
+    font-size: 1.02rem;
+    margin: 0 0 1.8rem;
+  }
+  .ms__h2 {
+    font-family: var(--serif);
+    font-weight: 500;
+    font-size: 1.4rem;
+    color: var(--ink);
+    margin: 2.8rem 0 0.4rem;
+  }
+  .ms__hint { color: var(--ink-faint); font-size: 0.92rem; margin: 0 0 1rem; }
+
+  /* lead / callout */
+  .ms-lead {
+    background: #fcf8f0;
+    border: 1px solid var(--rule);
+    border-left: 3px solid var(--ochre);
+    border-radius: 12px;
+    padding: 1.1rem 1.3rem;
+    margin: 0 0 0.6rem;
+  }
+  .ms-lead p { margin: 0 0 0.7rem; color: var(--ink-soft); line-height: 1.6; }
+  .ms-lead p:last-child { margin-bottom: 0; }
+  .ms-lead b { color: var(--ochre-dark); font-weight: 600; }
+
+  /* accordions */
+  .ms-acc {
+    background: #fcf8f0;
+    border: 1px solid var(--rule);
+    border-radius: 12px;
+    margin: 0.7rem 0;
+    overflow: hidden;
+  }
+  .ms-acc summary {
+    cursor: pointer;
+    list-style: none;
+    padding: 1rem 1.2rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.8rem;
+  }
+  .ms-acc summary::-webkit-details-marker { display: none; }
+  .ms-acc__title {
+    font-family: var(--serif);
+    font-size: 1.1rem;
+    color: var(--ink);
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6rem;
+    flex-wrap: wrap;
+  }
+  .ms-acc__tag {
+    font-family: var(--mono);
+    font-size: 0.62rem;
+    font-weight: 500;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--paper);
+    background: var(--ochre);
+    border-radius: 999px;
+    padding: 0.15rem 0.55rem;
+  }
+  .ms-acc summary::after {
+    content: '+';
+    color: var(--ochre);
+    font-family: var(--serif);
+    font-size: 1.5rem;
+    line-height: 1;
+  }
+  .ms-acc[open] summary::after { content: '–'; }
+  .ms-acc__body { padding: 0 1.2rem 1.2rem; border-top: 1px solid var(--rule); }
+  .ms-acc__body > p:first-child { color: var(--ink-soft); margin: 1rem 0 0; line-height: 1.6; }
+  .ms-acc__body h3 {
+    font-family: var(--mono);
+    font-size: 0.68rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--ochre-dark);
+    margin: 1.2rem 0 0.5rem;
+  }
+  .ms-refs { margin: 0; padding-left: 1.1rem; font-size: 0.9rem; color: var(--ink-soft); }
+  .ms-refs li { margin: 0.3rem 0; line-height: 1.5; }
+  .ms-trivia {
+    background: var(--paper);
+    border: 1px solid var(--rule);
+    border-radius: 9px;
+    padding: 0.8rem 1rem;
+    font-size: 0.9rem;
+    color: var(--ink-soft);
+    line-height: 1.55;
+    margin: 1rem 0 0.4rem;
+  }
+  .ms-trivia b { color: var(--ochre-dark); }
+  .ms-book { font-size: 0.88rem; color: var(--ink-faint); margin: 0.7rem 0 0; }
+
+  /* ecosystem */
+  .ms-eco__links a { display: inline-block; margin: 0.15rem 0.9rem 0.15rem 0; color: var(--ochre); }
+
+  .ms-note {
+    font-size: 0.84rem;
+    color: var(--ink-faint);
+    line-height: 1.6;
+    border-top: 1px solid var(--rule);
+    padding-top: 1.2rem;
+    margin-top: 2.2rem;
+  }
+  .ms-note a { color: var(--ochre); }
+</style>
