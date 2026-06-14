@@ -1,0 +1,86 @@
+{
+  "_meta": {
+    "source": "McLean et al. construct lexicons — agency, communion, meaning-making, exploratory processing, coherence. Rumination/reflection discriminator from Trapnell & Campbell (1999) / Grant et al. (2002). Richness markers from Oishi & Westgate (2022).",
+    "status": "v0.1 — initial seed lexicon; expand with WordNet/embedding expansion in v2."
+  },
+  "narrative_identity": {
+    "agency": [
+      "decided", "chose", "achieved", "accomplished", "led", "created", "directed",
+      "controlled", "mastered", "succeeded", "managed", "built", "took charge",
+      "asserted", "pushed through", "on my own", "i made", "i chose", "i decided",
+      "my goal", "my choice", "i took", "i acted", "independent", "capable"
+    ],
+    "communion": [
+      "together", "shared", "connected", "belonged", "loved", "cared for",
+      "supported", "helped", "friendship", "relationship", "family", "community",
+      "warmth", "closeness", "bond", "each other", "feel close", "felt close",
+      "trust", "belonging", "we felt", "we were", "we shared"
+    ],
+    "meaning_making": [
+      "realized", "understood", "learned", "grew", "changed", "discovered",
+      "insight", "meaning", "taught me", "showed me", "made me see",
+      "opened my eyes", "because of this", "as a result", "led to",
+      "looking back", "i now see", "it shaped", "i grew", "turning point",
+      "it helped me understand", "i came to"
+    ],
+    "exploratory_processing": [
+      "wonder", "curious", "thinking about", "not sure", "maybe", "perhaps",
+      "trying to understand", "still figuring", "questioning", "reflecting",
+      "pondering", "exploring", "complicated", "complex", "hard to say",
+      "i keep coming back", "something about it", "unclear to me", "i ask myself"
+    ],
+    "coherence": [
+      "first", "then", "after that", "before", "when i was", "since then",
+      "because", "therefore", "as a result", "finally", "eventually",
+      "meanwhile", "during that", "until", "while", "which led", "that's why",
+      "so i", "so that", "in the end", "and then", "from there"
+    ]
+  },
+  "self_reflection": {
+    "reflection": [
+      "thinking about", "considering", "wondering", "asking myself", "reflecting",
+      "examining", "noticing", "realizing", "understanding", "exploring",
+      "trying to figure", "working out", "processing", "sitting with",
+      "looking at myself", "looking inward", "i've been thinking", "i ask myself",
+      "i've noticed", "i'm aware"
+    ],
+    "insight": [
+      "i understand now", "i see that", "i realize", "it's clear", "i've learned",
+      "i know now", "makes sense now", "i get it", "i finally", "clicked",
+      "dawned on me", "became clear", "i can see", "it hit me", "now i see",
+      "i've come to see", "i've figured out"
+    ],
+    "rumination": [
+      "keep thinking", "can't stop thinking", "going over", "stuck on",
+      "over and over", "again and again", "same thoughts", "can't let go",
+      "haunted", "preoccupied", "dwelling", "loop", "circle back",
+      "back to this", "can't move past", "can't get it out",
+      "still bothers me", "still can't", "keeps coming back"
+    ],
+    "cognitive_process": [
+      "think", "thought", "wonder", "consider", "reflect", "question",
+      "doubt", "believe", "feel", "sense", "aware", "notice", "observe",
+      "i wonder if", "i think about", "i feel like", "i sense that"
+    ]
+  },
+  "psychological_richness": {
+    "perspective_change": [
+      "saw it differently", "changed my mind", "new way of seeing", "shifted",
+      "transformed", "opened my eyes", "broadened", "expanded my view",
+      "different perspective", "never thought of it that way", "surprised me",
+      "challenged my", "made me question", "reconsidered", "rethought",
+      "reassessed", "made me reconsider", "changed how i see"
+    ],
+    "novelty": [
+      "first time", "never before", "unexpected", "surprising", "discovery",
+      "unfamiliar", "strange", "unusual", "unprecedented", "never experienced",
+      "hadn't encountered", "new to me", "caught me off guard", "out of nowhere",
+      "never imagined", "for the first time"
+    ],
+    "variety": [
+      "different kinds", "various", "range of", "diverse", "across different",
+      "many people", "multiple", "all sorts", "wide variety", "many aspects",
+      "from one to another", "so many different"
+    ]
+  }
+}
