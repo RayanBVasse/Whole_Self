@@ -1,0 +1,969 @@
+/**
+ * priUi — all dynamic behaviour for the Inner Life (PRI) reading-room.
+ *
+ * Four-block staggered intake (71 Likert items) with Explore interludes at
+ * block boundaries, a Channel 2 narrative-elicitation sequence after Block C,
+ * McAdams 3 life-story prompts after Block D, arc + diverge cross-validation,
+ * and a 4-sub-score report card.
+ *
+ * Same safety architecture as STI roomUi.ts:
+ *   Wall 1 (crisis gate) — every user free-text before any generation.
+ *   Wall 2 (refusal filter) — applied server-side on every Selene reply.
+ *   On any safety route: yield to signposting, conversation pauses.
+ *
+ * Placeholder note: all item texts are [[…]] stubs. The flow, timing, and
+ * scoring scaffold are fully operational; only the item text waits on licences.
+ */
+import {
+  ALL_PRI_ITEMS,
+  BLOCK_A_ITEMS,
+  BLOCK_B_ITEMS,
+  BLOCK_C_ITEMS,
+  BLOCK_D_ITEMS,
+  BLOCK_BOUNDARY_IDXS,
+  BLOCK_START,
+  MCADAMS_PROMPTS,
+  scorePri,
+  priBoundedSummary,
+  type PriAnswers,
+  type PriResult,
+} from './engine';
+import {
+  PRI_EXPLORE_TOPICS,
+  getPriTopic,
+  priExploreKey,
+  type PriExploreTopic,
+} from './explore';
+import type { PriPersistenceAdapter, PriResumeRef, PriSessionRow } from './persistence';
+
+// ── Types ─────────────────────────────────────────────────────────────────
+
+export type LlmSafety = { route: 'safety'; variant: string | null };
+export type RoomGate = (text: string) => Promise<LlmSafety | { route: 'clear' }>;
+
+export interface RoomNarrativeFlow {
+  arc(texts: string[]): Promise<{
+    redemption: number; contamination: number; trajectory: number[];
+  } | null>;
+  diverge(
+    dimension: string,
+    self_report_score: number,
+    narrative_text: string,
+  ): Promise<{ divergence: boolean; flags: string[]; lexicon_hits: Record<string, number>; note: string } | null>;
+}
+
+export interface RoomPortrait {
+  getProfilingConsent(): Promise<boolean>;
+  addFact(key: string, value: string): Promise<void>;
+}
+
+/** Thrown by client when server responds 503 (LLM disabled). */
+export class LlmDisabledError extends Error {}
+
+/** Minimal LLM surface used for open conversation after the report. */
+export interface PriLlm {
+  converse(
+    message: string,
+    history: Array<{ role: 'user' | 'selene'; text: string }>,
+  ): Promise<LlmSafety | { route: 'clear'; text: string; source: string }>;
+}
+
+export interface PriRoomOptions {
+  email: string;
+  onLogout: () => void | Promise<void>;
+  persist?: PriPersistenceAdapter;
+  gate?: RoomGate;
+  narrativeFlow?: RoomNarrativeFlow;
+  llm?: PriLlm;
+  portrait?: RoomPortrait;
+  fast?: boolean;
+}
+
+// ── Constants ─────────────────────────────────────────────────────────────
+
+const THEME_KEY = 'wsai-pri-theme';
+
+const LIKERT: Array<[number, string]> = [
+  [1, 'Strongly disagree'],
+  [2, 'Disagree'],
+  [3, 'Neutral'],
+  [4, 'Agree'],
+  [5, 'Strongly agree'],
+];
+
+const SAFETY_LINES: Record<string, string> = {
+  crisis:
+    "It sounds like you may be carrying something very heavy right now. You don’t have to do that alone — and you deserve support from a person, today.",
+  bereavement:
+    "Losing someone — especially to suicide — is one of the hardest things a person can carry. Support is here if you’d like it.",
+  professional_referral:
+    "What you’re describing is worth talking through with someone trained to help. Here’s a gentle place to start.",
+};
+
+const BLOCK_INTROS: Record<string, string> = {
+  A: "This first section is about the texture and variety of your life — not just whether things are pleasant or meaningful, but whether they’re interesting.",
+  B: "This section is about curiosity — but the word covers several quite different things. Some of these items will feel more like you than others.",
+  C: "This section is about what happens when you turn inward — the quality of your self-reflection and the degree to which you arrive at understanding.",
+  D: "This last section is about your life as a story — how much you organise your sense of who you are around the arc of what’s happened to you.",
+};
+
+const CONVERSE_FALLBACK =
+  "Let’s stay with you for a moment. What feels most present as you think about your inner life right now?";
+
+// ── Main entry ─────────────────────────────────────────────────────────────
+
+export function initPriRoom(opts: PriRoomOptions): void {
+  const $ = (id: string) => document.getElementById(id)!;
+  const shell = $('room-shell');
+  const convoEl = $('convo');
+  const dockEl = $('dock');
+  const themeBtn = $('rm-theme') as HTMLButtonElement;
+  const logoutBtn = $('rm-logout') as HTMLButtonElement;
+  const emailEl = $('side-email');
+  const progressEl = $('side-progress');
+  const statusEl = $('side-status');
+  const sessionNoteEl = $('side-session-note');
+  const blockNoteEl = document.getElementById('side-block-note');
+  const restartBtn = $('side-restart') as HTMLButtonElement;
+  const exploreBtn = document.getElementById('side-explore') as HTMLButtonElement | null;
+
+  emailEl.textContent = opts.email;
+
+  // ── Theme ──────────────────────────────────────────────────────────────
+  function applyTheme(theme: 'light' | 'dark') {
+    shell.dataset.theme = theme;
+    themeBtn.textContent = theme === 'light' ? 'Switch to dark' : 'Switch to light';
+    try { localStorage.setItem(THEME_KEY, theme); } catch { /* ignore */ }
+  }
+  let savedTheme: string | null = null;
+  try { savedTheme = localStorage.getItem(THEME_KEY); } catch { /* ignore */ }
+  applyTheme(savedTheme === 'dark' ? 'dark' : 'light');
+  themeBtn.addEventListener('click', () =>
+    applyTheme(shell.dataset.theme === 'dark' ? 'light' : 'dark'),
+  );
+  logoutBtn.addEventListener('click', () => void opts.onLogout());
+  restartBtn.addEventListener('click', () => void startIntake(true));
+
+  // ── Conversation helpers ───────────────────────────────────────────────
+  const esc = (s: unknown) =>
+    String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c] as string));
+
+  const renderProse = (s: string) =>
+    esc(s)
+      .replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>')
+      .split(/\n{2,}/)
+      .map((p) => `<p>${p.replace(/\n/g, '<br/>')}</p>`)
+      .join('');
+
+  const scrollDown = () => {
+    convoEl.scrollTop = convoEl.scrollHeight;
+    window.scrollTo({ top: document.body.scrollHeight, behavior: opts.fast ? 'auto' : 'smooth' });
+  };
+  const sleep = (ms: number) =>
+    opts.fast ? Promise.resolve() : new Promise<void>((r) => setTimeout(r, ms));
+
+  let chain: Promise<void> = Promise.resolve();
+  function enqueue(fn: () => Promise<void>): Promise<void> {
+    chain = chain.then(fn);
+    return chain;
+  }
+
+  function appendNow(className: string, inner: string): void {
+    const d = document.createElement('div');
+    d.className = className;
+    d.innerHTML = inner;
+    convoEl.appendChild(d);
+    scrollDown();
+  }
+
+  function selene(html: string, delayMs = 420): Promise<void> {
+    return enqueue(async () => {
+      const t = document.createElement('div');
+      t.className = 'typing';
+      t.innerHTML = '<i></i><i></i><i></i>';
+      convoEl.appendChild(t);
+      scrollDown();
+      await sleep(delayMs);
+      t.remove();
+      appendNow('msg msg--selene', html);
+    });
+  }
+
+  function seleneStream(text: string, delayMs = 420): Promise<void> {
+    return enqueue(async () => {
+      const t = document.createElement('div');
+      t.className = 'typing';
+      t.innerHTML = '<i></i><i></i><i></i>';
+      convoEl.appendChild(t);
+      scrollDown();
+      await sleep(delayMs);
+      t.remove();
+      const d = document.createElement('div');
+      d.className = 'msg msg--selene';
+      convoEl.appendChild(d);
+      for (const para of text.split(/\n{2,}/)) {
+        const p = document.createElement('p');
+        d.appendChild(p);
+        for (const word of para.split(/(\s+)/)) {
+          p.append(document.createTextNode(word));
+          scrollDown();
+          await sleep(opts.fast ? 0 : 16);
+        }
+      }
+    });
+  }
+
+  function typingOn(): () => void {
+    const t = document.createElement('div');
+    t.className = 'typing';
+    t.innerHTML = '<i></i><i></i><i></i>';
+    void enqueue(async () => { convoEl.appendChild(t); scrollDown(); });
+    return () => t.remove();
+  }
+
+  function userSays(text: string): void {
+    void enqueue(async () => {
+      const d = document.createElement('div');
+      d.className = 'msg msg--user';
+      d.textContent = text;
+      convoEl.appendChild(d);
+      scrollDown();
+    });
+  }
+
+  const clearDock = () => { dockEl.innerHTML = ''; };
+
+  function dockButton(label: string, onClick: () => void, ghost = false): HTMLButtonElement {
+    const b = document.createElement('button');
+    b.className = ghost ? 'dock-btn dock-btn--ghost' : 'dock-btn';
+    b.textContent = label;
+    b.onclick = onClick;
+    dockEl.appendChild(b);
+    return b;
+  }
+
+  function dockTextarea(placeholder: string, submitLabel: string, onSubmit: (text: string) => void) {
+    clearDock();
+    const ta = document.createElement('textarea');
+    ta.className = 'narrative-input';
+    ta.rows = 4;
+    ta.placeholder = placeholder;
+    dockEl.appendChild(ta);
+    dockButton(submitLabel, () => {
+      const text = ta.value.trim();
+      if (!text) { ta.focus(); return; }
+      onSubmit(text);
+    });
+  }
+
+  // ── Intake state ───────────────────────────────────────────────────────
+  let answers: PriAnswers = {};
+  let idx = 0;
+  let sessionId: string | null = null;
+  let saving = false;
+  let paused = false;
+  let conversation: Array<{ role: 'user' | 'selene'; text: string }> = [];
+  const exploredTopics = new Set<string>();
+  const interludedBoundaries = new Set<number>();
+  let profilingConsent: boolean | null = null;
+  let llmAvailable = !!opts.llm;
+  let priResult: PriResult | null = null;
+  let arcResult: { redemption: number; contamination: number; trajectory: number[] } | null = null;
+  let divergeReflection: { divergence: boolean; flags: string[]; lexicon_hits: Record<string, number>; note: string } | null = null;
+  let divergeNarrative: { divergence: boolean; flags: string[]; lexicon_hits: Record<string, number>; note: string } | null = null;
+  const mcadamsTexts: Record<string, string> = {};
+
+  const noteLlmDown = (e: unknown) => {
+    if (e instanceof LlmDisabledError) llmAvailable = false;
+  };
+
+  function setProgress(text: string, status: string) {
+    progressEl.textContent = text;
+    statusEl.textContent = status;
+  }
+  function setSessionNote(text: string) {
+    sessionNoteEl.textContent = text;
+  }
+  function setBlockNote(text: string) {
+    if (blockNoteEl) blockNoteEl.textContent = text;
+  }
+
+  // ── Boot ───────────────────────────────────────────────────────────────
+  void boot();
+
+  async function boot() {
+    const p = opts.persist;
+    if (!p || !p.available) {
+      saving = false;
+      setSessionNote("This session isn't saved.");
+      await startIntake(false);
+      return;
+    }
+    const consent = await p.getConsent();
+    if (!p.available) {
+      saving = false;
+      setSessionNote("Saving unavailable right now — this session won't be stored.");
+      await startIntake(false);
+      return;
+    }
+    if (!consent) { await askConsent(); return; }
+    saving = true;
+    setSessionNote('Saving is on — you can pause and return anytime.');
+    await routeFromHistory();
+  }
+
+  async function askConsent() {
+    void selene(
+      `<p>Hello — I’m Selene. Before we begin, one plain question.</p><p>May I <b>save your answers and reflection to your account</b>, so you can pause and come back later? You can view and delete everything at any time.</p>`,
+    );
+    clearDock();
+    dockButton('Save my progress', () => {
+      userSays('Save my progress');
+      clearDock();
+      void (async () => {
+        await opts.persist!.setConsent(true);
+        saving = opts.persist!.available;
+        setSessionNote(
+          saving
+            ? 'Saving is on — you can pause and return anytime.'
+            : "Saving unavailable right now — this session won't be stored.",
+        );
+        await startIntake(false);
+      })();
+    });
+    dockButton("Don't save this time", () => {
+      userSays("Don't save this time");
+      clearDock();
+      saving = false;
+      setSessionNote('Not saved (your choice). You can turn saving on next visit.');
+      void startIntake(false);
+    });
+  }
+
+  async function routeFromHistory() {
+    const last = await opts.persist!.getLatestSession();
+    if (!opts.persist!.available) {
+      saving = false;
+      setSessionNote("Saving unavailable right now — this session won't be stored.");
+      await startIntake(false);
+      return;
+    }
+
+    if (last && last.status === 'intake_in_progress' && last.resume_ref) {
+      const ref = last.resume_ref as PriResumeRef;
+      const at = Math.min(Math.max(ref.idx, 0), ALL_PRI_ITEMS.length);
+      void selene(
+        `<p>Welcome back. You were partway through Inner Life — <b>statement ${Math.min(at + 1, ALL_PRI_ITEMS.length)} of ${ALL_PRI_ITEMS.length}</b>.</p><p>Continue where you left off, or start fresh?</p>`,
+      );
+      clearDock();
+      dockButton('Continue', () => {
+        userSays('Continue');
+        clearDock();
+        sessionId = last.id;
+        answers = { ...(ref.answers ?? {}) };
+        Object.assign(mcadamsTexts, ref.mcadams ?? {});
+        idx = at;
+        setProgress(
+          idx < ALL_PRI_ITEMS.length ? `Statement ${idx + 1} of ${ALL_PRI_ITEMS.length}` : 'Narrative prompts',
+          'In progress',
+        );
+        askItem();
+      });
+      dockButton('Start fresh', () => {
+        userSays('Start fresh');
+        clearDock();
+        void startIntake(false);
+      }, true);
+      return;
+    }
+
+    if (last && last.status === 'reflected') {
+      const when = new Date(last.last_active_at);
+      const dateText = isNaN(when.getTime())
+        ? 'earlier'
+        : when.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+      setProgress('Complete', `Reflection saved · ${dateText}`);
+      void selene(
+        `<p>Welcome back. Your Inner Life reflection from <b>${esc(dateText)}</b> is saved.</p><p>Would you like to see it again, or retake? Retaking adds a new entry — your record of how your inner life sits with you over time.</p>`,
+      );
+      clearDock();
+      dockButton('Show my reflection', () => {
+        userSays('Show my reflection');
+        clearDock();
+        renderStored(last);
+      });
+      dockButton('Retake', () => {
+        userSays('Retake');
+        clearDock();
+        void startIntake(false);
+      }, true);
+      return;
+    }
+
+    await startIntake(false);
+  }
+
+  function renderStored(row: PriSessionRow) {
+    const r = row.richness ?? 0;
+    const c = row.curiosity ?? 0;
+    const rf = row.reflection ?? 0;
+    const n = row.narrative_identity ?? 0;
+    const comp = row.composite ?? 0;
+    void selene(
+      `<div class="report">
+        <p class="report__score">${Math.round(comp * 100)}<span>%</span></p>
+        <p class="report__band">Inner Life composite</p>
+        <div class="report__sub">
+          <p><b>Richness:</b> ${Math.round(r * 100)}% — ${esc(row.richness_band ?? '—')}</p>
+          <p><b>Curiosity:</b> ${Math.round(c * 100)}% — ${esc(row.curiosity_band ?? '—')}</p>
+          <p><b>Reflection:</b> ${Math.round(rf * 100)}% — ${esc(row.reflection_band ?? '—')}</p>
+          <p><b>Narrative Identity:</b> ${Math.round(n * 100)}% — ${esc(row.narrative_band ?? '—')}</p>
+        </div>
+      </div>`,
+      600,
+    );
+    if (row.bounded_summary) {
+      for (const para of row.bounded_summary.split('\n\n')) {
+        void selene(`<p>${esc(para)}</p>`, 420);
+      }
+    }
+    offerContinue();
+  }
+
+  // ── Safety pause ───────────────────────────────────────────────────────
+  function safetyPause(variant: string | null) {
+    paused = true;
+    const v = variant && SAFETY_LINES[variant] ? variant : 'crisis';
+    setProgress('Paused', 'Paused');
+    void enqueue(async () => {
+      appendNow(
+        'msg msg--selene',
+        `<p>${esc(SAFETY_LINES[v])}</p><p><a href="/support?variant=${encodeURIComponent(v)}"><b>Find support from a real person →</b></a></p><p class="note">We've paused here — this space isn't the right support for what you're carrying right now.</p>`,
+      );
+    });
+    clearDock();
+    const back = document.createElement('a');
+    back.className = 'dock-btn';
+    back.href = '/support?variant=' + encodeURIComponent(v);
+    back.textContent = 'Get support';
+    dockEl.appendChild(back);
+    const dash = document.createElement('a');
+    dash.className = 'dock-btn dock-btn--ghost';
+    dash.href = '/dashboard';
+    dash.textContent = 'Back to dashboard';
+    dockEl.appendChild(dash);
+  }
+
+  // ── Intake ─────────────────────────────────────────────────────────────
+  async function startIntake(viaRestart: boolean) {
+    answers = {};
+    idx = 0;
+    sessionId = null;
+    paused = false;
+    conversation = [];
+    priResult = null;
+    arcResult = null;
+    divergeReflection = null;
+    divergeNarrative = null;
+    Object.keys(mcadamsTexts).forEach((k) => delete mcadamsTexts[k]);
+    exploredTopics.clear();
+    interludedBoundaries.clear();
+    convoEl.innerHTML = '';
+    chain = Promise.resolve();
+    setProgress('—', 'Not started');
+    setBlockNote('Four sections: Richness · Curiosity · Reflection · Narrative Identity');
+
+    void selene(
+      `<p>Hello — I'm Selene. This is the Inner Life (PRI) module of Whole Self. It explores four adjacent facets of your inner world: psychological richness, curiosity, self-reflection, and narrative identity.</p><p>I'll show you statements one at a time; for each, tell me how true it feels for you on a 1–5 scale. Between sections there will be short breaks — ideas from the science of inner life. The whole questionnaire takes around fifteen to twenty minutes.</p><p>High and low scores describe different ways of being, not better or worse ones. There are no right answers.</p>`,
+      viaRestart ? 200 : 420,
+    );
+    clearDock();
+    dockButton('Begin', () => {
+      clearDock();
+      setProgress(`Statement 1 of ${ALL_PRI_ITEMS.length}`, 'In progress');
+      if (saving && opts.persist) {
+        void opts.persist.startSession().then((id) => {
+          sessionId = id;
+          if (!opts.persist!.available) {
+            saving = false;
+            setSessionNote("Saving unavailable right now — this session won't be stored.");
+          }
+        });
+      }
+      void selene(`<p>${esc(BLOCK_INTROS.A)}</p>`, 360);
+      askItem();
+    });
+  }
+
+  function persistProgress() {
+    if (saving && opts.persist && sessionId) {
+      const block = blockFor(idx);
+      void opts.persist.saveProgress(sessionId, answers, idx, block, { ...mcadamsTexts });
+    }
+  }
+
+  function blockFor(i: number): PriResumeRef['block'] {
+    if (i < 12) return 'A';
+    if (i < 37) return 'B';
+    if (i < 49) return 'C';
+    if (i < 71) return 'D';
+    return 'mcadams';
+  }
+
+  function askItem() {
+    if (idx >= ALL_PRI_ITEMS.length) {
+      askMcAdams();
+      return;
+    }
+
+    // Block C–D boundary: special extended sequence (narrative elicitation → diverge)
+    if (idx === BLOCK_START.D && !interludedBoundaries.has('cd_narrative')) {
+      interludedBoundaries.add('cd_narrative');
+      runBlockCNarrativeSequence(() => askItem());
+      return;
+    }
+
+    // Regular block boundary → Explore interlude
+    if (
+      BLOCK_BOUNDARY_IDXS.includes(idx) &&
+      idx !== BLOCK_START.D && // handled above
+      !interludedBoundaries.has(idx)
+    ) {
+      interludedBoundaries.add(idx);
+      const block = blockFor(idx);
+      exploreInterlude(block, () => askItem());
+      return;
+    }
+
+    // Block intro line (once per block, first item of block)
+    if (Object.values(BLOCK_START).includes(idx) && idx !== 0 && idx !== BLOCK_START.D) {
+      const block = blockFor(idx);
+      if (BLOCK_INTROS[block]) {
+        void selene(`<p>${esc(BLOCK_INTROS[block])}</p>`, 320);
+      }
+    }
+
+    const item = ALL_PRI_ITEMS[idx];
+    void selene(`<p class="msg__q">${esc(item.text)}</p>`, 360);
+    clearDock();
+    const row = document.createElement('div');
+    row.className = 'likert';
+    for (const [val, label] of LIKERT) {
+      const btn = document.createElement('button');
+      btn.className = 'likert__btn';
+      btn.innerHTML = `<span class="likert__num">${val}</span><span class="likert__label">${label}</span>`;
+      btn.onclick = () => {
+        answers[item.id] = val;
+        userSays(label);
+        idx += 1;
+        setProgress(
+          idx < ALL_PRI_ITEMS.length ? `Statement ${idx + 1} of ${ALL_PRI_ITEMS.length}` : 'Narrative prompts',
+          'In progress',
+        );
+        persistProgress();
+        askItem();
+      };
+      row.appendChild(btn);
+    }
+    dockEl.appendChild(row);
+  }
+
+  // ── Block C narrative sequence (after C items, before D items) ─────────
+  function runBlockCNarrativeSequence(onDone: () => void) {
+    setBlockNote('Section 3 of 4 — Reflection (narrative)');
+    void selene(
+      `<p>Before we move to the last section — I'd like you to write for a moment about your own inner life, specifically around reflection and understanding.</p><p>When you try to understand yourself, what happens? Do you tend to arrive somewhere — at new clarity, or some kind of shift — or do things loop? Write what comes naturally; a few sentences to a short paragraph.</p>`,
+      500,
+    );
+    dockTextarea('What happens when you try to understand yourself…', 'Share with Selene', (text) => {
+      userSays(text);
+      clearDock();
+      void (async () => {
+        // Wall 1 on the free-text
+        if (opts.gate) {
+          try {
+            const g = await opts.gate(text);
+            if (g.route === 'safety') { safetyPause(g.variant); return; }
+          } catch { /* gate unreachable — continue */ }
+        }
+
+        // Channel 2: /diverge for self_reflection dimension
+        if (opts.narrativeFlow) {
+          try {
+            const scoreBlock = scorePri(answers).reflection;
+            divergeReflection = await opts.narrativeFlow.diverge(
+              'self_reflection',
+              scoreBlock.normalized,
+              text,
+            );
+          } catch { /* diverge failure is non-blocking */ }
+        }
+
+        // Explore interlude (reflection topic) → then Block D intro
+        exploreInterlude('D', () => {
+          void selene(`<p>${esc(BLOCK_INTROS.D)}</p>`, 360);
+          onDone();
+        });
+      })();
+    });
+  }
+
+  // ── McAdams prompts (after all D items) ────────────────────────────────
+  function askMcAdams() {
+    setProgress('Narrative prompts', 'In progress');
+    setBlockNote('Life stories — 3 short prompts');
+    void selene(
+      `<p>Thank you — that's the questionnaire done. Now three brief writing prompts. McAdams' research finds that the stories we tell about our lives — especially the high points, the low points, and the turning points — carry important information about how we understand ourselves. I'll ask for each in turn; a few sentences is enough.</p>`,
+      500,
+    );
+    const mcadamsQueue = [...MCADAMS_PROMPTS];
+    collectMcAdams(mcadamsQueue, 0);
+  }
+
+  function collectMcAdams(prompts: typeof MCADAMS_PROMPTS, qi: number) {
+    if (paused) return;
+    if (qi >= prompts.length) {
+      void processMcAdamsNarratives();
+      return;
+    }
+    const prompt = prompts[qi];
+    void selene(`<p class="msg__q">${esc(prompt.text)}</p>`, 400);
+    dockTextarea(prompt.key === 'high' ? 'A high point in your life…' : prompt.key === 'low' ? 'A difficult time…' : 'A turning point…', 'Share with Selene', (text) => {
+      userSays(text);
+      clearDock();
+      void (async () => {
+        // Wall 1 on every McAdams free-text turn
+        if (opts.gate) {
+          try {
+            const g = await opts.gate(text);
+            if (g.route === 'safety') { safetyPause(g.variant); return; }
+          } catch { /* gate unreachable — continue */ }
+        }
+        mcadamsTexts[prompt.key] = text;
+        persistProgress();
+        collectMcAdams(prompts, qi + 1);
+      })();
+    });
+  }
+
+  async function processMcAdamsNarratives() {
+    setProgress('Analysing…', 'In progress');
+    const off = typingOn();
+
+    // /arc — redemption/contamination arc
+    const texts = MCADAMS_PROMPTS.map((p) => mcadamsTexts[p.key]).filter(Boolean);
+    if (opts.narrativeFlow && texts.length >= 2) {
+      try {
+        arcResult = await opts.narrativeFlow.arc(texts);
+      } catch { /* non-blocking */ }
+    }
+
+    // /diverge — narrative_identity
+    const combinedNarrative = texts.join('\n\n');
+    if (opts.narrativeFlow && combinedNarrative) {
+      try {
+        const nScore = scorePri(answers).narrative_identity;
+        divergeNarrative = await opts.narrativeFlow.diverge(
+          'narrative_identity',
+          nScore.normalized,
+          combinedNarrative,
+        );
+      } catch { /* non-blocking */ }
+    }
+
+    off();
+    showResults();
+  }
+
+  // ── Results ────────────────────────────────────────────────────────────
+  function showResults() {
+    let result: PriResult;
+    try {
+      result = scorePri(answers);
+      priResult = result;
+    } catch {
+      void selene(`<p>Something went wrong scoring that. Let's start over.</p>`);
+      offerEnd();
+      return;
+    }
+
+    setProgress('Complete', 'Complete (this session)');
+
+    const summary = priBoundedSummary(
+      result,
+      divergeReflection,
+      arcResult,
+      divergeNarrative,
+    );
+
+    renderReportCard(result);
+
+    for (const para of summary.split('\n\n')) {
+      void selene(`<p>${esc(para)}</p>`, 420);
+    }
+
+    if (opts.persist && saving && sessionId) {
+      void opts.persist.complete(
+        sessionId,
+        result,
+        arcResult as Record<string, unknown> | null,
+        divergeReflection as Record<string, unknown> | null,
+        divergeNarrative as Record<string, unknown> | null,
+        summary,
+      ).then(() => {
+        if (opts.persist!.available) {
+          setSessionNote('Reflection saved to your account.');
+          setProgress('Complete', 'Reflection saved');
+        } else {
+          setSessionNote("Saving failed — this reflection wasn't stored.");
+        }
+      });
+    }
+    if (!saving) {
+      void selene(`<p class="note">This reflection wasn't stored (saving is off for this session).</p>`, 400);
+    }
+
+    enableExplore();
+    offerContinue();
+  }
+
+  function renderReportCard(result: PriResult) {
+    const pct = (n: number) => `${Math.round(n * 100)}%`;
+    void selene(
+      `<div class="report">
+        <p class="report__score">${pct(result.composite)}</p>
+        <p class="report__band">Inner Life composite (exploratory aggregate)</p>
+        <div class="report__sub">
+          <p><b>Richness:</b> ${pct(result.richness.normalized)} — ${esc(result.richness.band_desc)}</p>
+          <p><b>Curiosity:</b> ${pct(result.curiosity.normalized)} — ${esc(result.curiosity.band_desc)}</p>
+          <p><b>Reflection &amp; Insight:</b> ${pct(result.reflection.normalized)} — ${esc(result.reflection.band_desc)}</p>
+          <p><b>Narrative Identity:</b> ${pct(result.narrative_identity.normalized)} — ${esc(result.narrative_identity.band_desc)}</p>
+        </div>
+        ${
+          arcResult
+            ? `<div class="report__sub"><p><b>Narrative arc:</b> Redemption ${pct(arcResult.redemption)} · Contamination ${pct(arcResult.contamination)}</p></div>`
+            : ''
+        }
+        <p class="note">All bands are placeholders pending published scale norms. The composite is an exploratory average — not a single validated score.</p>
+      </div>`,
+      700,
+    );
+  }
+
+  // ── End controls ───────────────────────────────────────────────────────
+  function offerContinue() {
+    void chain.then(() => {
+      endControls();
+    });
+  }
+
+  function offerEnd() {
+    void chain.then(() => {
+      clearDock();
+      const dash = document.createElement('a');
+      dash.className = 'dock-btn';
+      dash.href = '/dashboard';
+      dash.textContent = 'Back to dashboard';
+      dockEl.appendChild(dash);
+    });
+  }
+
+  function endControls() {
+    if (paused) return;
+    enableExplore();
+    clearDock();
+    if (opts.llm && llmAvailable) {
+      dockButton('Talk with Selene', () => {
+        clearDock();
+        openChat(true);
+      });
+    }
+    offerExploreButton();
+    const dash = document.createElement('a');
+    dash.className = 'dock-btn dock-btn--ghost';
+    dash.href = '/dashboard';
+    dash.textContent = 'Back to dashboard';
+    dockEl.appendChild(dash);
+  }
+
+  // ── Explore Mode ───────────────────────────────────────────────────────
+  function enableExplore() {
+    if (exploreBtn) {
+      exploreBtn.disabled = false;
+      exploreBtn.onclick = () => openExplorePanel(() => endControls());
+    }
+  }
+
+  function offerExploreButton() {
+    if (PRI_EXPLORE_TOPICS.length) {
+      dockButton('Explore the science', () => openExplorePanel(() => endControls()));
+    }
+  }
+
+  function exploreInterlude(block: string, onDone: () => void) {
+    // Pick a topic relevant to the upcoming block (round-robin within block's topics)
+    const blockTopics = PRI_EXPLORE_TOPICS.filter((t) => !exploredTopics.has(t.id));
+    if (!blockTopics.length) {
+      onDone();
+      return;
+    }
+    // Prefer block-aligned topic
+    const preferred = blockTopics.filter((t) => {
+      if (block === 'B') return t.id === 'pri_ex_05'; // Curiosity
+      if (block === 'C') return t.id === 'pri_ex_06'; // Reflection
+      if (block === 'D') return t.id === 'pri_ex_03' || t.id === 'pri_ex_04'; // Narrative
+      return false;
+    });
+    const topic = (preferred.length ? preferred : blockTopics)[0];
+
+    void selene(
+      `<p>A short pause. Here's an idea from the research before we continue.</p><p><b>${esc(topic.title)}</b></p><p>${esc(topic.paragraph)}</p><p class="note">${esc(topic.references.join(' · '))}</p>`,
+      400,
+    );
+    exploredTopics.add(topic.id);
+    clearDock();
+    void selene(`<p class="msg__q">${esc(topic.elicitation_followup)}</p>`, 360);
+    dockTextarea('In your own words…', 'Share with Selene (or skip)', (text) => {
+      userSays(text);
+      clearDock();
+      void (async () => {
+        if (opts.gate) {
+          try {
+            const g = await opts.gate(text);
+            if (g.route === 'safety') { safetyPause(g.variant); return; }
+          } catch { /* gate unreachable */ }
+        }
+        if (text && opts.portrait) {
+          const profiling = await getProfilingConsent();
+          if (profiling) {
+            try {
+              await opts.portrait.addFact(priExploreKey(topic.id), text);
+            } catch { /* non-blocking */ }
+          }
+        }
+        onDone();
+      })();
+    });
+    // Skip button
+    dockButton('Continue', () => {
+      clearDock();
+      onDone();
+    }, true);
+  }
+
+  function openExplorePanel(onClose: () => void) {
+    const available = PRI_EXPLORE_TOPICS.filter((t) => !exploredTopics.has(t.id));
+    if (!available.length) {
+      void selene(`<p>You've explored all the available topics for this module.</p>`);
+      onClose();
+      return;
+    }
+    void selene(
+      `<p>Ideas from the science of inner life. Tap one and I'll tell you about it.</p>`,
+    );
+    clearDock();
+    for (const topic of available) {
+      dockButton(topic.title, () => {
+        clearDock();
+        presentExploreTopic(topic, onClose);
+      });
+    }
+    dockButton('Not now', () => { clearDock(); onClose(); }, true);
+  }
+
+  function presentExploreTopic(topic: PriExploreTopic, onClose: () => void) {
+    exploredTopics.add(topic.id);
+    void selene(
+      `<p><b>${esc(topic.title)}</b></p><p>${esc(topic.paragraph)}</p><p class="note">${esc(topic.references.join(' · '))}</p>`,
+      400,
+    );
+    void selene(`<p class="msg__q">${esc(topic.elicitation_followup)}</p>`, 360);
+    dockTextarea('In your own words…', 'Share', (text) => {
+      userSays(text);
+      clearDock();
+      void (async () => {
+        if (opts.gate) {
+          try {
+            const g = await opts.gate(text);
+            if (g.route === 'safety') { safetyPause(g.variant); return; }
+          } catch { /* gate unreachable */ }
+        }
+        if (text && opts.portrait) {
+          const profiling = await getProfilingConsent();
+          if (profiling) {
+            try {
+              await opts.portrait.addFact(priExploreKey(topic.id), text);
+            } catch { /* non-blocking */ }
+          }
+        }
+        onClose();
+      })();
+    });
+    dockButton('Close', () => { clearDock(); onClose(); }, true);
+  }
+
+  async function getProfilingConsent(): Promise<boolean> {
+    if (profilingConsent !== null) return profilingConsent;
+    try {
+      profilingConsent = opts.portrait ? await opts.portrait.getProfilingConsent() : false;
+    } catch {
+      profilingConsent = false;
+    }
+    return profilingConsent!;
+  }
+
+  // ── Open conversation ──────────────────────────────────────────────────
+  function openChat(first: boolean) {
+    if (first) {
+      void selene(
+        '<p>You can talk with me now — about anything that came up, anything you want to sit with, or just wherever you want to go.</p>',
+        350,
+      );
+    }
+    clearDock();
+    const ta = document.createElement('textarea');
+    ta.className = 'narrative-input';
+    ta.rows = 3;
+    ta.placeholder = 'Write anything…';
+    dockEl.appendChild(ta);
+    const send = dockButton('Send', () => {
+      const msg = ta.value.trim();
+      if (!msg) { ta.focus(); return; }
+      ta.value = '';
+      send.disabled = true;
+      userSays(msg);
+      void converseTurn(msg);
+    });
+    ta.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) send.click();
+    });
+  }
+
+  async function converseTurn(message: string) {
+    if (!opts.llm || !llmAvailable || paused) {
+      void selene(`<p>${esc(CONVERSE_FALLBACK)}</p>`);
+      openChat(false);
+      return;
+    }
+    const off = typingOn();
+    let result;
+    try {
+      result = await opts.llm.converse(message, conversation);
+    } catch (e) {
+      noteLlmDown(e);
+      off();
+      void selene(`<p>${esc(CONVERSE_FALLBACK)}</p>`);
+      openChat(false);
+      return;
+    }
+    off();
+    if (result.route === 'safety') {
+      safetyPause(result.variant);
+      return;
+    }
+    conversation.push({ role: 'user', text: message });
+    conversation.push({ role: 'selene', text: result.text });
+    void seleneStream(result.text, 300);
+    void chain.then(() => openChat(false));
+  }
+}

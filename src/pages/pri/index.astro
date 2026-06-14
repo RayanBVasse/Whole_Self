@@ -1,0 +1,134 @@
+---
+/**
+ * /pri — Inner Life (PRI) reading-room with Selene.
+ *
+ * Four-block intake (71 Likert items), Explore interludes, Block C narrative
+ * elicitation → /diverge, McAdams 3 prompts → /arc + /diverge, 4-sub-score
+ * report card, open conversation.
+ *
+ * Same auth gate as /room: redirect to /login if no session.
+ * Same two safety walls: /api/pri/gate (Wall 1) + server-side refusal filter
+ * (Wall 2) on every generation.
+ *
+ * Narrative-flow calls (/api/pri/arc, /api/pri/diverge) are server-side proxies
+ * to Render — NARRATIVE_FLOW_SECRET never reaches the browser.
+ */
+import RoomLayout from '../../layouts/RoomLayout.astro';
+import PriShell from '../../components/PriShell.astro';
+---
+
+<RoomLayout
+  title="Whole Self — Inner Life"
+  description="Your Inner Life reading-room with Selene."
+  pathname="/pri"
+>
+  <div id="room-loading" class="room-loading">Loading…</div>
+  <div id="room-wrap" hidden>
+    <PriShell />
+  </div>
+</RoomLayout>
+
+<script>
+  import { getSupabaseBrowser, adoptTokensFromUrl } from '../../lib/supabaseBrowser';
+  import { initPriRoom, LlmDisabledError, type PriLlm, type RoomGate, type RoomNarrativeFlow } from '../../lib/pri/priUi';
+  import { createPriPersistence } from '../../lib/pri/persistence';
+  import { createSelfPortrait } from '../../lib/sti/selfPortrait';
+
+  const supabase = getSupabaseBrowser();
+  const loadingEl = document.getElementById('room-loading')!;
+  const wrapEl = document.getElementById('room-wrap')!;
+  const toLogin = () => window.location.replace('/login?next=/pri');
+
+  /** Wall 1 — deterministic crisis gate, always available. */
+  function createGate(getToken: () => Promise<string | null>): RoomGate {
+    return async (text: string) => {
+      const token = await getToken();
+      if (!token) throw new Error('no_session');
+      const res = await fetch('/api/pri/gate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ text }),
+      });
+      if (!res.ok) throw new Error(`gate_${res.status}`);
+      return res.json();
+    };
+  }
+
+  /**
+   * Narrative-flow adapter: calls Vercel proxy routes that forward to Render.
+   * NARRATIVE_FLOW_SECRET stays server-side — never passed to this browser code.
+   */
+  function createNarrativeFlowAdapter(getToken: () => Promise<string | null>): RoomNarrativeFlow {
+    async function call(path: string, body: Record<string, unknown>) {
+      const token = await getToken();
+      if (!token) throw new Error('no_session');
+      const res = await fetch(`/api/pri/${path}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify(body),
+      });
+      if (!res.ok) {
+        console.warn(`[wsai-pri] ${path} error`, res.status);
+        return null;
+      }
+      return res.json();
+    }
+    return {
+      arc: (texts) => call('arc', { texts }),
+      diverge: (dimension, self_report_score, narrative_text) =>
+        call('diverge', { dimension, self_report_score, narrative_text }),
+    };
+  }
+
+  /** Open conversation with Selene — available after the report. */
+  function createLlmAdapter(getToken: () => Promise<string | null>): PriLlm {
+    let turn = 0;
+    async function call(path: string, body: Record<string, unknown>) {
+      const token = await getToken();
+      if (!token) throw new Error('no_session');
+      const res = await fetch(`/api/pri/${path}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ ...body, turn: turn++ }),
+      });
+      if (res.status === 503) throw new LlmDisabledError('llm_disabled');
+      if (!res.ok) throw new Error(`api_${res.status}`);
+      return res.json();
+    }
+    return {
+      converse: (message, history) => call('converse', { message, history }),
+    };
+  }
+
+  if (!supabase) {
+    toLogin();
+  } else {
+    (async () => {
+      await adoptTokensFromUrl(supabase);
+      const { data } = await supabase.auth.getSession();
+      if (!data.session) {
+        toLogin();
+        return;
+      }
+      loadingEl.hidden = true;
+      wrapEl.hidden = false;
+      const getToken = async () =>
+        (await supabase.auth.getSession()).data.session?.access_token ?? null;
+      initPriRoom({
+        email: data.session.user?.email ?? 'your account',
+        persist: createPriPersistence(supabase, data.session.user.id),
+        gate: createGate(getToken),
+        narrativeFlow: createNarrativeFlowAdapter(getToken),
+        llm: import.meta.env.PUBLIC_WSAI_LLM === '1' ? createLlmAdapter(getToken) : undefined,
+        portrait: createSelfPortrait(supabase, data.session.user.id),
+        onLogout: async () => {
+          await supabase.auth.signOut();
+          toLogin();
+        },
+      });
+    })();
+    supabase.auth.onAuthStateChange((_e, session) => {
+      if (!session) toLogin();
+    });
+  }
+</script>
