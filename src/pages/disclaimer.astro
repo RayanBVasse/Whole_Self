@@ -1,0 +1,55 @@
+---
+import DarkPageLayout from '../layouts/DarkPageLayout.astro';
+---
+
+<DarkPageLayout
+  title="Disclaimer — Whole Self with AI"
+  description="Disclaimer for Whole Self with AI — a reflective tool grounded in published psychology, not a clinical or diagnostic service."
+  pathname="/disclaimer"
+>
+  <section class="legal container--narrow" style="padding: clamp(3rem,7vw,5rem) 60px 5rem;">
+    <p class="label">Legal</p>
+    <h1 class="legal-h1">Disclaimer</h1>
+
+    <div class="legal-body">
+      <p><strong>Whole Self with AI is a reflective tool, not a clinical or diagnostic assessment.</strong></p>
+      <p>The instrument is grounded in peer-reviewed psychological research. It draws on published, validated scales and synthesises results using fixed scoring rules and bounded AI interpretation. It is not a substitute for professional psychological assessment, mental health treatment, or medical advice.</p>
+      <p>Results describe patterns and tendencies — not disorders, diagnoses, or predictions about your future. A high or low score reflects a different way of being, not a better or worse one.</p>
+      <p><strong>Whole Self with AI is not a crisis service.</strong> Its automated checks are limited and can miss things. If you are struggling, in distress, or in crisis, please reach out to a qualified professional or a crisis line. See <a href="/support">Get support →</a></p>
+      <p>The "did you know?" notes and interpretive summaries are written in plain language for general interest. For academic use, verify findings against the original published works. The source list on the <a href="/method">Method &amp; Sources</a> page identifies the relevant literature for each dimension.</p>
+      <p>Content is under active development. Interpretive bands and instrument items are provisional pending licence confirmation for the underlying scales.</p>
+    </div>
+
+    <p class="legal-back"><a href="/">← Back to home</a></p>
+  </section>
+</DarkPageLayout>
+
+<style>
+  .legal-h1 {
+    font-family: 'Newsreader', serif;
+    font-weight: 300;
+    font-size: clamp(2rem, 5vw, 3rem);
+    line-height: 1.06;
+    margin: 0.4rem 0 2rem;
+    color: var(--ink);
+  }
+  .legal-body { max-width: 52ch; }
+  .legal-body p {
+    font-size: 16px;
+    line-height: 1.7;
+    color: var(--ink-soft);
+    margin: 0 0 1.1rem;
+  }
+  .legal-body p strong { color: var(--ink); font-weight: 500; }
+  .legal-body a { color: var(--accent); }
+  .legal-back {
+    margin-top: 2.8rem;
+    padding-top: 1.4rem;
+    border-top: 1px solid var(--line);
+    font-family: 'Spline Sans Mono', monospace;
+    font-size: 11px;
+    letter-spacing: .1em;
+  }
+  .legal-back a { color: var(--muted); }
+  .legal-back a:hover { color: var(--ink); }
+</style>

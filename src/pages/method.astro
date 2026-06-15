@@ -11,7 +11,7 @@
  * lists are real peer-reviewed works (verify against originals for academic
  * use). This is a reflective instrument, not a clinical/diagnostic assessment.
  */
-import BaseLayout from '../layouts/BaseLayout.astro';
+import DarkPageLayout from '../layouts/DarkPageLayout.astro';
 
 type Dimension = {
   code: string;
@@ -106,7 +106,7 @@ const dimensions: Dimension[] = [
 ];
 ---
 
-<BaseLayout
+<DarkPageLayout
   title="Method, Science & Sources — Whole Self with AI"
   description="What the Whole Self instrument is built on, in plain language: fixed-rule scoring, transparent cross-validation, bounded AI, and the peer-reviewed literature behind each of the five dimensions."
   pathname="/method"
@@ -157,7 +157,7 @@ const dimensions: Dimension[] = [
       These sources are real, peer-reviewed works and books; full citations are available on request, and each question in the instrument links to its specific source. The “did you know?” notes are written in plain language for general interest — verify against the original works for academic use. The Whole Self is a reflective instrument grounded in this research; it is not a clinical or diagnostic assessment, and not a substitute for professional care. If you’re struggling, please see <a href="/support">Get support</a>.
     </p>
   </section>
-</BaseLayout>
+</DarkPageLayout>
 
 <style>
   .ms {
@@ -176,8 +176,8 @@ const dimensions: Dimension[] = [
     width: 0.7rem;
     height: 0.7rem;
     border-radius: 50%;
-    background: radial-gradient(circle at 65% 35%, var(--paper) 0 40%, var(--ochre) 42%);
-    box-shadow: inset -2px -1px 0 rgba(122, 63, 20, 0.35);
+    background: radial-gradient(circle at 65% 35%, #333B4D 0 40%, var(--accent) 42%);
+    box-shadow: inset -2px -1px 0 rgba(200, 147, 90, 0.4);
     display: inline-block;
     vertical-align: middle;
   }
@@ -197,22 +197,22 @@ const dimensions: Dimension[] = [
 
   /* lead / callout */
   .ms-lead {
-    background: #fcf8f0;
-    border: 1px solid var(--rule);
-    border-left: 3px solid var(--ochre);
-    border-radius: 12px;
+    background: var(--bg-node);
+    border: 1px solid var(--line);
+    border-left: 3px solid var(--accent);
+    border-radius: 4px;
     padding: 1.1rem 1.3rem;
     margin: 0 0 0.6rem;
   }
   .ms-lead p { margin: 0 0 0.7rem; color: var(--ink-soft); line-height: 1.6; }
   .ms-lead p:last-child { margin-bottom: 0; }
-  .ms-lead b { color: var(--ochre-dark); font-weight: 600; }
+  .ms-lead b { color: var(--accent); font-weight: 600; }
 
   /* accordions */
   .ms-acc {
-    background: #fcf8f0;
-    border: 1px solid var(--rule);
-    border-radius: 12px;
+    background: var(--bg-node);
+    border: 1px solid var(--line);
+    border-radius: 4px;
     margin: 0.7rem 0;
     overflow: hidden;
   }
@@ -267,9 +267,9 @@ const dimensions: Dimension[] = [
   .ms-refs { margin: 0; padding-left: 1.1rem; font-size: 0.9rem; color: var(--ink-soft); }
   .ms-refs li { margin: 0.3rem 0; line-height: 1.5; }
   .ms-trivia {
-    background: var(--paper);
-    border: 1px solid var(--rule);
-    border-radius: 9px;
+    background: var(--bg-alt);
+    border: 1px solid var(--line);
+    border-radius: 4px;
     padding: 0.8rem 1rem;
     font-size: 0.9rem;
     color: var(--ink-soft);

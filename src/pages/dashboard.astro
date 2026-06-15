@@ -11,7 +11,7 @@
  * redirects to /login if there is no session. No sensitive data on this page.
  * Statuses read "Not started" until the STI intake exists (later milestone).
  */
-import BaseLayout from '../layouts/BaseLayout.astro';
+import DarkPageLayout from '../layouts/DarkPageLayout.astro';
 
 type Dim = {
   code: string;
@@ -30,7 +30,7 @@ const dimensions: Dim[] = [
 ];
 ---
 
-<BaseLayout
+<DarkPageLayout
   title="Whole Self — Dashboard"
   description="Your Whole Self dashboard."
   pathname="/dashboard"
@@ -76,7 +76,7 @@ const dimensions: Dim[] = [
       </p>
     </div>
   </section>
-</BaseLayout>
+</DarkPageLayout>
 
 <script>
   import { getSupabaseBrowser, adoptTokensFromUrl } from '../lib/supabaseBrowser';

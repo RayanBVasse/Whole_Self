@@ -8,7 +8,7 @@
  * safety/signposting_resources.json (re-verify the numbers before launch and
  * on a schedule — they drift).
  */
-import BaseLayout from '../layouts/BaseLayout.astro';
+import DarkPageLayout from '../layouts/DarkPageLayout.astro';
 import resources from '../../safety/signposting_resources.json';
 
 const regions: Record<string, Array<{ name: string; contact: string; hours: string; url: string }>> =
@@ -24,7 +24,7 @@ const variants: Record<string, string> = resources.variants;
 const emergency = resources._meta.emergency_reminder;
 ---
 
-<BaseLayout
+<DarkPageLayout
   title="Whole Self — Get support"
   description="If you're struggling or in crisis, you can reach a real person any time."
   pathname="/support"
@@ -68,7 +68,7 @@ const emergency = resources._meta.emergency_reminder;
       real, and available. <a href="/dashboard">Back to your dashboard</a>
     </p>
   </section>
-</BaseLayout>
+</DarkPageLayout>
 
 <script define:vars={{ variants }}>
   // Variant-aware intro line (?variant=crisis|bereavement|professional_referral).

@@ -1,0 +1,86 @@
+---
+import DarkPageLayout from '../layouts/DarkPageLayout.astro';
+---
+
+<DarkPageLayout
+  title="Privacy Policy — Whole Self with AI"
+  description="Privacy policy for Whole Self with AI — how your data is collected, stored, and used."
+  pathname="/privacy"
+>
+  <section class="legal container--narrow" style="padding: clamp(3rem,7vw,5rem) 60px 5rem;">
+    <p class="label">Legal</p>
+    <h1 class="legal-h1">Privacy Policy</h1>
+
+    <div class="legal-body">
+      <p class="legal-notice">This policy is in draft. A full privacy policy will be published before the platform moves out of closed beta.</p>
+
+      <h2>What we collect</h2>
+      <p>When you use Whole Self with AI, we collect: your email address (via your Living Literature account), your responses to instrument items, session progress data, and — if you consent — a self-portrait built from confirmed facts and observations.</p>
+      <p>We do not collect raw narrative text for analysis beyond the session in which it is entered. Free-text responses are processed in memory and discarded; only structured scores and consented portrait entries are persisted.</p>
+
+      <h2>How we use it</h2>
+      <p>Your data is used solely to operate the instrument: to resume sessions, compute and display your scores, and (with consent) maintain your self-portrait. It is not used for advertising, not sold, and not shared with third parties except as required by law.</p>
+
+      <h2>Storage and security</h2>
+      <p>Data is stored in Supabase (EU region) with row-level security — only you can read your own data. API keys and secrets are server-side only and never exposed to the browser.</p>
+
+      <h2>Your rights</h2>
+      <p>You may view, edit, or delete any part of your data at any time from your dashboard and self-portrait page. You may delete your entire account and all associated data by contacting us.</p>
+
+      <h2>Cookies</h2>
+      <p>The platform uses a session cookie for authentication. No tracking or advertising cookies are used.</p>
+
+      <h2>Contact</h2>
+      <p>Data controller: Rayan B. Vasse · <a href="mailto:rayan@living-literature.org">rayan@living-literature.org</a></p>
+    </div>
+
+    <p class="legal-back"><a href="/">← Back to home</a></p>
+  </section>
+</DarkPageLayout>
+
+<style>
+  .legal-h1 {
+    font-family: 'Newsreader', serif;
+    font-weight: 300;
+    font-size: clamp(2rem, 5vw, 3rem);
+    line-height: 1.06;
+    margin: 0.4rem 0 2rem;
+    color: var(--ink);
+  }
+  .legal-notice {
+    background: var(--bg-node);
+    border-left: 3px solid var(--accent);
+    padding: 0.9rem 1.1rem;
+    font-size: 14px !important;
+    color: var(--muted) !important;
+    margin-bottom: 2rem !important;
+  }
+  .legal-body { max-width: 52ch; }
+  .legal-body h2 {
+    font-family: 'Newsreader', serif;
+    font-style: italic;
+    font-weight: 400;
+    font-size: 1.2rem;
+    color: var(--ink);
+    margin: 2rem 0 0.5rem;
+    border-top: 1px solid var(--line);
+    padding-top: 1.2rem;
+  }
+  .legal-body p {
+    font-size: 16px;
+    line-height: 1.7;
+    color: var(--ink-soft);
+    margin: 0 0 1.1rem;
+  }
+  .legal-body a { color: var(--accent); }
+  .legal-back {
+    margin-top: 2.8rem;
+    padding-top: 1.4rem;
+    border-top: 1px solid var(--line);
+    font-family: 'Spline Sans Mono', monospace;
+    font-size: 11px;
+    letter-spacing: .1em;
+  }
+  .legal-back a { color: var(--muted); }
+  .legal-back a:hover { color: var(--ink); }
+</style>

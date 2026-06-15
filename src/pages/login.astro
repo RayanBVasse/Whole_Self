@@ -9,12 +9,12 @@
  *
  * Auth is client-side, matching the LL ecosystem. No sensitive data here.
  */
-import BaseLayout from '../layouts/BaseLayout.astro';
+import DarkPageLayout from '../layouts/DarkPageLayout.astro';
 
 const LL_LOGIN = 'https://www.living-literature.org/login.html';
 ---
 
-<BaseLayout
+<DarkPageLayout
   title="Whole Self — Sign in"
   description="Sign in to Whole Self with your Living Literature reader account. The Solitude module is free."
   pathname="/login"
@@ -55,7 +55,7 @@ const LL_LOGIN = 'https://www.living-literature.org/login.html';
       </div>
     </div>
   </section>
-</BaseLayout>
+</DarkPageLayout>
 
 <script>
   import { getSupabaseBrowser } from '../lib/supabaseBrowser';

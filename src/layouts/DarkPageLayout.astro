@@ -1,0 +1,90 @@
+---
+/**
+ * DarkPageLayout — inner pages using the dark indigo design system.
+ * Wraps LandingLayout with the standard dark nav, footer, and disclaimer bar.
+ * Used for: login, dashboard, portrait, method, support, legal pages.
+ * The landing page (index.astro) uses bare LandingLayout with its own chrome.
+ */
+import LandingLayout from './LandingLayout.astro';
+
+interface Props {
+  title: string;
+  description: string;
+  pathname: string;
+  ogTitle?: string;
+  noindex?: boolean;
+}
+---
+
+<LandingLayout {...Astro.props}>
+
+<nav class="nav-bar">
+  <div class="wrap">
+    <div class="nav-row">
+      <a href="/" class="nav-brand" style="text-decoration:none">
+        <span class="nav-name">Whole Self with AI</span>
+        <span class="nav-tag">LIVING LITERATURE</span>
+      </a>
+      <div class="nav-links">
+        <a href="/#indices">THE FIVE INDICES</a>
+        <a href="/#how">HOW IT WORKS</a>
+        <a href="/#differs">WHY IT DIFFERS</a>
+        <a href="/method">METHOD &amp; SOURCES</a>
+      </div>
+      <a href="/login" class="nav-signin">SIGN IN FREE →</a>
+    </div>
+  </div>
+</nav>
+
+<main class="page-main">
+  <slot />
+</main>
+
+<footer>
+  <div class="wrap">
+    <div class="footer-grid">
+      <div>
+        <div class="fwm">Whole Self with AI</div>
+        <p class="fblurb">Five indices, grounded in peer-reviewed literature. A platform of <a href="https://www.living-literature.org/">Living Literature</a>.</p>
+      </div>
+      <div>
+        <span class="fh">THE PLATFORM</span>
+        <ul class="flinks">
+          <li><a href="/#indices">The five indices</a></li>
+          <li><a href="/#how">How it works</a></li>
+          <li><a href="/#differs">Why it differs</a></li>
+          <li><a href="/method">Method &amp; sources</a></li>
+          <li><a href="/login">Sign in free</a></li>
+        </ul>
+      </div>
+      <div>
+        <span class="fh">SUPPORT</span>
+        <p class="fsup">Whole Self with AI is a reflective tool — not therapy, diagnosis, or a crisis service.</p>
+        <a href="/support" class="fsup-link">Find support →</a>
+      </div>
+      <div>
+        <span class="fh">LEGAL</span>
+        <ul class="flinks">
+          <li><a href="/disclaimer">Disclaimer</a></li>
+          <li><a href="/terms">Terms &amp; Conditions</a></li>
+          <li><a href="/privacy">Privacy Policy</a></li>
+        </ul>
+      </div>
+      <div>
+        <span class="fh">RESOURCES</span>
+        <ul class="flinks">
+          <li><a href="https://www.living-literature.org/">Living Literature</a></li>
+          <li><a href="https://gna.living-literature.org/">Global Narrative Atlas</a></li>
+          <li><a href="mailto:rayan@living-literature.org">Contact</a></li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</footer>
+
+<div class="disclaimer">
+  Whole Self is a reflective tool — not therapy, diagnosis, or crisis care.&nbsp;
+  <strong>If you're struggling, reach a real person → <a href="/support">Find support</a></strong>
+</div>
+
+</LandingLayout>

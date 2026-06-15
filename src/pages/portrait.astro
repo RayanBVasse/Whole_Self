@@ -11,10 +11,10 @@
  *
  * All deterministic, no LLM. Gated client-side like the dashboard.
  */
-import BaseLayout from '../layouts/BaseLayout.astro';
+import DarkPageLayout from '../layouts/DarkPageLayout.astro';
 ---
 
-<BaseLayout
+<DarkPageLayout
   title="Whole Self — Your self-portrait"
   description="The picture of yourself you own and build as you go."
   pathname="/portrait"
@@ -76,7 +76,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
       <p class="pt-foot"><a href="/dashboard">← Back to dashboard</a></p>
     </div>
   </section>
-</BaseLayout>
+</DarkPageLayout>
 
 <script>
   import { getSupabaseBrowser, adoptTokensFromUrl } from '../lib/supabaseBrowser';

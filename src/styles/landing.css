@@ -450,6 +450,124 @@ footer {
 .disclaimer strong { color: var(--ink); font-weight: 400; }
 .disclaimer a { color: var(--accent); }
 
+/* ── COMPAT: aliases for pages migrating from tokens.css ─────────────────
+   Maps old light-theme variable names to dark equivalents so migrated pages
+   don't need a full CSS rewrite.                                            */
+:root {
+  --paper:       var(--bg-alt);
+  --paper-warm:  var(--bg-node);
+  --ink-soft:    rgba(233, 234, 241, .72);
+  --ink-faint:   var(--muted);
+  --rule:        var(--line);
+  --ochre:       var(--accent);
+  --ochre-dark:  var(--accent);
+  --serif:       'Newsreader', serif;
+  --mono:        'Spline Sans Mono', monospace;
+  --max:         1320px;
+  --narrow-max:  680px;
+}
+
+.container { max-width: var(--max); margin: 0 auto; padding: 0 60px; }
+.container--narrow { max-width: var(--narrow-max); }
+section { padding: 4rem 0; }
+section.container { padding-left: 60px; padding-right: 60px; }
+.page-main { min-height: 60vh; }
+
+.label {
+  font-family: 'Spline Sans Mono', monospace;
+  font-size: 10px;
+  letter-spacing: .2em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin: 0 0 .8rem;
+  display: block;
+}
+.lead {
+  font-size: 17px;
+  line-height: 1.64;
+  color: var(--ink-soft);
+  font-weight: 300;
+  margin: 0 0 1.4rem;
+  max-width: 38rem;
+}
+.mono { font-family: 'Spline Sans Mono', monospace; }
+
+.btn.primary,
+.btn--primary {
+  background: var(--accent);
+  color: #2B3242;
+  font-weight: 600;
+  border: none;
+}
+.btn.primary:hover,
+.btn--primary:hover { opacity: .82; }
+.btn:not(.btn-p):not(.btn-s):not(.primary):not(.btn--primary) {
+  border: 1px solid var(--line);
+}
+
+.form-label {
+  font-family: 'Spline Sans Mono', monospace;
+  font-size: 10px;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  color: var(--muted);
+  display: block;
+  margin: 1rem 0 .4rem;
+}
+.form-input {
+  width: 100%;
+  font-family: 'Hanken Grotesk', sans-serif;
+  font-size: 1rem;
+  padding: .65rem .9rem;
+  border: 1px solid var(--line);
+  background: var(--bg-node);
+  color: var(--ink);
+  border-radius: 2px;
+  box-sizing: border-box;
+}
+.form-input:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+.form-input::placeholder { color: var(--muted); }
+.auth-error { color: var(--accent); font-size: .9rem; margin: 1rem 0 0; }
+.auth-fineprint { font-size: .92rem; color: var(--ink-soft); margin: 1.4rem 0 0; }
+.auth-fineprint a { color: var(--accent); }
+
+.card {
+  background: var(--bg-alt);
+  border-top: 2px solid var(--line);
+  padding: 1.6rem 1.4rem 1.8rem;
+}
+.card__eyebrow {
+  font-family: 'Spline Sans Mono', monospace;
+  font-size: 10px;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin: 0 0 .7rem;
+  display: flex;
+  align-items: center;
+  gap: .6rem;
+}
+.card__title {
+  font-family: 'Newsreader', serif;
+  font-style: italic;
+  font-weight: 400;
+  font-size: 1.15rem;
+  margin: 0 0 .7rem;
+  color: var(--ink);
+  line-height: 1.35;
+}
+.card__body {
+  font-size: .95rem;
+  color: var(--ink-soft);
+  line-height: 1.55;
+  margin: 0;
+}
+
+.grid { display: grid; gap: 2rem; }
+.grid--2 { grid-template-columns: repeat(2, 1fr); }
+.grid--3 { grid-template-columns: repeat(3, 1fr); }
+.grid--4 { grid-template-columns: repeat(4, 1fr); }
+
 /* ── RESPONSIVE ──────────────────────────────────────── */
 @media (max-width: 1200px) {
   .wrap { padding: 0 40px; }
