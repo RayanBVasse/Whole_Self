@@ -1,345 +1,287 @@
 ---
-/**
- * /  —  Whole Self with AI landing page
- *
- * Single static marketing page for the Psychometric Synthesis Platform:
- * five umbrella indices integrating peer-reviewed instruments, an elicited
- * intake, deterministic cross-validation, and bounded AI interpretation.
- *
- * Content grounded in D-e_Project_Plan_PsychometricSynthesis.md (5 Jun 2026).
- */
-import BaseLayout from '../layouts/BaseLayout.astro';
-import SectionHead from '../components/SectionHead.astro';
-
-type Index = {
-  code: string;
-  group: string;
-  title: string;
-  body: string;
-  grounding: string;
-};
-
-const indices: Index[] = [
-  {
-    code: 'STI',
-    group: 'Self-architecture',
-    title: 'Solitude Tolerance Index',
-    body:
-      'The capacity to be alone — chosen versus imposed solitude, the settings that suit you, and whether you use time alone for emotional repair or merely endure it.',
-    grounding: 'Storr · Winnicott · Long & Averill · Nguyen, Ryan & Deci',
-  },
-  {
-    code: 'PFI',
-    group: 'Self-architecture',
-    title: 'Persona Fluidity Index',
-    body:
-      'How the self shifts across contexts — which roles feel authentic and which feel costumed, where you sit on the identity diffusion–achievement spectrum, and your protean capacity to hold many voices without dissolving.',
-    grounding: 'Goffman · Markus & Nurius · Hermans · Marcia · Lifton',
-  },
-  {
-    code: 'BTI',
-    group: 'Self-architecture',
-    title: 'Bonding Tribes Index',
-    body:
-      'Attachment and belonging — fusion, transactional, organic, and autonomy patterns mapped onto the established adult-attachment styles, with a secure-base and inclusion-of-other reading.',
-    grounding: 'Bowlby · Ainsworth · Hazan & Shaver · Mikulincer & Shaver',
-  },
-  {
-    code: 'CCI',
-    group: 'Self-architecture',
-    title: 'Cross-Cultural Index',
-    body:
-      'Bicultural identity integration, cultural frame-switching, and sociocultural adaptation — adapted directly from published cross-cultural instruments.',
-    grounding: 'Benet-Martínez & Haritatos (BIIS) · Searle & Ward (SCAS) · Hong et al.',
-  },
-  {
-    code: 'PRI',
-    group: 'Inner life',
-    title: 'Psychological Richness Index',
-    body:
-      'Four inner-life sub-scales in one composite — psychological richness, narrative identity, curiosity, and self-reflection & insight — scored individually and as a whole.',
-    grounding: 'Oishi · McLean / NISE · Kashdan (5DCR) · Grant (SRIS)',
-  },
-];
-
-type Step = { n: string; title: string; body: string };
-const steps: Step[] = [
-  {
-    n: '01',
-    title: 'Elicited intake',
-    body:
-      'Established, peer-reviewed questionnaires under five umbrella indices. Likert items, staggered across sessions, resumable — no clinical appointment, no waiting room.',
-  },
-  {
-    n: '02',
-    title: 'Narrative in your own words',
-    body:
-      'Optional reflective prompts capture how you actually talk about your life — the naturalistic text the scores can be checked against.',
-  },
-  {
-    n: '03',
-    title: 'Cross-validation',
-    body:
-      'Your self-report scores are compared, deterministically, against text features from your narrative. Where the two diverge by more than a standard deviation, the platform surfaces it as an interesting tension — no AI judgement involved.',
-  },
-  {
-    n: '04',
-    title: 'Bounded AI interpretation',
-    body:
-      'A schema-constrained model synthesises your structured scores — never the raw text — into a short, personalised summary. It is prohibited from speculating beyond what the scores support.',
-  },
-];
-
-const guarantees = [
-  'No expert validator needed',
-  'No clinical license required',
-  'No black-box AI scoring',
-];
-
-const differences = [
-  'Combines multiple peer-reviewed instruments under one accessible architecture.',
-  'Pairs self-report with analysis of your own elicited narrative.',
-  'Cross-validates self-report scores against your naturalistic text.',
-  'Applies bounded AI interpretation — synthesis of structured scores, not LLM-as-judge.',
-  'Tracks every dimension longitudinally in a single instrument.',
-];
+import LandingLayout from '../layouts/LandingLayout.astro';
 ---
 
-<BaseLayout
+<LandingLayout
   title="Whole Self with AI — an integrated instrument for self-awareness"
   description="Fifteen years of scattered psychometric work, integrated into one elicited-intake instrument with bounded AI interpretation. Five umbrella indices, grounded in peer-reviewed literature. A platform of Living Literature."
   pathname="/"
 >
-  <!-- HERO -->
-  <header class="hero container">
-    <div class="hero__inner">
+
+<!-- ══ NAV ══════════════════════════════════════════ -->
+<nav class="nav-bar">
+  <div class="wrap">
+    <div class="nav-row">
+      <div class="nav-brand">
+        <span class="nav-name">Whole Self with AI</span>
+        <span class="nav-tag">LIVING LITERATURE</span>
+      </div>
+      <div class="nav-links">
+        <a href="#indices">THE FIVE INDICES</a>
+        <a href="#how">HOW IT WORKS</a>
+        <a href="#differs">WHY IT DIFFERS</a>
+        <a href="/method">METHOD &amp; SOURCES</a>
+      </div>
+      <a href="/login" class="nav-signin">SIGN IN FREE →</a>
+    </div>
+  </div>
+</nav>
+
+<!-- ══ HERO ══════════════════════════════════════════ -->
+<div class="wrap">
+  <div class="hero">
+    <div class="hero-grid">
+
+      <!-- Left: copy -->
       <div>
-        <div class="label">A Living Literature platform · est. 2026</div>
-        <h1>Your <em>whole self</em>, measured in one place.</h1>
-        <p class="lead">
-          Fifteen years of scattered psychometric work, integrated into one
-          elicited-intake instrument with bounded AI interpretation.
-        </p>
-        <div class="hero__actions">
-          <a class="btn primary" href="mailto:rayan@living-literature.org?subject=Whole%20Self%20with%20AI%20%E2%80%94%20early%20access">Request early access →</a>
-          <a class="btn" href="#how">How it works</a>
+        <div class="hero-eyebrow">A LIVING LITERATURE PLATFORM · EST. 2026</div>
+        <h1 class="hero-h1">Your <em>whole self</em>,<br />measured in one place.</h1>
+        <p class="hero-lead">Fifteen years of scattered psychometric work, integrated into one elicited-intake instrument with bounded AI interpretation.</p>
+        <div class="hero-cta">
+          <a href="mailto:rayan@living-literature.org?subject=Whole%20Self%20with%20AI%20%E2%80%94%20early%20access" class="btn btn-p">REQUEST EARLY ACCESS →</a>
+          <a href="#how" class="btn btn-s">HOW IT WORKS</a>
         </div>
       </div>
-      <aside class="hero__aside">
-        <ul class="guarantees">
-          {guarantees.map((g) => <li>{g}</li>)}
-        </ul>
-        <p class="hero__aside-note">
-          Grounded in already-validated, peer-reviewed literature — not a new
-          test demanding fresh validation, and not a clinician in disguise.
-        </p>
-      </aside>
-    </div>
-  </header>
 
-  <!-- §01 THE CLAIM -->
-  <section class="section section--tinted" id="claim">
-    <div class="container">
-      <SectionHead
-        number="01"
-        kicker="The claim"
-        title="The literature is <em>scattered.</em> Your self isn't."
-        blurb="Solitude, persona, bonding, culture, inner richness — each has a mature research literature and its own validated scales, scored in different labs, in different decades, never together. Whole Self with AI synthesises that work into a single architecture: five umbrella indices, each aggregating established instruments into one accessible score and an interpretive structure you can actually read."
-      />
-    </div>
-  </section>
-
-  <!-- §02 THE FIVE INDICES -->
-  <section class="section" id="indices">
-    <div class="container">
-      <SectionHead
-        number="02"
-        kicker="The five indices"
-        title="Four read the <em>architecture</em> of the self. One reads its <em>inner life.</em>"
-      />
-      <div class="grid grid--3 index-grid">
-        {indices.map((ix) => (
-          <article class="card index-card">
-            <p class="card__eyebrow">{ix.code} · {ix.group}</p>
-            <h3 class="card__title">{ix.title}</h3>
-            <p class="card__body">{ix.body}</p>
-            <p class="index-card__grounding">{ix.grounding}</p>
-          </article>
-        ))}
-      </div>
-    </div>
-  </section>
-
-  <!-- §03 HOW IT WORKS -->
-  <section class="section section--tinted" id="how">
-    <div class="container">
-      <SectionHead
-        number="03"
-        kicker="How it works"
-        title="Self-report, checked against your <em>own words.</em>"
-        blurb="The cross-validation layer is what makes the instrument honest: where what you report and how you narrate diverge, the platform shows you the tension rather than smoothing it over."
-      />
-      <div class="grid grid--2 steps">
-        {steps.map((s) => (
-          <div class="step">
-            <span class="step__n">{s.n}</span>
-            <div>
-              <h3 class="step__title">{s.title}</h3>
-              <p class="step__body">{s.body}</p>
-            </div>
+      <!-- Right: radial diagram + claims -->
+      <div class="diagram-wrap">
+        <div class="diagram-box">
+          <div class="diagram-glow"></div>
+          <svg viewBox="0 0 560 560" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <radialGradient id="cg" cx="50%" cy="50%" r="50%">
+                <stop offset="0%" stop-color="#E3AB5C" stop-opacity="0.38"/>
+                <stop offset="100%" stop-color="#E3AB5C" stop-opacity="0"/>
+              </radialGradient>
+            </defs>
+            <circle cx="280" cy="280" r="160" fill="url(#cg)"/>
+            <circle cx="280" cy="280" r="196" fill="none" stroke="rgba(255,255,255,.09)" stroke-width="1"/>
+            <circle cx="280" cy="280" r="138" fill="none" stroke="rgba(255,255,255,.07)" stroke-width="1"/>
+            <circle cx="280" cy="280" r="82"  fill="none" stroke="rgba(255,255,255,.07)" stroke-width="1"/>
+            <line x1="280" y1="280" x2="280" y2="84"  stroke="rgba(255,255,255,.14)" stroke-width="1" stroke-dasharray="2 5"/>
+            <line x1="280" y1="280" x2="466" y2="219" stroke="rgba(255,255,255,.14)" stroke-width="1" stroke-dasharray="2 5"/>
+            <line x1="280" y1="280" x2="395" y2="439" stroke="rgba(255,255,255,.14)" stroke-width="1" stroke-dasharray="2 5"/>
+            <line x1="280" y1="280" x2="165" y2="439" stroke="rgba(255,255,255,.14)" stroke-width="1" stroke-dasharray="2 5"/>
+            <circle cx="280" cy="84"  r="34" fill="var(--bg-node)" stroke="rgba(255,255,255,.22)" stroke-width="1.25"/>
+            <circle cx="466" cy="219" r="34" fill="var(--bg-node)" stroke="rgba(255,255,255,.22)" stroke-width="1.25"/>
+            <circle cx="395" cy="439" r="34" fill="var(--bg-node)" stroke="rgba(255,255,255,.22)" stroke-width="1.25"/>
+            <circle cx="165" cy="439" r="34" fill="var(--bg-node)" stroke="rgba(255,255,255,.22)" stroke-width="1.25"/>
+            <circle cx="280" cy="280" r="62" fill="#E3AB5C"/>
+          </svg>
+          <div class="nl" style="left:50%;top:15%">
+            <div class="nc">STI</div><div class="nn">Solitude Tolerance</div>
           </div>
-        ))}
+          <div class="nl" style="left:83.2%;top:39.1%">
+            <div class="nc">PFI</div><div class="nn">Persona Fluidity</div>
+          </div>
+          <div class="nl" style="left:70.5%;top:78.4%">
+            <div class="nc">BTI</div><div class="nn">Bonding Tribes</div>
+          </div>
+          <div class="nl" style="left:29.5%;top:78.4%">
+            <div class="nc">CCI</div><div class="nn">Cross-Cultural</div>
+          </div>
+          <div class="cl">
+            <div class="cc">PRI</div><div class="cn">INNER LIFE</div>
+          </div>
+        </div>
+
+        <div class="claims">
+          <div class="claim">No expert validator needed</div>
+          <div class="claim">No clinical license required</div>
+          <div class="claim">No black-box AI scoring</div>
+          <p class="claim-desc">Grounded in already-validated, peer-reviewed literature — not a new test demanding fresh validation, and not a clinician in disguise.</p>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- ══ §01 THE CLAIM ════════════════════════════════ -->
+<div class="sec alt">
+  <div class="wrap">
+    <div class="sec-row">
+      <div class="sec-lbl">§ 01 THE CLAIM</div>
+      <div>
+        <h2 class="sec-h2 xl">The literature is <em>scattered.</em> Your self isn't.</h2>
+        <p class="sec-body">Solitude, persona, bonding, culture, inner richness — each has a mature research literature and its own validated scales, scored in different labs, in different decades, never together. Whole Self with AI synthesises that work into a single architecture: five umbrella indices, each aggregating established instruments into one accessible score and an interpretive structure you can actually read.</p>
       </div>
     </div>
-  </section>
+  </div>
+</div>
 
-  <!-- §04 WHY IT DIFFERS -->
-  <section class="section" id="different">
-    <div class="container">
-      <SectionHead
-        number="04"
-        kicker="Why it differs"
-        title="A white square the field hasn't <em>shipped.</em>"
-        blurb="Plenty of work bridges parts of this — NISE for narrative identity, PERMA for flourishing, the Dialogical Self for multiplicity, attachment for bonding. None brings the whole architecture together. What no existing tool does:"
-      />
-      <ul class="diff-list">
-        {differences.map((d) => <li>{d}</li>)}
-      </ul>
-    </div>
-  </section>
-
-  <!-- CTA -->
-  <section class="section section--tinted" id="access">
-    <div class="container cta">
-      <h2>Built openly, launching as a closed beta.</h2>
-      <p>
-        Whole Self with AI is in active development. The first release walks you
-        through the five indices, returns your scores and interpretive bands, and
-        adds the elicited cross-validation that makes it novel. If you'd like to be
-        among the first to try it, get in touch.
-      </p>
-      <div class="hero__actions">
-        <a class="btn primary" href="mailto:rayan@living-literature.org?subject=Whole%20Self%20with%20AI%20%E2%80%94%20early%20access">Request early access →</a>
-        <a class="btn" href="https://www.living-literature.org/">About Living Literature</a>
+<!-- ══ §02 THE FIVE INDICES ══════════════════════════ -->
+<div class="sec" id="indices">
+  <div class="wrap">
+    <div class="sec-row" style="padding-bottom:40px;">
+      <div class="sec-lbl">§ 02 THE FIVE INDICES</div>
+      <div>
+        <h2 class="sec-h2">Four read the <em>architecture</em> of the self. One reads its <em>inner life.</em></h2>
       </div>
     </div>
-  </section>
-</BaseLayout>
+    <div class="index-grid">
+      <div class="icard">
+        <div class="itag">STI · SELF-ARCHITECTURE</div>
+        <h3 class="ih">Solitude Tolerance Index</h3>
+        <p class="ib">The capacity to be alone — chosen versus imposed solitude, the settings that suit you, and whether you use time alone for emotional repair or merely endure it.</p>
+        <div class="isrc">Storr · Winnicott · Long &amp; Averill · Nguyen, Ryan &amp; Deci</div>
+      </div>
+      <div class="icard">
+        <div class="itag">PFI · SELF-ARCHITECTURE</div>
+        <h3 class="ih">Persona Fluidity Index</h3>
+        <p class="ib">How the self shifts across contexts — which roles feel authentic and which feel costumed, where you sit on the identity diffusion–achievement spectrum, and your protean capacity to hold many voices without dissolving.</p>
+        <div class="isrc">Goffman · Markus &amp; Nurius · Hermans · Marcia · Lifton</div>
+      </div>
+      <div class="icard">
+        <div class="itag">BTI · SELF-ARCHITECTURE</div>
+        <h3 class="ih">Bonding Tribes Index</h3>
+        <p class="ib">Attachment and belonging — fusion, transactional, organic, and autonomy patterns mapped onto the established adult-attachment styles, with a secure-base and inclusion-of-other reading.</p>
+        <div class="isrc">Bowlby · Ainsworth · Hazan &amp; Shaver · Mikulincer &amp; Shaver</div>
+      </div>
+      <div class="icard">
+        <div class="itag">CCI · SELF-ARCHITECTURE</div>
+        <h3 class="ih">Cross-Cultural Index</h3>
+        <p class="ib">Bicultural identity integration, cultural frame-switching, and sociocultural adaptation — adapted directly from published cross-cultural instruments.</p>
+        <div class="isrc">Benet-Martínez &amp; Haritatos · Searle &amp; Ward · Hong et al.</div>
+      </div>
+      <div class="icard pri">
+        <div class="itag">PRI · INNER LIFE</div>
+        <h3 class="ih">Psychological Richness Index</h3>
+        <p class="ib">Four inner-life sub-scales in one composite — psychological richness, narrative identity, curiosity, and self-reflection &amp; insight — scored individually and as a whole.</p>
+        <div class="isrc">Oishi · McLean / NISE · Kashdan (5DCR) · Grant (SRIS)</div>
+      </div>
+    </div>
+  </div>
+</div>
 
-<style>
-  .hero__inner {
-    display: grid;
-    grid-template-columns: 1.4fr 1fr;
-    gap: 3rem;
-    align-items: start;
-    max-width: var(--max);
-    margin: 0 auto;
-  }
-  .hero__aside {
-    border-left: 2px solid var(--ink);
-    padding-left: 1.6rem;
-    margin-top: 0.5rem;
-  }
-  .guarantees {
-    list-style: none;
-    margin: 0 0 1.4rem;
-    padding: 0;
-  }
-  .guarantees li {
-    font-family: var(--serif);
-    font-style: italic;
-    font-size: 1.15rem;
-    color: var(--ink);
-    padding: 0.55rem 0;
-    border-bottom: 1px solid var(--rule);
-  }
-  .guarantees li:first-child { padding-top: 0; }
-  .hero__aside-note {
-    font-size: 0.95rem;
-    color: var(--ink-soft);
-    margin: 1.2rem 0 0;
-  }
+<!-- ══ §03 HOW IT WORKS ══════════════════════════════ -->
+<div class="sec alt" id="how">
+  <div class="wrap">
+    <div class="sec-row" style="padding-bottom:32px;">
+      <div class="sec-lbl">§ 03 HOW IT WORKS</div>
+      <div>
+        <h2 class="sec-h2">Self-report, checked against your <em>own words.</em></h2>
+        <p class="sec-body">The cross-validation layer is what makes the instrument honest: where what you report and how you narrate diverge, the platform shows you the tension rather than smoothing it over.</p>
+      </div>
+    </div>
+    <div class="steps-grid">
+      <div class="step">
+        <div class="step-num">
+          <span class="sna">01</span>
+          <div><span class="snb">01</span><br /><span class="snb">/</span></div>
+        </div>
+        <h4 class="step-h">Elicited intake</h4>
+        <p class="step-b">Established, peer-reviewed questionnaires under five umbrella indices. Likert items, staggered across sessions, resumable — no clinical appointment, no waiting room.</p>
+      </div>
+      <div class="step">
+        <div class="step-num">
+          <span class="sna">02</span>
+          <div><span class="snb">02</span><br /><span class="snb">/</span></div>
+        </div>
+        <h4 class="step-h">Narrative in your own words</h4>
+        <p class="step-b">Optional reflective prompts capture how you actually talk about your life — the naturalistic text the scores can be checked against.</p>
+      </div>
+      <div class="step">
+        <div class="step-num">
+          <span class="sna">03</span>
+          <div><span class="snb">03</span><br /><span class="snb">/</span></div>
+        </div>
+        <h4 class="step-h">Cross-validation</h4>
+        <p class="step-b">Your self-report scores are compared, deterministically, against text features from your narrative. Where the two diverge by more than a standard deviation, the platform surfaces it as an interesting tension — no AI judgement involved.</p>
+      </div>
+      <div class="step">
+        <div class="step-num">
+          <span class="sna">04</span>
+          <div><span class="snb">04</span><br /><span class="snb">/</span></div>
+        </div>
+        <h4 class="step-h">Bounded AI interpretation</h4>
+        <p class="step-b">A schema-constrained model synthesises your structured scores — never the raw text — into a short, personalised summary. It is prohibited from speculating beyond what the scores support.</p>
+      </div>
+    </div>
+  </div>
+</div>
 
-  /* Indices */
-  .index-grid { margin-top: 2.6rem; }
-  .index-card { display: flex; flex-direction: column; }
-  .index-card__grounding {
-    font-family: var(--mono);
-    font-size: 0.7rem;
-    line-height: 1.5;
-    letter-spacing: 0.04em;
-    color: var(--ink-faint);
-    margin: 1.1rem 0 0;
-    padding-top: 0.9rem;
-    border-top: 1px solid var(--rule);
-  }
+<!-- ══ §04 WHY IT DIFFERS ════════════════════════════ -->
+<div class="sec" id="differs">
+  <div class="wrap">
+    <div class="sec-row">
+      <div class="sec-lbl">§ 04 WHY IT DIFFERS</div>
+      <div>
+        <h2 class="sec-h2">A white square the field hasn't <em>shipped.</em></h2>
+        <p class="sec-body">Plenty of work bridges parts of this — NISE for narrative identity, PERMA for flourishing, the Dialogical Self for multiplicity, attachment for bonding. None brings the whole architecture together. What no existing tool does:</p>
+        <div class="differ-list">
+          <div class="differ"><span class="darr">→</span><span>Combines multiple peer-reviewed instruments under one accessible architecture.</span></div>
+          <div class="differ"><span class="darr">→</span><span>Pairs self-report with analysis of your own elicited narrative.</span></div>
+          <div class="differ"><span class="darr">→</span><span>Cross-validates self-report scores against your naturalistic text.</span></div>
+          <div class="differ"><span class="darr">→</span><span>Applies bounded AI interpretation — synthesis of structured scores, not LLM-as-judge.</span></div>
+          <div class="differ"><span class="darr">→</span><span>Tracks every dimension longitudinally in a single instrument.</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
 
-  /* Steps */
-  .steps { margin-top: 2.6rem; }
-  .step {
-    display: flex;
-    gap: 1.2rem;
-    align-items: baseline;
-  }
-  .step__n {
-    font-family: var(--mono);
-    font-size: 0.85rem;
-    color: var(--ochre);
-    letter-spacing: 0.1em;
-    flex-shrink: 0;
-  }
-  .step__title {
-    font-family: var(--serif);
-    font-style: italic;
-    font-weight: 400;
-    font-size: 1.2rem;
-    margin: 0 0 0.5rem;
-  }
-  .step__body {
-    font-size: 0.98rem;
-    color: var(--ink-soft);
-    margin: 0;
-    line-height: 1.6;
-  }
+<!-- ══ BETA CTA ══════════════════════════════════════ -->
+<div class="sec alt">
+  <div class="wrap">
+    <div class="beta">
+      <h2 class="beta-h2">Built openly, launching as a closed beta.</h2>
+      <p class="beta-body">Whole Self with AI is in active development. The first release walks you through the five indices, returns your scores and interpretive bands, and adds the elicited cross-validation that makes it novel. If you'd like to be among the first to try it, get in touch.</p>
+      <div class="beta-cta">
+        <a href="mailto:rayan@living-literature.org?subject=Whole%20Self%20with%20AI%20%E2%80%94%20early%20access" class="btn btn-p">REQUEST EARLY ACCESS →</a>
+        <a href="https://www.living-literature.org/" class="btn btn-s">ABOUT LIVING LITERATURE</a>
+      </div>
+    </div>
+  </div>
+</div>
 
-  /* Why it differs */
-  .diff-list {
-    margin: 2.4rem 0 0;
-    padding: 0;
-    list-style: none;
-    max-width: 46rem;
-  }
-  .diff-list li {
-    font-size: 1.1rem;
-    color: var(--ink);
-    padding: 1rem 0 1rem 2.2rem;
-    border-top: 1px solid var(--rule);
-    position: relative;
-  }
-  .diff-list li::before {
-    content: '→';
-    position: absolute;
-    left: 0;
-    color: var(--ochre);
-  }
+<!-- ══ FOOTER ════════════════════════════════════════ -->
+<footer>
+  <div class="wrap">
+    <div class="footer-grid">
+      <div>
+        <div class="fwm">Whole Self with AI</div>
+        <p class="fblurb">Fifteen years of scattered psychometric work, integrated into one elicited-intake instrument with bounded AI interpretation. A platform of <a href="https://www.living-literature.org/">Living Literature</a>.</p>
+      </div>
+      <div>
+        <span class="fh">THE PLATFORM</span>
+        <ul class="flinks">
+          <li><a href="#indices">The five indices</a></li>
+          <li><a href="#how">How it works</a></li>
+          <li><a href="#differs">Why it differs</a></li>
+          <li><a href="/method">Method &amp; sources</a></li>
+          <li><a href="/login">Sign in free</a></li>
+        </ul>
+      </div>
+      <div>
+        <span class="fh">SUPPORT</span>
+        <p class="fsup">Whole Self with AI is a reflective tool grounded in published psychology — not therapy, diagnosis, medical advice, or a crisis service. If you're struggling or in crisis, please reach a real person.</p>
+        <a href="/support" class="fsup-link">Find support →</a>
+      </div>
+      <div>
+        <span class="fh">LEGAL</span>
+        <ul class="flinks">
+          <li><a href="/disclaimer">Disclaimer</a></li>
+          <li><a href="/terms">Terms &amp; Conditions</a></li>
+          <li><a href="/privacy">Privacy Policy</a></li>
+        </ul>
+      </div>
+      <div>
+        <span class="fh">RESOURCES</span>
+        <ul class="flinks">
+          <li><a href="https://www.living-literature.org/">Living Literature</a></li>
+          <li><a href="https://gna.living-literature.org/">Global Narrative Atlas</a></li>
+          <li><a href="mailto:rayan@living-literature.org">Contact</a></li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</footer>
 
-  /* CTA */
-  .cta { max-width: var(--narrow-max); }
-  .cta h2 {
-    font-family: var(--serif);
-    font-weight: 300;
-    font-size: clamp(1.8rem, 4vw, 2.6rem);
-    line-height: 1.1;
-    margin: 0 0 1.2rem;
-  }
-  .cta p {
-    font-size: 1.1rem;
-    color: var(--ink-soft);
-    margin: 0 0 1.8rem;
-  }
+<!-- ══ DISCLAIMER BAR ════════════════════════════════ -->
+<div class="disclaimer">
+  Whole Self is a reflective tool — not therapy, diagnosis, or crisis care.&nbsp;
+  <strong>If you're struggling, reach a real person → <a href="/support">Find support</a></strong>
+</div>
 
-  @media (max-width: 48rem) {
-    .hero__inner { grid-template-columns: 1fr; }
-    .hero__aside { border-left: none; padding-left: 0; }
-  }
-</style>
+</LandingLayout>

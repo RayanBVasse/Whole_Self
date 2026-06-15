@@ -1,0 +1,48 @@
+---
+/**
+ * LandingLayout — dark-themed shell for the marketing landing page and
+ * legal / methodology pages. Does NOT import tokens.css or the old nav/footer;
+ * those are inlined in each page using the wsai-landing design system.
+ */
+import '../styles/landing.css';
+
+interface Props {
+  title: string;
+  description: string;
+  pathname: string;
+  ogTitle?: string;
+  noindex?: boolean;
+}
+
+const { title, description, pathname, ogTitle, noindex } = Astro.props;
+
+const SITE_ORIGIN = 'https://wsai.living-literature.org';
+const url = SITE_ORIGIN + pathname;
+---
+
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content={description} />
+    <meta name="author" content="Rayan B. Vasse" />
+    {noindex && <meta name="robots" content="noindex, nofollow" />}
+    <meta property="og:title" content={ogTitle ?? title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content={url} />
+    <link rel="canonical" href={url} />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <title>{title}</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@300;400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,300;0,6..72,400;0,6..72,500;1,6..72,300;1,6..72,400;1,6..72,500&family=Spline+Sans+Mono:wght@400;500&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body>
+    <slot />
+  </body>
+</html>
