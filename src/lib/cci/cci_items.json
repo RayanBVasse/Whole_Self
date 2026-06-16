@@ -1,0 +1,105 @@
+{
+  "module": "CCI",
+  "module_title": "Cross-Cultural Orientation (CCI)",
+  "version": "v1-original-items",
+  "scale": {
+    "min": 1,
+    "max": 5,
+    "labels": {"1": "Strongly disagree", "2": "Disagree", "3": "Neutral", "4": "Agree", "5": "Strongly agree"}
+  },
+  "item_count_universal": 24,
+  "item_count_conditional": 18,
+  "item_count_total_if_multicultural": 42,
+  "wording_status": "ORIGINAL statements inspired by the cited constructs. NOT the verbatim Singelis self-construal, Triandis INDCOL, Berry acculturation (VIA), or Benet-Martínez BII items. Unvalidated. No copyrighted instrument items are reproduced.",
+  "global_claim_boundary": "Exploratory reflective lenses on how culture shapes your sense of self and (if relevant) how you navigate more than one culture. Not validated scales, not an acculturation diagnosis, not a measure of cultural competence, and not a placement on any national or normative dimension.",
+  "disclaimer": "Cultures shape people in different directions; there is no better or worse orientation here, and no right answers.",
+  "intro": "This module — Cross-Cultural Orientation — explores your relationship with culture: how it shapes your sense of self, and, if you live across more than one culture, how you move between them. As before, rate how true each statement feels on a 1–5 scale.",
+  "gate": {
+    "id": "CCI-GATE",
+    "type": "gate",
+    "text": "Before we go further: do you regularly live with, move between, or draw on more than one culture — for example through migration, family heritage, the languages you speak, or the communities you belong to?",
+    "options": {"yes": "Yes — I live across more than one culture", "no": "No — mainly one cultural setting"},
+    "on_yes": "include_section:multicultural_navigation",
+    "on_no": "skip_section:multicultural_navigation",
+    "skip_note": "The next reflections are for people living across more than one culture, so we'll skip them — your Cultural Self-Orientation section is complete."
+  },
+  "sections": [
+    {
+      "id": "cultural_self_orientation",
+      "order": 1,
+      "conditional": false,
+      "title": "Cultural Self-Orientation",
+      "intro": "This section is about how culture shapes your sense of 'I' — whether you define yourself more through your own traits and goals or through your relationships and roles, and how you relate to hierarchy and harmony.",
+      "provenance": {
+        "constructs": "Self-construal (independent / interdependent); individualism–collectivism (horizontal / vertical)",
+        "source": "Markus & Kitayama (1991); Singelis (1994); Triandis (1995); Triandis & Gelfand (1998)",
+        "status": "synthesis (several validated traditions; no single instrument)",
+        "wording": "original, inspired by these constructs; not the Singelis or INDCOL scales",
+        "claim_boundary": "an exploratory reflective lens on your culturally-shaped self-orientation — not a validated self-construal or individualism–collectivism score"
+      },
+      "curious": "In 1991 Hazel Markus and Shinobu Kitayama showed that culture shapes the very sense of self — some people lean 'independent' (I am defined by my own traits and goals), others 'interdependent' (I am defined by my relationships and roles). Harry Triandis added that either can be 'horizontal' (valuing equality) or 'vertical' (valuing hierarchy and standing). Most people are a personal mix.",
+      "items": [
+        {"id": "CCI-IND-01", "facet": "independent", "reverse": false, "text": "I see myself mainly as an individual, distinct from the groups I belong to."},
+        {"id": "CCI-IND-02", "facet": "independent", "reverse": false, "text": "My personal goals matter more to me than the expectations of my family or community."},
+        {"id": "CCI-IND-03", "facet": "independent", "reverse": false, "text": "I prefer to make important decisions on my own rather than defer to others."},
+        {"id": "CCI-IND-04", "facet": "independent", "reverse": false, "text": "Being unique and standing apart from others feels important to me."},
+        {"id": "CCI-IND-05", "facet": "independent", "reverse": false, "text": "I would rather rely on myself than depend on a group."},
+        {"id": "CCI-IND-06", "facet": "independent", "reverse": false, "text": "What I want for my own life takes priority over what my group wants for me."},
+        {"id": "CCI-INT-07", "facet": "interdependent", "reverse": false, "text": "Who I am is deeply tied to the groups and relationships I belong to."},
+        {"id": "CCI-INT-08", "facet": "interdependent", "reverse": false, "text": "I feel a strong duty to put my family's or community's needs before my own."},
+        {"id": "CCI-INT-09", "facet": "interdependent", "reverse": false, "text": "Maintaining harmony within my group matters more to me than expressing my own view."},
+        {"id": "CCI-INT-10", "facet": "interdependent", "reverse": false, "text": "I define myself largely through my roles and relationships."},
+        {"id": "CCI-INT-11", "facet": "interdependent", "reverse": false, "text": "My sense of well-being rises and falls with that of the people close to me."},
+        {"id": "CCI-INT-12", "facet": "interdependent", "reverse": false, "text": "Fitting in with my group feels more natural to me than standing out."},
+        {"id": "CCI-VER-13", "facet": "vertical_orientation", "reverse": false, "text": "I believe elders and those in authority should generally be deferred to."},
+        {"id": "CCI-VER-14", "facet": "vertical_orientation", "reverse": false, "text": "Respect for rank and seniority is an important value to me."},
+        {"id": "CCI-VER-15", "facet": "vertical_orientation", "reverse": false, "text": "I feel obligated to sacrifice for my family even at real personal cost."},
+        {"id": "CCI-VER-16", "facet": "vertical_orientation", "reverse": false, "text": "Earning a higher standing than others is something that motivates me."},
+        {"id": "CCI-VER-17", "facet": "vertical_orientation", "reverse": true, "text": "I am comfortable questioning or disagreeing with authority."},
+        {"id": "CCI-VER-18", "facet": "vertical_orientation", "reverse": true, "text": "People are fundamentally equals, regardless of rank or position."},
+        {"id": "CCI-HAR-19", "facet": "harmony_face", "reverse": false, "text": "I tend to express disagreement indirectly to avoid embarrassing anyone."},
+        {"id": "CCI-HAR-20", "facet": "harmony_face", "reverse": false, "text": "Preserving other people's dignity shapes how I choose my words."},
+        {"id": "CCI-HAR-21", "facet": "harmony_face", "reverse": false, "text": "I would hold back an honest opinion to keep the peace."},
+        {"id": "CCI-HAR-22", "facet": "harmony_face", "reverse": true, "text": "I value being direct and frank even when it risks friction."},
+        {"id": "CCI-HAR-23", "facet": "harmony_face", "reverse": false, "text": "I expect important things to be communicated between the lines, not stated outright."},
+        {"id": "CCI-HAR-24", "facet": "harmony_face", "reverse": false, "text": "Causing someone to lose face in front of others would trouble me deeply."}
+      ]
+    },
+    {
+      "id": "multicultural_navigation",
+      "order": 2,
+      "conditional": true,
+      "conditional_on": "CCI-GATE == yes",
+      "title": "Multicultural Navigation",
+      "intro": "These reflections are for living across more than one culture — how much you keep your heritage, how much you take on another, and how your cultural sides sit together.",
+      "provenance": {
+        "constructs": "Acculturation (bidimensional: heritage maintenance + host engagement); bicultural identity integration; cultural frame-switching",
+        "source": "Berry (1997); Benet-Martínez & Haritatos (2005); Hong, Morris, Chiu & Benet-Martínez (2000)",
+        "status": "synthesis (several validated traditions; no single instrument)",
+        "wording": "original, inspired by these constructs; not the VIA or BII scales",
+        "claim_boundary": "an exploratory reflective lens on how you navigate more than one culture — not an acculturation diagnosis or a bicultural-identity score"
+      },
+      "curious": "When people live across cultures, John Berry's research shows they don't simply swap one for another — how much you keep your heritage culture and how much you take on a new one vary independently. Verónica Benet-Martínez found that some people experience their cultures as blended and harmonious, others as conflicting — both are common, normal ways of being bicultural.",
+      "items": [
+        {"id": "CCI-HER-25", "facet": "heritage_maintenance", "reverse": false, "text": "I actively keep up the traditions, language, or customs of my heritage culture."},
+        {"id": "CCI-HER-26", "facet": "heritage_maintenance", "reverse": false, "text": "Passing on my heritage culture matters to me."},
+        {"id": "CCI-HER-27", "facet": "heritage_maintenance", "reverse": true, "text": "I have drifted away from my heritage culture over time."},
+        {"id": "CCI-HER-28", "facet": "heritage_maintenance", "reverse": false, "text": "My heritage culture remains a living part of my daily life."},
+        {"id": "CCI-HOS-29", "facet": "host_engagement", "reverse": false, "text": "I have taken on the customs and ways of the culture I now live among."},
+        {"id": "CCI-HOS-30", "facet": "host_engagement", "reverse": false, "text": "I feel comfortable participating fully in the wider culture around me."},
+        {"id": "CCI-HOS-31", "facet": "host_engagement", "reverse": true, "text": "I keep the surrounding culture at arm's length."},
+        {"id": "CCI-HOS-32", "facet": "host_engagement", "reverse": false, "text": "I move easily within the norms of the culture I live in."},
+        {"id": "CCI-BII-33", "facet": "bicultural_integration", "reverse": false, "text": "My different cultural sides feel blended into one whole."},
+        {"id": "CCI-BII-34", "facet": "bicultural_integration", "reverse": false, "text": "I can be fully myself in more than one cultural world at once."},
+        {"id": "CCI-BII-35", "facet": "bicultural_integration", "reverse": true, "text": "My cultures often feel in tension or at odds within me."},
+        {"id": "CCI-BII-36", "facet": "bicultural_integration", "reverse": true, "text": "I feel caught between cultures rather than at home in them."},
+        {"id": "CCI-BII-37", "facet": "bicultural_integration", "reverse": false, "text": "I experience my mixed cultural background as an asset."},
+        {"id": "CCI-FRM-38", "facet": "frame_switching", "reverse": false, "text": "I shift how I speak and act depending on which cultural setting I'm in."},
+        {"id": "CCI-FRM-39", "facet": "frame_switching", "reverse": false, "text": "Switching between cultural worlds comes naturally to me."},
+        {"id": "CCI-FRM-40", "facet": "belonging", "reverse": false, "text": "There is at least one culture in which I feel fully at home."},
+        {"id": "CCI-FRM-41", "facet": "belonging", "reverse": false, "text": "I belong partly to several cultures and completely to none."},
+        {"id": "CCI-FRM-42", "facet": "frame_switching", "reverse": false, "text": "I can see a situation through more than one culture's eyes."}
+      ]
+    }
+  ]
+}

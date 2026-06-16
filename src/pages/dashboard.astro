@@ -25,7 +25,7 @@ const dimensions: Dim[] = [
   { code: 'STI', name: 'Solitude Tolerance', blurb: 'Your relationship to being alone — chosen vs imposed, and how you use it.', state: 'free' },
   { code: 'PRI', name: 'Inner Life', blurb: 'Richness, curiosity, self-reflection, and narrative identity — four adjacent facets of your inner world.', state: 'free' },
   { code: 'PFI', name: 'Persona Fluidity', blurb: 'How the self shifts across contexts and roles.', state: 'locked' },
-  { code: 'CCI', name: 'Cross-Cultural', blurb: 'Identity across cultures — integration and frame-switching.', state: 'locked' },
+  { code: 'CCI', name: 'Cross-Cultural', blurb: 'Identity across cultures — integration and frame-switching.', state: 'free' },
   { code: 'BTI', name: 'Bonding Tribes', blurb: 'Attachment and belonging patterns.', state: 'locked' },
 ];
 ---
@@ -63,7 +63,7 @@ const dimensions: Dim[] = [
             <p class="card__body">{d.blurb}</p>
             <p class="dim-status">Status: <span>Not started</span></p>
             {d.state === 'free' ? (
-              <a class="btn primary dim-cta" href={d.code === 'PRI' ? '/pri' : '/room'}>Open {d.name} →</a>
+              <a class="btn primary dim-cta" href={d.code === 'PRI' ? '/pri' : d.code === 'CCI' ? '/cci' : '/room'}>Open {d.name} →</a>
             ) : (
               <button class="btn dim-cta" type="button" disabled>Locked</button>
             )}
@@ -107,6 +107,7 @@ const dimensions: Dim[] = [
       mainEl.hidden = false;
       void loadStiStatus(data.session.user.id);
       void loadPriStatus(data.session.user.id);
+      void loadCciStatus(data.session.user.id);
     })();
 
     supabase.auth.onAuthStateChange((_event, session) => {
@@ -140,6 +141,34 @@ const dimensions: Dim[] = [
             : ' · ' + when.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
           const comp = row.composite ? ` — ${Math.round(row.composite * 100)}%` : '';
           el.textContent = `Reflection saved${comp}${date}`;
+        }
+      } catch {
+        /* leave "Not started" */
+      }
+    }
+
+    async function loadCciStatus(userId: string) {
+      try {
+        const { data: row, error } = await supabase!
+          .from('cci_sessions')
+          .select('status, last_active_at, resume_ref, gate_answer')
+          .eq('user_id', userId)
+          .order('last_active_at', { ascending: false })
+          .limit(1)
+          .maybeSingle();
+        if (error || !row) return;
+        const el = document.querySelector('[data-dim="CCI"] .dim-status span');
+        if (!el) return;
+        if (row.status === 'intake_in_progress' && row.resume_ref) {
+          const total = row.gate_answer === 'yes' ? 42 : 24;
+          const at = Math.min((row.resume_ref.idx ?? 0) + 1, total);
+          el.textContent = `In progress — statement ${at} of ${total}`;
+        } else if (row.status === 'reflected') {
+          const when = new Date(row.last_active_at);
+          const date = isNaN(when.getTime())
+            ? ''
+            : ' · ' + when.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+          el.textContent = `Reflection saved${date}`;
         }
       } catch {
         /* leave "Not started" */

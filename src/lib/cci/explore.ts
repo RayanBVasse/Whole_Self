@@ -1,0 +1,56 @@
+/**
+ * CCI Explore Mode knowledge-base loader.
+ *
+ * Schema differs from PRI's explore_kb — CCI entries have:
+ *   short         → used for section-break interstitials
+ *   body          → full panel content
+ *   why_it_matters
+ *   researchers
+ *   source
+ *   claim_note    → always shown
+ *   attach_to     → ["module:CCI"] | ["section:<id>"]
+ *   trigger       → ["module_start"] | ["section_break"] | ["on_demand"] (any combo)
+ *
+ * No elicitation_followup in CCI entries — panel is informational only.
+ */
+import rawKb from './cci_explore_kb.json';
+
+export interface CciKbEntry {
+  id: string;
+  attach_to: string[];
+  trigger: string[];
+  title: string;
+  short: string;
+  body: string;
+  why_it_matters: string;
+  researchers: string[];
+  source: string;
+  claim_note: string;
+}
+
+interface RawKb {
+  entries: CciKbEntry[];
+}
+
+export const CCI_KB_ENTRIES: CciKbEntry[] = (rawKb as unknown as RawKb).entries;
+
+/** Entry shown once at module start (trigger includes "module_start"). */
+export function getModuleStartEntry(): CciKbEntry | undefined {
+  return CCI_KB_ENTRIES.find((e) => e.trigger.includes('module_start'));
+}
+
+/** Entry shown at the section break after a given section (trigger "section_break", attach_to matches). */
+export function getSectionBreakEntry(sectionId: string): CciKbEntry | undefined {
+  return CCI_KB_ENTRIES.find(
+    (e) => e.trigger.includes('section_break') && e.attach_to.includes(`section:${sectionId}`),
+  );
+}
+
+/** All on-demand entries for a section (or module-level). */
+export function getOnDemandEntries(sectionId: string): CciKbEntry[] {
+  return CCI_KB_ENTRIES.filter(
+    (e) =>
+      e.trigger.includes('on_demand') &&
+      (e.attach_to.includes(`section:${sectionId}`) || e.attach_to.includes('module:CCI')),
+  );
+}

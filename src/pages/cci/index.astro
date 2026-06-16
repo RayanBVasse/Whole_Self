@@ -1,0 +1,105 @@
+---
+/**
+ * /cci — Cross-Cultural Orientation (CCI) reading-room with Selene.
+ *
+ * Gate-branching intake: 24 universal items (Section 1) + optional 18
+ * multicultural-navigation items (Section 2, gate=yes only), bounded
+ * per-facet report, open conversation.
+ *
+ * Same auth gate as /pri: redirect to /login if no session.
+ * Same two safety walls: /api/cci/gate (Wall 1) + server-side refusal filter
+ * (Wall 2) on every generation.
+ *
+ * No narrative-flow layer (no arc/diverge) — CCI is Likert-only.
+ */
+import RoomLayout from '../../layouts/RoomLayout.astro';
+import CciShell from '../../components/CciShell.astro';
+---
+
+<RoomLayout
+  title="Whole Self — Cross-Cultural Orientation"
+  description="Your Cross-Cultural Orientation reading-room with Selene."
+  pathname="/cci"
+>
+  <div id="room-loading" class="room-loading">Loading…</div>
+  <div id="room-wrap" hidden>
+    <CciShell />
+  </div>
+</RoomLayout>
+
+<script>
+  import { getSupabaseBrowser, adoptTokensFromUrl } from '../../lib/supabaseBrowser';
+  import { initCciRoom, LlmDisabledError, type CciLlm, type RoomGate } from '../../lib/cci/cciUi';
+  import { createCciPersistence } from '../../lib/cci/persistence';
+  import { createSelfPortrait } from '../../lib/sti/selfPortrait';
+
+  const supabase = getSupabaseBrowser();
+  const loadingEl = document.getElementById('room-loading')!;
+  const wrapEl = document.getElementById('room-wrap')!;
+  const toLogin = () => window.location.replace('/login?next=/cci');
+
+  /** Wall 1 — deterministic crisis gate, always available. */
+  function createGate(getToken: () => Promise<string | null>): RoomGate {
+    return async (text: string) => {
+      const token = await getToken();
+      if (!token) throw new Error('no_session');
+      const res = await fetch('/api/cci/gate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ text }),
+      });
+      if (!res.ok) throw new Error(`gate_${res.status}`);
+      return res.json();
+    };
+  }
+
+  /** Open conversation with Selene — available after the report. */
+  function createLlmAdapter(getToken: () => Promise<string | null>): CciLlm {
+    let turn = 0;
+    return {
+      converse: async (message, history) => {
+        const token = await getToken();
+        if (!token) throw new Error('no_session');
+        const res = await fetch('/api/cci/converse', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+          body: JSON.stringify({ message, history, turn: turn++ }),
+        });
+        if (res.status === 503) throw new LlmDisabledError('llm_disabled');
+        if (!res.ok) throw new Error(`api_${res.status}`);
+        return res.json();
+      },
+    };
+  }
+
+  if (!supabase) {
+    toLogin();
+  } else {
+    (async () => {
+      await adoptTokensFromUrl(supabase);
+      const { data } = await supabase.auth.getSession();
+      if (!data.session) {
+        toLogin();
+        return;
+      }
+      loadingEl.hidden = true;
+      wrapEl.hidden = false;
+      const getToken = async () =>
+        (await supabase.auth.getSession()).data.session?.access_token ?? null;
+      initCciRoom({
+        email: data.session.user?.email ?? 'your account',
+        persist: createCciPersistence(supabase, data.session.user.id),
+        gate: createGate(getToken),
+        llm: import.meta.env.PUBLIC_WSAI_LLM === '1' ? createLlmAdapter(getToken) : undefined,
+        portrait: createSelfPortrait(supabase, data.session.user.id),
+        onLogout: async () => {
+          await supabase.auth.signOut();
+          toLogin();
+        },
+      });
+    })();
+    supabase.auth.onAuthStateChange((_e, session) => {
+      if (!session) toLogin();
+    });
+  }
+</script>
