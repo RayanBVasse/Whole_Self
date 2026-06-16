@@ -1,151 +1,155 @@
 /**
  * PRI (Inner Life) scoring engine — deterministic, no LLM.
  *
- * IMPORTANT — PLACEHOLDER ITEMS:
- * All questionnaire items are stubs pending commercial-use licence confirmation
- * for PRLQ (Oishi), 5DCR (Kashdan), SRIS (Grant/Silvia), and NISE
- * (McLean/Hauser/Adler 2024). The flow, scoring scaffold, and reporting
- * structure are fully built; only the item TEXT waits for written permission.
- * When a licence lands, drop the real items into that block and remove the
- * [[…]] markers. See PRI_Module_Build_Plan.md §0 and §6.
+ * Item bank loaded from pri_items.json (71 original statements across 4 sections).
+ * All items are original wording inspired by the cited constructs — not verbatim
+ * PRLQ / 5DC / SRIS / narrative-coding scheme items. See json for provenance.
  *
- * Four sub-scales reported IN PARALLEL (not one factor — Risk B):
- *   Block A · Richness     (PRLQ)    12 items  → 5-pt Likert
- *   Block B · Curiosity    (5DCR)    25 items  → 5-pt Likert, 5 sub-dims
- *   Block C · Reflection   (SRIS)    12 items  → 5-pt Likert, 2 subscales
- *   Block D · Narrative Id (NISE)    22 items  → 5-pt Likert
- * Plus 3 McAdams free-text prompts after Block D (handled in priUi.ts).
+ * Four sections reported IN PARALLEL (not one composite — Bounded Report Contract):
+ *   Section 1 · Psychological Richness   18 items  PRI-R-*
+ *   Section 2 · Curiosity                20 items  PRI-C-*  (5 facets)
+ *   Section 3 · Self-Reflection & Insight 16 items PRI-S-*  (2 facets)
+ *   Section 4 · Narrative Identity        17 items PRI-N-*  (6 facets)
  *
- * Bands are PLACEHOLDER, flagged for norm-refinement once real scale norms
- * are available. Composite = exploratory mean of the four normalised scores,
- * explicitly NOT a unitary construct.
+ * Reverse scoring: items with reverse:true scored as (6 - raw_value).
+ * Bands are exploratory — no published norms backing these thresholds.
  */
 
-export const PRI_ENGINE_VERSION = '0.1.0-placeholder';
+import rawBank from './pri_items.json';
 
-// ── Item types ─────────────────────────────────────────────────────────────
+// ── JSON types ──────────────────────────────────────────────────────────────
+
+interface RawItem {
+  id: string;
+  facet: string;
+  reverse: boolean;
+  text: string;
+}
+
+interface RawProvenance {
+  construct: string;
+  source: string;
+  status: string;
+  wording: string;
+  claim_boundary: string;
+}
+
+interface RawSection {
+  id: string;
+  order: number;
+  title: string;
+  intro: string;
+  provenance: RawProvenance;
+  curious: string;
+  items: RawItem[];
+}
+
+interface RawBank {
+  module: string;
+  module_title: string;
+  version: string;
+  scale: { min: number; max: number; labels: Record<string, string> };
+  item_count: number;
+  wording_status: string;
+  global_claim_boundary: string;
+  disclaimer: string;
+  intro: string;
+  sections: RawSection[];
+}
+
+// ── Exported item type ──────────────────────────────────────────────────────
 
 export interface PriItem {
   id: string;
-  block: 'A' | 'B' | 'C' | 'D';
-  text: string;
+  /** Section identifier matching RawSection.id */
+  sectionId: string;
+  /** Order index of the section (1-based) */
+  sectionOrder: number;
+  facet: string;
   reverse: boolean;
-  /** 5DCR sub-dimension (Block B only). */
-  subdim?: 'joyous_exploration' | 'deprivation_sensitivity' | 'stress_tolerance' | 'social_curiosity' | 'thrill_seeking';
-  /** SRIS subscale (Block C only). */
-  subscale?: 'self_reflection' | 'insight';
+  text: string;
 }
 
-// ── Block A — Psychological Richness (PRLQ, ~12 items) ───────────────────
-// PLACEHOLDER: item text pending Oishi et al. PRLQ short-form licence.
+// ── Load from JSON ──────────────────────────────────────────────────────────
 
-export const BLOCK_A_ITEMS: PriItem[] = Array.from({ length: 12 }, (_, i) => ({
-  id: `PRA${String(i + 1).padStart(2, '0')}`,
-  block: 'A' as const,
-  text: `[[PRLQ item ${i + 1} — pending licence: Oishi et al. PRLQ short form]]`,
-  reverse: false,
-}));
+const bank = rawBank as unknown as RawBank;
 
-// ── Block B — Curiosity (Kashdan 5DCR, 25 items, 5 per sub-dim) ──────────
-// PLACEHOLDER: item text pending Kashdan et al. 5DCR licence.
+export const PRI_BANK = bank;
+export const PRI_SECTIONS: RawSection[] = [...bank.sections].sort((a, b) => a.order - b.order);
+export const SCALE_LABELS: Record<string, string> = bank.scale.labels;
+export const GLOBAL_CLAIM_BOUNDARY: string = bank.global_claim_boundary;
+export const MODULE_INTRO: string = bank.intro;
 
-const B_SUBDIMS: Array<PriItem['subdim']> = [
-  'joyous_exploration', 'deprivation_sensitivity', 'stress_tolerance',
-  'social_curiosity', 'thrill_seeking',
-];
-const B_SUBDIM_LABEL: Record<string, string> = {
-  joyous_exploration: 'Joyous Exploration',
-  deprivation_sensitivity: 'Deprivation Sensitivity',
-  stress_tolerance: 'Stress Tolerance',
-  social_curiosity: 'Social Curiosity',
-  thrill_seeking: 'Thrill Seeking',
-};
-
-export const BLOCK_B_ITEMS: PriItem[] = B_SUBDIMS.flatMap((sd, si) =>
-  Array.from({ length: 5 }, (_, i) => ({
-    id: `PRB_${sd!.slice(0, 2).toUpperCase()}${i + 1}`,
-    block: 'B' as const,
-    subdim: sd,
-    text: `[[5DCR · ${B_SUBDIM_LABEL[sd!]} item ${i + 1} — pending licence: Kashdan et al. 5DCR]]`,
-    reverse: false,
+/** All 71 items in section order, each tagged with sectionId + sectionOrder. */
+export const ALL_PRI_ITEMS: PriItem[] = PRI_SECTIONS.flatMap((sec) =>
+  sec.items.map((item) => ({
+    id: item.id,
+    sectionId: sec.id,
+    sectionOrder: sec.order,
+    facet: item.facet,
+    reverse: item.reverse,
+    text: item.text,
   })),
 );
 
-// ── Block C — Self-Reflection & Insight (SRIS, 12 items) ─────────────────
-// PLACEHOLDER: item text pending Grant/Silvia SRIS short-form licence.
+export const TOTAL_ITEMS = ALL_PRI_ITEMS.length; // 71
 
-const C_SUBSCALES: Array<{ sub: PriItem['subscale']; label: string; n: number }> = [
-  { sub: 'self_reflection', label: 'Self-Reflection', n: 6 },
-  { sub: 'insight',         label: 'Insight',          n: 6 },
-];
-
-export const BLOCK_C_ITEMS: PriItem[] = C_SUBSCALES.flatMap(({ sub, label, n }) =>
-  Array.from({ length: n }, (_, i) => ({
-    id: `PRC_${sub!.slice(0, 2).toUpperCase()}${i + 1}`,
-    block: 'C' as const,
-    subscale: sub,
-    text: `[[SRIS · ${label} item ${i + 1} — pending licence: Grant/Silvia SRIS short form]]`,
-    reverse: false,
-  })),
+// Per-section item arrays (used by scoring + UI)
+export const SECTION_ITEMS: Record<string, PriItem[]> = Object.fromEntries(
+  PRI_SECTIONS.map((sec) => [sec.id, ALL_PRI_ITEMS.filter((i) => i.sectionId === sec.id)]),
 );
 
-// ── Block D — Narrative Identity (NISE, 22 items) ────────────────────────
-// PLACEHOLDER: item text pending McLean/Hauser/Adler NISE 2024 licence.
+// Section id constants for readability
+export const SEC_RICHNESS         = 'psychological_richness';
+export const SEC_CURIOSITY        = 'curiosity';
+export const SEC_REFLECTION       = 'self_reflection_insight';
+export const SEC_NARRATIVE        = 'narrative_identity';
 
-export const BLOCK_D_ITEMS: PriItem[] = Array.from({ length: 22 }, (_, i) => ({
-  id: `PRD${String(i + 1).padStart(2, '0')}`,
-  block: 'D' as const,
-  text: `[[NISE item ${i + 1} — pending licence: McLean/Hauser/Adler NISE 2024]]`,
-  reverse: false,
-}));
+const SECTION_IDS = PRI_SECTIONS.map((s) => s.id); // ordered
 
-// ── Flat item array (order defines presentation) ─────────────────────────
-export const ALL_PRI_ITEMS: PriItem[] = [
-  ...BLOCK_A_ITEMS,  // indices 0-11
-  ...BLOCK_B_ITEMS,  // indices 12-36
-  ...BLOCK_C_ITEMS,  // indices 37-48
-  ...BLOCK_D_ITEMS,  // indices 49-70
-];
+/** Index of the first item in each section (flat ALL_PRI_ITEMS index). */
+export const SECTION_START: Record<string, number> = (() => {
+  let idx = 0;
+  const out: Record<string, number> = {};
+  for (const sec of PRI_SECTIONS) {
+    out[sec.id] = idx;
+    idx += sec.items.length;
+  }
+  return out;
+})();
 
-export const TOTAL_LIKERT_ITEMS = ALL_PRI_ITEMS.length; // 71
+/** Flat indices where a section break fires (start of sections 2, 3, 4). */
+export const SECTION_BOUNDARY_IDXS: number[] = PRI_SECTIONS.slice(1).map((s) => SECTION_START[s.id]);
 
-/** Index of the first item in each block. */
-export const BLOCK_START: Record<string, number> = { A: 0, B: 12, C: 37, D: 49 };
+// ── McAdams life-story prompts (after all Likert items) ────────────────────
 
-/** Indices where an Explore interlude fires (first item of block B, C, D). */
-export const BLOCK_BOUNDARY_IDXS = [12, 37, 49];
-
-/** McAdams life-story prompts (Block D, after NISE items). */
 export const MCADAMS_PROMPTS = [
   {
-    key: 'high',
+    key: 'high' as const,
     text: 'Think of a high point in your life — a moment where things felt particularly good, meaningful, or alive. In a few sentences, tell me what happened, how you felt, and why it stands out.',
   },
   {
-    key: 'low',
+    key: 'low' as const,
     text: 'Think of a low point in your life — a time where things were difficult, painful, or hard to carry. In a few sentences, tell me what happened, how you felt, and what it was like to go through it.',
   },
   {
-    key: 'turning',
+    key: 'turning' as const,
     text: 'Think of a turning point — a moment where something shifted in who you are or how you see yourself. In a few sentences, tell me what changed and how you understood it afterward.',
   },
 ] as const;
 
-// ── Scoring ───────────────────────────────────────────────────────────────
+// ── Scoring ─────────────────────────────────────────────────────────────────
 
 export type PriAnswers = Record<string, number | null | undefined>;
 
-export interface BlockScore {
+export interface SectionScore {
   raw: number;
-  normalized: number; // 0–1, (raw - min) / (max - min)
+  normalized: number; // 0–1
   answered: number;
   total: number;
   band: string;
   band_desc: string;
 }
-
-// Placeholder bands — pending published scale norms. All flagged.
-const PLACEHOLDER_FLAG = '(placeholder — pending published scale norms)';
 
 type BandDef = { threshold: number; name: string; desc: string };
 
@@ -165,107 +169,115 @@ const REFLECTION_BANDS: BandDef[] = [
   { threshold: 0,    name: 'Lower reflection',   desc: 'You may tend to move through experience without extended reflection — not better or worse, but worth noticing.' },
 ];
 const NARRATIVE_BANDS: BandDef[] = [
-  { threshold: 0.60, name: 'Strong narrative identity',    desc: 'Your sense of who you are is well-grounded in the story of your life — coherent, continuous, owning its plot.' },
-  { threshold: 0.35, name: 'Moderate narrative identity',  desc: 'Some sense of life as a coherent ongoing story; the narrative is present but not always the central frame.' },
-  { threshold: 0,    name: 'Looser narrative identity',    desc: 'Your self-report reads as less organised around a continuous personal story — you may experience yourself more as a moment-to-moment presence.' },
+  { threshold: 0.60, name: 'Strong narrative identity',   desc: 'Your sense of who you are is well-grounded in the story of your life — coherent, continuous, owning its plot.' },
+  { threshold: 0.35, name: 'Moderate narrative identity', desc: 'Some sense of life as a coherent ongoing story; the narrative is present but not always the central frame.' },
+  { threshold: 0,    name: 'Looser narrative identity',   desc: 'Your self-report reads as less organised around a continuous personal story — you may experience yourself more as a moment-to-moment presence.' },
 ];
 
-const BLOCK_BANDS: Record<string, BandDef[]> = {
-  A: RICHNESS_BANDS, B: CURIOSITY_BANDS, C: REFLECTION_BANDS, D: NARRATIVE_BANDS,
+const SECTION_BANDS: Record<string, BandDef[]> = {
+  [SEC_RICHNESS]:   RICHNESS_BANDS,
+  [SEC_CURIOSITY]:  CURIOSITY_BANDS,
+  [SEC_REFLECTION]: REFLECTION_BANDS,
+  [SEC_NARRATIVE]:  NARRATIVE_BANDS,
 };
 
 function bandFor(normalized: number, defs: BandDef[]): { name: string; desc: string } {
   for (const def of defs) {
     if (normalized >= def.threshold) return { name: def.name, desc: def.desc };
   }
-  return { name: defs[defs.length - 1].name, desc: defs[defs.length - 1].desc };
+  return defs[defs.length - 1];
 }
 
-export function scoreBlock(items: PriItem[], answers: PriAnswers): BlockScore {
+export function scoreSection(items: PriItem[], answers: PriAnswers): SectionScore {
   let raw = 0;
   let answered = 0;
   for (const item of items) {
     const v = answers[item.id];
     if (v !== null && v !== undefined) {
-      const n = Number(v);
-      raw += item.reverse ? 6 - n : n;
+      raw += item.reverse ? 6 - Number(v) : Number(v);
       answered++;
     }
   }
   const min = items.length;
   const max = items.length * 5;
   const normalized = answered === 0 ? 0 : (raw - min) / (max - min);
-  const band = bandFor(normalized, BLOCK_BANDS[items[0]?.block ?? 'A']);
-  return { raw, normalized, answered, total: items.length, band: `${band.name} ${PLACEHOLDER_FLAG}`, band_desc: band.desc };
+  const band = bandFor(normalized, SECTION_BANDS[items[0]?.sectionId] ?? RICHNESS_BANDS);
+  return { raw, normalized, answered, total: items.length, band: band.name, band_desc: band.desc };
 }
 
-// ── 5DCR sub-dimension scores (Block B) ───────────────────────────────────
+// ── Curiosity facet sub-scores ─────────────────────────────────────────────
 
-export interface CuriositySubScores {
-  joyous_exploration: number;   // 0–1
+export interface CuriosityFacetScores {
+  joyous_exploration: number;
   deprivation_sensitivity: number;
   stress_tolerance: number;
   social_curiosity: number;
   thrill_seeking: number;
 }
 
-export function scoreCuriositySubDims(answers: PriAnswers): CuriositySubScores {
+const CURIOSITY_FACETS: Array<keyof CuriosityFacetScores> = [
+  'joyous_exploration', 'deprivation_sensitivity', 'stress_tolerance',
+  'social_curiosity', 'thrill_seeking',
+];
+
+export function scoreCuriosityFacets(answers: PriAnswers): CuriosityFacetScores {
+  const items = SECTION_ITEMS[SEC_CURIOSITY];
   const out = {} as Record<string, number>;
-  for (const sd of B_SUBDIMS) {
-    const items = BLOCK_B_ITEMS.filter((i) => i.subdim === sd);
-    const s = scoreBlock(items, answers);
-    out[sd!] = s.normalized;
+  for (const facet of CURIOSITY_FACETS) {
+    const facetItems = items.filter((i) => i.facet === facet);
+    out[facet] = facetItems.length ? scoreSection(facetItems, answers).normalized : 0;
   }
-  return out as unknown as CuriositySubScores;
+  return out as CuriosityFacetScores;
 }
 
-// ── SRIS subscale scores (Block C) ───────────────────────────────────────
+// ── Reflection subscale sub-scores ─────────────────────────────────────────
 
-export interface ReflectionSubScores {
-  self_reflection: number; // 0–1  (Channel 2 cross-validated in v1)
-  insight: number;          // 0–1  (self-report only in v1)
+export interface ReflectionFacetScores {
+  self_reflection: number;
+  insight: number;
 }
 
-export function scoreReflectionSubScales(answers: PriAnswers): ReflectionSubScores {
-  const out = {} as Record<string, number>;
-  for (const { sub } of C_SUBSCALES) {
-    const items = BLOCK_C_ITEMS.filter((i) => i.subscale === sub);
-    out[sub!] = scoreBlock(items, answers).normalized;
-  }
-  return out as unknown as ReflectionSubScores;
+export function scoreReflectionFacets(answers: PriAnswers): ReflectionFacetScores {
+  const items = SECTION_ITEMS[SEC_REFLECTION];
+  return {
+    self_reflection: scoreSection(items.filter((i) => i.facet === 'self_reflection'), answers).normalized,
+    insight:         scoreSection(items.filter((i) => i.facet === 'insight'),          answers).normalized,
+  };
 }
 
-// ── Full scoring result ───────────────────────────────────────────────────
+// ── Full result ─────────────────────────────────────────────────────────────
 
 export interface PriResult {
-  richness: BlockScore;
-  curiosity: BlockScore;
-  curiosity_subdims: CuriositySubScores;
-  reflection: BlockScore;
-  reflection_subdims: ReflectionSubScores;
-  narrative_identity: BlockScore;
-  /** Exploratory aggregate — explicitly NOT a unitary construct. 0–1. */
+  richness: SectionScore;
+  curiosity: SectionScore;
+  curiosity_facets: CuriosityFacetScores;
+  reflection: SectionScore;
+  reflection_facets: ReflectionFacetScores;
+  narrative_identity: SectionScore;
+  /** Exploratory aggregate across four sections — NOT a validated composite. */
   composite: number;
   engine_version: string;
 }
 
+export const PRI_ENGINE_VERSION = '1.0.0';
+
 export function scorePri(answers: PriAnswers): PriResult {
-  const richness = scoreBlock(BLOCK_A_ITEMS, answers);
-  const curiosity = scoreBlock(BLOCK_B_ITEMS, answers);
-  const curiosity_subdims = scoreCuriositySubDims(answers);
-  const reflection = scoreBlock(BLOCK_C_ITEMS, answers);
-  const reflection_subdims = scoreReflectionSubScales(answers);
-  const narrative_identity = scoreBlock(BLOCK_D_ITEMS, answers);
+  const richness          = scoreSection(SECTION_ITEMS[SEC_RICHNESS],   answers);
+  const curiosity         = scoreSection(SECTION_ITEMS[SEC_CURIOSITY],  answers);
+  const curiosity_facets  = scoreCuriosityFacets(answers);
+  const reflection        = scoreSection(SECTION_ITEMS[SEC_REFLECTION], answers);
+  const reflection_facets = scoreReflectionFacets(answers);
+  const narrative_identity = scoreSection(SECTION_ITEMS[SEC_NARRATIVE],  answers);
   const composite = (richness.normalized + curiosity.normalized + reflection.normalized + narrative_identity.normalized) / 4;
   return {
-    richness, curiosity, curiosity_subdims,
-    reflection, reflection_subdims,
+    richness, curiosity, curiosity_facets,
+    reflection, reflection_facets,
     narrative_identity, composite,
     engine_version: PRI_ENGINE_VERSION,
   };
 }
 
-/** Plain-language bounded summary (schema-templated; LLM never sees scores). */
+/** Bounded plain-language summary for the report (LLM never sees scores). */
 export function priBoundedSummary(
   result: PriResult,
   divergeReflection: { note: string; flags: string[] } | null,
@@ -311,10 +323,8 @@ export function priBoundedSummary(
   }
 
   lines.push(
-    `The exploratory composite (breadth of inner-life development) is ${pct(result.composite)} — this is a rough aggregate across four quite different facets, not a validated single score. The sub-scores above are what matter.`,
+    `The exploratory composite (breadth of inner-life development) is ${pct(result.composite)} — a rough aggregate across four quite different facets, not a validated single score. The sub-scores above are what matter.`,
   );
-  lines.push(
-    `All bands are placeholders pending the real published-scale norms; the shape of the profile is more meaningful than the exact levels. This is a reflective instrument, not a clinical assessment.`,
-  );
+  lines.push(GLOBAL_CLAIM_BOUNDARY);
   return lines.join('\n\n');
 }

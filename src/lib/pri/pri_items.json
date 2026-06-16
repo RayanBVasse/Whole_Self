@@ -1,0 +1,158 @@
+{
+  "module": "PRI",
+  "module_title": "Inner Life (PRI)",
+  "version": "v1-original-items",
+  "scale": {
+    "min": 1,
+    "max": 5,
+    "labels": {
+      "1": "Strongly disagree",
+      "2": "Disagree",
+      "3": "Neutral",
+      "4": "Agree",
+      "5": "Strongly agree"
+    }
+  },
+  "item_count": 71,
+  "wording_status": "ORIGINAL statements inspired by the cited constructs. NOT the verbatim PRLQ / 5DC / SRIS / NSI items. Unvalidated. No copyrighted instrument items are reproduced.",
+  "global_claim_boundary": "These statements are exploratory reflective lenses, not validated psychometric scales. Section summaries are exploratory indices for reflection only, never scores, diagnoses, or claims about who you are.",
+  "disclaimer": "High and low responses describe different ways of being, not better or worse ones. There are no right answers.",
+  "intro": "Hello — I'm Selene. This is the Inner Life (PRI) module of Whole Self. It explores four adjacent facets of your inner world: psychological richness, curiosity, self-reflection, and narrative identity. I'll show you statements one at a time; for each, tell me how true it feels for you on a 1–5 scale. Between sections there are short breaks — ideas from the science of inner life. High and low responses describe different ways of being, not better or worse ones. There are no right answers.",
+  "sections": [
+    {
+      "id": "psychological_richness",
+      "order": 1,
+      "title": "Psychological Richness",
+      "intro": "This first section is about the texture and variety of your life — not just whether things are pleasant or meaningful, but whether they're interesting.",
+      "provenance": {
+        "construct": "Psychological richness",
+        "source": "Oishi & Westgate (2022), Psychological Review",
+        "status": "grounded (extends a published, validated construct)",
+        "wording": "original, inspired by the construct; not the PRLQ",
+        "claim_boundary": "an exploratory reflective lens on the variety and perspective-shifting quality of your life — not a validated richness score"
+      },
+      "curious": "Psychologists long described a good life as either happy or meaningful. In 2022, Shigehiro Oishi and Erin Westgate proposed a third kind: a psychologically rich life — varied, surprising, and perspective-changing. It can include hardship; what matters is whether life is interesting.",
+      "items": [
+        {"id": "PRI-R-01", "facet": "variety", "reverse": false, "text": "My days tend to contain a wide variety of experiences."},
+        {"id": "PRI-R-02", "facet": "novelty", "reverse": false, "text": "I often find myself in situations I could not have predicted."},
+        {"id": "PRI-R-03", "facet": "novelty", "reverse": false, "text": "I actively seek out experiences that are new to me, even when familiar ones would be easier."},
+        {"id": "PRI-R-04", "facet": "eventfulness", "reverse": false, "text": "Looking back, my life has been full of dramatic changes and turns."},
+        {"id": "PRI-R-05", "facet": "perspective_change", "reverse": false, "text": "I have had experiences that shifted how I see the world."},
+        {"id": "PRI-R-06", "facet": "eventfulness", "reverse": false, "text": "I would describe my life as eventful rather than steady."},
+        {"id": "PRI-R-07", "facet": "routine", "reverse": true, "text": "I prefer a settled routine to a life full of surprises."},
+        {"id": "PRI-R-08", "facet": "interest", "reverse": false, "text": "I notice interesting details in ordinary moments."},
+        {"id": "PRI-R-09", "facet": "unusualness", "reverse": false, "text": "I have lived through things that most people around me have not."},
+        {"id": "PRI-R-10", "facet": "variety", "reverse": false, "text": "My life has exposed me to very different ways of living and thinking."},
+        {"id": "PRI-R-11", "facet": "perspective_change", "reverse": false, "text": "I often feel that an experience has changed me in some way."},
+        {"id": "PRI-R-12", "facet": "novelty", "reverse": false, "text": "I am drawn to the unfamiliar more than the comfortable."},
+        {"id": "PRI-R-13", "facet": "exploration", "reverse": false, "text": "When I move through the world, I look for what is strange or unexpected."},
+        {"id": "PRI-R-14", "facet": "interest", "reverse": false, "text": "My life feels interesting to me, whether or not it feels happy."},
+        {"id": "PRI-R-15", "facet": "unusualness", "reverse": false, "text": "I have collected a lot of unusual stories from my own life."},
+        {"id": "PRI-R-16", "facet": "vividness", "reverse": false, "text": "I tend to remember experiences for how vivid they were, not just whether they were pleasant."},
+        {"id": "PRI-R-17", "facet": "monotony", "reverse": true, "text": "My life has felt monotonous more often than not."},
+        {"id": "PRI-R-18", "facet": "value", "reverse": false, "text": "I value a life that is interesting even at the cost of comfort."}
+      ]
+    },
+    {
+      "id": "curiosity",
+      "order": 2,
+      "title": "Curiosity",
+      "intro": "This section is about how — and how much — you reach toward the new: ideas, problems, people, and intensity.",
+      "provenance": {
+        "construct": "Curiosity (five dimensions)",
+        "source": "Kashdan, Stiksma, Disabato et al. (2018), Journal of Research in Personality",
+        "status": "grounded (extends a published, validated construct)",
+        "wording": "original, inspired by the five-dimensional model; not the 5DC scale",
+        "claim_boundary": "an exploratory reflective lens on the shape of your curiosity — not a validated curiosity score"
+      },
+      "curious": "Curiosity isn't one thing. Todd Kashdan and colleagues (2018) found it has five flavours — joyful exploring, the itch of an unanswered question, tolerance for the anxiety of the new, curiosity about other people, and thrill-seeking. People are curious in different mixes.",
+      "items": [
+        {"id": "PRI-C-19", "facet": "joyous_exploration", "reverse": false, "text": "I feel energized when I discover something new to learn."},
+        {"id": "PRI-C-20", "facet": "joyous_exploration", "reverse": false, "text": "Exploring ideas for their own sake is one of my pleasures."},
+        {"id": "PRI-C-21", "facet": "joyous_exploration", "reverse": false, "text": "I enjoy the feeling of having my understanding expanded."},
+        {"id": "PRI-C-22", "facet": "joyous_exploration", "reverse": true, "text": "I rarely go looking for new knowledge unless I have to."},
+        {"id": "PRI-C-23", "facet": "deprivation_sensitivity", "reverse": false, "text": "An unanswered question can stay on my mind until I resolve it."},
+        {"id": "PRI-C-24", "facet": "deprivation_sensitivity", "reverse": false, "text": "I find gaps in my knowledge uncomfortable and want to fill them."},
+        {"id": "PRI-C-25", "facet": "deprivation_sensitivity", "reverse": false, "text": "I work hard to solve a problem that puzzles me, even when it frustrates me."},
+        {"id": "PRI-C-26", "facet": "deprivation_sensitivity", "reverse": false, "text": "Not knowing how something works bothers me until I find out."},
+        {"id": "PRI-C-27", "facet": "stress_tolerance", "reverse": false, "text": "I can stay open to a new situation even when it makes me anxious."},
+        {"id": "PRI-C-28", "facet": "stress_tolerance", "reverse": true, "text": "The discomfort of the unfamiliar usually stops me from exploring."},
+        {"id": "PRI-C-29", "facet": "stress_tolerance", "reverse": false, "text": "I am willing to feel uncertain in order to learn something."},
+        {"id": "PRI-C-30", "facet": "stress_tolerance", "reverse": false, "text": "I push into new experiences even when they unsettle me."},
+        {"id": "PRI-C-31", "facet": "social_curiosity", "reverse": false, "text": "I am curious about what other people are really thinking and feeling."},
+        {"id": "PRI-C-32", "facet": "social_curiosity", "reverse": false, "text": "I like to find out about the lives and histories of the people I meet."},
+        {"id": "PRI-C-33", "facet": "social_curiosity", "reverse": false, "text": "I notice and wonder about why others behave as they do."},
+        {"id": "PRI-C-34", "facet": "social_curiosity", "reverse": true, "text": "Other people's inner lives don't interest me much."},
+        {"id": "PRI-C-35", "facet": "thrill_seeking", "reverse": false, "text": "I am drawn to intense experiences even when they carry some risk."},
+        {"id": "PRI-C-36", "facet": "thrill_seeking", "reverse": false, "text": "I would trade some safety for a chance at something exhilarating."},
+        {"id": "PRI-C-37", "facet": "thrill_seeking", "reverse": false, "text": "Unpredictable, high-stakes situations appeal to me."},
+        {"id": "PRI-C-38", "facet": "thrill_seeking", "reverse": true, "text": "I prefer calm, predictable activities to thrilling ones."}
+      ]
+    },
+    {
+      "id": "self_reflection_insight",
+      "order": 3,
+      "title": "Self-Reflection & Insight",
+      "intro": "This section separates two different things: how much you examine yourself, and how clearly you understand what you find.",
+      "provenance": {
+        "construct": "Self-reflection and insight",
+        "source": "Grant, Franklin & Langford (2002), Social Behavior and Personality",
+        "status": "grounded (extends a published construct)",
+        "wording": "original, inspired by the self-reflection / insight distinction; not the SRIS",
+        "claim_boundary": "an exploratory reflective lens on how you attend to and understand your inner life — not a validated self-reflection score"
+      },
+      "curious": "Reflecting on yourself and actually understanding yourself are not the same. Anthony Grant and colleagues (2002) separated self-reflection (how much you examine yourself) from insight (how clearly you understand what you find). People can have a lot of one and little of the other.",
+      "items": [
+        {"id": "PRI-S-39", "facet": "self_reflection", "reverse": false, "text": "I often spend time examining my own thoughts and feelings."},
+        {"id": "PRI-S-40", "facet": "self_reflection", "reverse": false, "text": "I frequently think about the reasons behind my behaviour."},
+        {"id": "PRI-S-41", "facet": "self_reflection", "reverse": false, "text": "I make a point of reflecting on why I react the way I do."},
+        {"id": "PRI-S-42", "facet": "self_reflection", "reverse": true, "text": "I rarely stop to consider my own motives."},
+        {"id": "PRI-S-43", "facet": "self_reflection", "reverse": false, "text": "Understanding myself is something I actively work at."},
+        {"id": "PRI-S-44", "facet": "self_reflection", "reverse": false, "text": "I often reconsider my past actions to learn from them."},
+        {"id": "PRI-S-45", "facet": "self_reflection", "reverse": false, "text": "Examining my inner life feels like a worthwhile use of time."},
+        {"id": "PRI-S-46", "facet": "self_reflection", "reverse": true, "text": "I seldom analyse why I feel the way I do."},
+        {"id": "PRI-S-47", "facet": "insight", "reverse": false, "text": "I usually have a clear sense of why I feel what I feel."},
+        {"id": "PRI-S-48", "facet": "insight", "reverse": false, "text": "I understand the reasons behind my own decisions."},
+        {"id": "PRI-S-49", "facet": "insight", "reverse": true, "text": "My feelings are often a mystery to me."},
+        {"id": "PRI-S-50", "facet": "insight", "reverse": false, "text": "I can usually make sense of my own reactions."},
+        {"id": "PRI-S-51", "facet": "insight", "reverse": true, "text": "I am often confused about what I really want."},
+        {"id": "PRI-S-52", "facet": "insight", "reverse": false, "text": "I have a clear picture of who I am."},
+        {"id": "PRI-S-53", "facet": "insight", "reverse": false, "text": "When my mood shifts, I can usually tell what caused it."},
+        {"id": "PRI-S-54", "facet": "insight", "reverse": true, "text": "I find it hard to explain my own behaviour, even to myself."}
+      ]
+    },
+    {
+      "id": "narrative_identity",
+      "order": 4,
+      "title": "Narrative Identity",
+      "intro": "This last section is about your life as a story — who drives it, what it centres on, and whether it hangs together.",
+      "provenance": {
+        "construct": "Narrative identity (themes and structure)",
+        "source": "McAdams & McLean (2013), Current Directions; McLean et al. (2020), JPSP",
+        "status": "grounded (extends a published research tradition)",
+        "wording": "original, inspired by narrative-identity themes (agency, communion, redemption/contamination) and structure (meaning-making, coherence); not a published narrative coding scheme",
+        "claim_boundary": "an exploratory reflective lens on the themes and coherence of your life story — not a validated narrative-identity measure"
+      },
+      "curious": "Dan McAdams' work describes a layer of personality beyond traits: the story you tell about your life. Studies of these life stories find recurring themes — agency, connection, redemption — and that how coherent and meaningful a story feels relates to wellbeing.",
+      "items": [
+        {"id": "PRI-N-55", "facet": "agency", "reverse": false, "text": "Looking at my life as a story, I am the one driving its direction."},
+        {"id": "PRI-N-56", "facet": "agency", "reverse": false, "text": "I feel I have shaped the major events of my life rather than just reacting to them."},
+        {"id": "PRI-N-57", "facet": "agency", "reverse": true, "text": "My life has mostly happened to me, outside my control."},
+        {"id": "PRI-N-58", "facet": "communion", "reverse": false, "text": "The most important parts of my life story involve my relationships with others."},
+        {"id": "PRI-N-59", "facet": "communion", "reverse": false, "text": "Connection with other people is a central thread running through my life."},
+        {"id": "PRI-N-60", "facet": "communion", "reverse": false, "text": "My closest relationships are at the heart of who I am."},
+        {"id": "PRI-N-61", "facet": "redemption", "reverse": false, "text": "When I look back, hard times in my life often led to something good."},
+        {"id": "PRI-N-62", "facet": "redemption", "reverse": false, "text": "I can usually find something I gained even in my worst experiences."},
+        {"id": "PRI-N-63", "facet": "contamination", "reverse": true, "text": "Good periods in my life have tended to be spoiled by what followed."},
+        {"id": "PRI-N-64", "facet": "meaning_making", "reverse": false, "text": "I often draw lessons from the events of my life."},
+        {"id": "PRI-N-65", "facet": "meaning_making", "reverse": false, "text": "I think about what my experiences have taught me about myself."},
+        {"id": "PRI-N-66", "facet": "meaning_making", "reverse": true, "text": "Things happen to me but I rarely look for what they mean."},
+        {"id": "PRI-N-67", "facet": "coherence", "reverse": false, "text": "The chapters of my life connect into a story that makes sense to me."},
+        {"id": "PRI-N-68", "facet": "coherence", "reverse": false, "text": "I feel like the same person across the different stages of my life."},
+        {"id": "PRI-N-69", "facet": "coherence", "reverse": false, "text": "My past, present, and future feel like one continuous story."},
+        {"id": "PRI-N-70", "facet": "coherence", "reverse": true, "text": "My life feels more like scattered episodes than a connected story."},
+        {"id": "PRI-N-71", "facet": "coherence", "reverse": false, "text": "I can tell the story of how I became who I am."}
+      ]
+    }
+  ]
+}

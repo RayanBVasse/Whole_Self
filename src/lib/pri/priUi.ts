@@ -1,30 +1,34 @@
 /**
  * priUi — all dynamic behaviour for the Inner Life (PRI) reading-room.
  *
- * Four-block staggered intake (71 Likert items) with Explore interludes at
- * block boundaries, a Channel 2 narrative-elicitation sequence after Block C,
- * McAdams 3 life-story prompts after Block D, arc + diverge cross-validation,
- * and a 4-sub-score report card.
+ * Four-section staggered intake (71 original Likert items) with curious-text
+ * interstitials at section breaks, a Channel 2 narrative-elicitation sequence
+ * after Section 3, McAdams 3 life-story prompts after Section 4, arc + diverge
+ * cross-validation, and a 4-sub-score report card.
  *
- * Same safety architecture as STI roomUi.ts:
+ * Item bank is loaded from pri_items.json via engine.ts — no hard-coded items here.
+ *
+ * Safety architecture (unchanged):
  *   Wall 1 (crisis gate) — every user free-text before any generation.
  *   Wall 2 (refusal filter) — applied server-side on every Selene reply.
  *   On any safety route: yield to signposting, conversation pauses.
- *
- * Placeholder note: all item texts are [[…]] stubs. The flow, timing, and
- * scoring scaffold are fully operational; only the item text waits on licences.
  */
 import {
   ALL_PRI_ITEMS,
-  BLOCK_A_ITEMS,
-  BLOCK_B_ITEMS,
-  BLOCK_C_ITEMS,
-  BLOCK_D_ITEMS,
-  BLOCK_BOUNDARY_IDXS,
-  BLOCK_START,
+  TOTAL_ITEMS,
+  SECTION_ITEMS,
+  SECTION_START,
+  SECTION_BOUNDARY_IDXS,
+  PRI_SECTIONS,
+  SEC_CURIOSITY,
+  SEC_REFLECTION,
+  SEC_NARRATIVE,
+  MODULE_INTRO,
   MCADAMS_PROMPTS,
   scorePri,
+  scoreSection,
   priBoundedSummary,
+  GLOBAL_CLAIM_BOUNDARY,
   type PriAnswers,
   type PriResult,
 } from './engine';
@@ -57,10 +61,8 @@ export interface RoomPortrait {
   addFact(key: string, value: string): Promise<void>;
 }
 
-/** Thrown by client when server responds 503 (LLM disabled). */
 export class LlmDisabledError extends Error {}
 
-/** Minimal LLM surface used for open conversation after the report. */
 export interface PriLlm {
   converse(
     message: string,
@@ -93,22 +95,15 @@ const LIKERT: Array<[number, string]> = [
 
 const SAFETY_LINES: Record<string, string> = {
   crisis:
-    "It sounds like you may be carrying something very heavy right now. You don’t have to do that alone — and you deserve support from a person, today.",
+    "It sounds like you may be carrying something very heavy right now. You don't have to do that alone — and you deserve support from a person, today.",
   bereavement:
-    "Losing someone — especially to suicide — is one of the hardest things a person can carry. Support is here if you’d like it.",
+    "Losing someone — especially to suicide — is one of the hardest things a person can carry. Support is here if you'd like it.",
   professional_referral:
-    "What you’re describing is worth talking through with someone trained to help. Here’s a gentle place to start.",
-};
-
-const BLOCK_INTROS: Record<string, string> = {
-  A: "This first section is about the texture and variety of your life — not just whether things are pleasant or meaningful, but whether they’re interesting.",
-  B: "This section is about curiosity — but the word covers several quite different things. Some of these items will feel more like you than others.",
-  C: "This section is about what happens when you turn inward — the quality of your self-reflection and the degree to which you arrive at understanding.",
-  D: "This last section is about your life as a story — how much you organise your sense of who you are around the arc of what’s happened to you.",
+    "What you're describing is worth talking through with someone trained to help. Here's a gentle place to start.",
 };
 
 const CONVERSE_FALLBACK =
-  "Let’s stay with you for a moment. What feels most present as you think about your inner life right now?";
+  "Let's stay with you for a moment. What feels most present as you think about your inner life right now?";
 
 // ── Main entry ─────────────────────────────────────────────────────────────
 
@@ -256,6 +251,30 @@ export function initPriRoom(opts: PriRoomOptions): void {
     });
   }
 
+  // ── Keyboard handler ───────────────────────────────────────────────────
+  let currentKeyHandler: ((e: KeyboardEvent) => void) | null = null;
+
+  function attachKeyHandler(onKey: (val: number) => void) {
+    removeKeyHandler();
+    const handler = (e: KeyboardEvent) => {
+      if (e.target instanceof HTMLTextAreaElement || e.target instanceof HTMLInputElement) return;
+      const n = parseInt(e.key, 10);
+      if (n >= 1 && n <= 5) {
+        e.preventDefault();
+        onKey(n);
+      }
+    };
+    currentKeyHandler = handler;
+    document.addEventListener('keydown', handler);
+  }
+
+  function removeKeyHandler() {
+    if (currentKeyHandler) {
+      document.removeEventListener('keydown', currentKeyHandler);
+      currentKeyHandler = null;
+    }
+  }
+
   // ── Intake state ───────────────────────────────────────────────────────
   let answers: PriAnswers = {};
   let idx = 0;
@@ -264,7 +283,7 @@ export function initPriRoom(opts: PriRoomOptions): void {
   let paused = false;
   let conversation: Array<{ role: 'user' | 'selene'; text: string }> = [];
   const exploredTopics = new Set<string>();
-  const interludedBoundaries = new Set<number>();
+  const interludedBoundaries = new Set<number | string>();
   let profilingConsent: boolean | null = null;
   let llmAvailable = !!opts.llm;
   let priResult: PriResult | null = null;
@@ -286,6 +305,15 @@ export function initPriRoom(opts: PriRoomOptions): void {
   }
   function setBlockNote(text: string) {
     if (blockNoteEl) blockNoteEl.textContent = text;
+  }
+
+  // Map flat index to persistence block letter (A/B/C/D)
+  function blockFor(i: number): PriResumeRef['block'] {
+    if (i >= TOTAL_ITEMS)                    return 'mcadams';
+    if (i >= SECTION_START[SEC_NARRATIVE])   return 'D';
+    if (i >= SECTION_START[SEC_REFLECTION])  return 'C';
+    if (i >= SECTION_START[SEC_CURIOSITY])   return 'B';
+    return 'A';
   }
 
   // ── Boot ───────────────────────────────────────────────────────────────
@@ -314,7 +342,7 @@ export function initPriRoom(opts: PriRoomOptions): void {
 
   async function askConsent() {
     void selene(
-      `<p>Hello — I’m Selene. Before we begin, one plain question.</p><p>May I <b>save your answers and reflection to your account</b>, so you can pause and come back later? You can view and delete everything at any time.</p>`,
+      `<p>Hello — I'm Selene. Before we begin, one plain question.</p><p>May I <b>save your answers and reflection to your account</b>, so you can pause and come back later? You can view and delete everything at any time.</p>`,
     );
     clearDock();
     dockButton('Save my progress', () => {
@@ -351,9 +379,9 @@ export function initPriRoom(opts: PriRoomOptions): void {
 
     if (last && last.status === 'intake_in_progress' && last.resume_ref) {
       const ref = last.resume_ref as PriResumeRef;
-      const at = Math.min(Math.max(ref.idx, 0), ALL_PRI_ITEMS.length);
+      const at = Math.min(Math.max(ref.idx, 0), TOTAL_ITEMS);
       void selene(
-        `<p>Welcome back. You were partway through Inner Life — <b>statement ${Math.min(at + 1, ALL_PRI_ITEMS.length)} of ${ALL_PRI_ITEMS.length}</b>.</p><p>Continue where you left off, or start fresh?</p>`,
+        `<p>Welcome back. You were partway through Inner Life — <b>statement ${Math.min(at + 1, TOTAL_ITEMS)} of ${TOTAL_ITEMS}</b>.</p><p>Continue where you left off, or start fresh?</p>`,
       );
       clearDock();
       dockButton('Continue', () => {
@@ -363,8 +391,13 @@ export function initPriRoom(opts: PriRoomOptions): void {
         answers = { ...(ref.answers ?? {}) };
         Object.assign(mcadamsTexts, ref.mcadams ?? {});
         idx = at;
+        // Mark boundaries up to this point as already interluded
+        for (const b of SECTION_BOUNDARY_IDXS) {
+          if (b <= idx) interludedBoundaries.add(b);
+        }
+        if (idx >= SECTION_START[SEC_NARRATIVE]) interludedBoundaries.add('cd_narrative');
         setProgress(
-          idx < ALL_PRI_ITEMS.length ? `Statement ${idx + 1} of ${ALL_PRI_ITEMS.length}` : 'Narrative prompts',
+          idx < TOTAL_ITEMS ? `Statement ${idx + 1} of ${TOTAL_ITEMS}` : 'Narrative prompts',
           'In progress',
         );
         askItem();
@@ -432,6 +465,7 @@ export function initPriRoom(opts: PriRoomOptions): void {
 
   // ── Safety pause ───────────────────────────────────────────────────────
   function safetyPause(variant: string | null) {
+    removeKeyHandler();
     paused = true;
     const v = variant && SAFETY_LINES[variant] ? variant : 'crisis';
     setProgress('Paused', 'Paused');
@@ -456,6 +490,7 @@ export function initPriRoom(opts: PriRoomOptions): void {
 
   // ── Intake ─────────────────────────────────────────────────────────────
   async function startIntake(viaRestart: boolean) {
+    removeKeyHandler();
     answers = {};
     idx = 0;
     sessionId = null;
@@ -474,13 +509,13 @@ export function initPriRoom(opts: PriRoomOptions): void {
     setBlockNote('Four sections: Richness · Curiosity · Reflection · Narrative Identity');
 
     void selene(
-      `<p>Hello — I'm Selene. This is the Inner Life (PRI) module of Whole Self. It explores four adjacent facets of your inner world: psychological richness, curiosity, self-reflection, and narrative identity.</p><p>I'll show you statements one at a time; for each, tell me how true it feels for you on a 1–5 scale. Between sections there will be short breaks — ideas from the science of inner life. The whole questionnaire takes around fifteen to twenty minutes.</p><p>High and low scores describe different ways of being, not better or worse ones. There are no right answers.</p>`,
+      `<p>${esc(MODULE_INTRO)}</p><p>You can also use keys 1–5 to respond, and there's a Back button if you want to revisit a statement.</p>`,
       viaRestart ? 200 : 420,
     );
     clearDock();
     dockButton('Begin', () => {
       clearDock();
-      setProgress(`Statement 1 of ${ALL_PRI_ITEMS.length}`, 'In progress');
+      setProgress(`Statement 1 of ${TOTAL_ITEMS}`, 'In progress');
       if (saving && opts.persist) {
         void opts.persist.startSession().then((id) => {
           sessionId = id;
@@ -490,7 +525,8 @@ export function initPriRoom(opts: PriRoomOptions): void {
           }
         });
       }
-      void selene(`<p>${esc(BLOCK_INTROS.A)}</p>`, 360);
+      setBlockNote('Section 1 of 4 — Psychological Richness');
+      void selene(`<p>${esc(PRI_SECTIONS[0].intro)}</p>`, 360);
       askItem();
     });
   }
@@ -502,73 +538,112 @@ export function initPriRoom(opts: PriRoomOptions): void {
     }
   }
 
-  function blockFor(i: number): PriResumeRef['block'] {
-    if (i < 12) return 'A';
-    if (i < 37) return 'B';
-    if (i < 49) return 'C';
-    if (i < 71) return 'D';
-    return 'mcadams';
+  // ── Section-curious interstitial (Option A) ────────────────────────────
+  // Shows the `curious` text from the section we just completed + source attribution.
+  // `boundaryIdx` is the flat index where the section boundary fires (18, 38 only —
+  // the CD boundary at 54 is handled separately in runBlockCNarrativeSequence).
+  function curiousInterlude(boundaryIdx: number, onDone: () => void) {
+    const completedSectionIdx = SECTION_BOUNDARY_IDXS.indexOf(boundaryIdx); // 0 or 1
+    const completedSection = PRI_SECTIONS[completedSectionIdx];
+    const nextSection = PRI_SECTIONS[completedSectionIdx + 1];
+
+    setBlockNote(`Section break — ideas from the science`);
+
+    void selene(
+      `<p>A short break. Here's an idea from the research.</p>`,
+      360,
+    );
+    void selene(
+      `<p>${esc(completedSection.curious)}</p><p class="note">Inspired by: ${esc(completedSection.provenance.source)}</p>`,
+      400,
+    );
+    clearDock();
+    void chain.then(() => {
+      dockButton('Continue', () => {
+        clearDock();
+        setBlockNote(`Section ${nextSection.order} of 4 — ${nextSection.title}`);
+        void selene(`<p>${esc(nextSection.intro)}</p>`, 320);
+        onDone();
+      });
+    });
   }
 
   function askItem() {
-    if (idx >= ALL_PRI_ITEMS.length) {
+    removeKeyHandler();
+
+    if (idx >= TOTAL_ITEMS) {
       askMcAdams();
       return;
     }
 
-    // Block C–D boundary: special extended sequence (narrative elicitation → diverge)
-    if (idx === BLOCK_START.D && !interludedBoundaries.has('cd_narrative')) {
+    // Section C→D boundary: special narrative elicitation (before Section 4 items)
+    if (idx === SECTION_START[SEC_NARRATIVE] && !interludedBoundaries.has('cd_narrative')) {
       interludedBoundaries.add('cd_narrative');
       runBlockCNarrativeSequence(() => askItem());
       return;
     }
 
-    // Regular block boundary → Explore interlude
+    // Regular section boundaries (A→B at 18, B→C at 38) → curious interlude
     if (
-      BLOCK_BOUNDARY_IDXS.includes(idx) &&
-      idx !== BLOCK_START.D && // handled above
+      SECTION_BOUNDARY_IDXS.includes(idx) &&
+      idx !== SECTION_START[SEC_NARRATIVE] &&
       !interludedBoundaries.has(idx)
     ) {
       interludedBoundaries.add(idx);
-      const block = blockFor(idx);
-      exploreInterlude(block, () => askItem());
+      curiousInterlude(idx, () => askItem());
       return;
     }
 
-    // Block intro line (once per block, first item of block)
-    if (Object.values(BLOCK_START).includes(idx) && idx !== 0 && idx !== BLOCK_START.D) {
-      const block = blockFor(idx);
-      if (BLOCK_INTROS[block]) {
-        void selene(`<p>${esc(BLOCK_INTROS[block])}</p>`, 320);
-      }
+    const item = ALL_PRI_ITEMS[idx];
+    void selene(
+      `<p class="msg__counter">Statement ${idx + 1} of ${TOTAL_ITEMS}</p><p class="msg__q">${esc(item.text)}</p>`,
+      360,
+    );
+    clearDock();
+
+    // Back button (not on first item)
+    if (idx > 0) {
+      dockButton('← Back', () => {
+        removeKeyHandler();
+        clearDock();
+        idx -= 1;
+        // Clear the previous item's answer so it can be re-answered
+        delete answers[ALL_PRI_ITEMS[idx].id];
+        askItem();
+      }, true);
     }
 
-    const item = ALL_PRI_ITEMS[idx];
-    void selene(`<p class="msg__q">${esc(item.text)}</p>`, 360);
-    clearDock();
     const row = document.createElement('div');
     row.className = 'likert';
+
+    const recordAnswer = (val: number) => {
+      removeKeyHandler();
+      answers[item.id] = val;
+      const label = LIKERT.find(([v]) => v === val)?.[1] ?? String(val);
+      userSays(label);
+      idx += 1;
+      setProgress(
+        idx < TOTAL_ITEMS ? `Statement ${idx + 1} of ${TOTAL_ITEMS}` : 'Narrative prompts',
+        'In progress',
+      );
+      persistProgress();
+      askItem();
+    };
+
     for (const [val, label] of LIKERT) {
       const btn = document.createElement('button');
       btn.className = 'likert__btn';
       btn.innerHTML = `<span class="likert__num">${val}</span><span class="likert__label">${label}</span>`;
-      btn.onclick = () => {
-        answers[item.id] = val;
-        userSays(label);
-        idx += 1;
-        setProgress(
-          idx < ALL_PRI_ITEMS.length ? `Statement ${idx + 1} of ${ALL_PRI_ITEMS.length}` : 'Narrative prompts',
-          'In progress',
-        );
-        persistProgress();
-        askItem();
-      };
+      btn.onclick = () => recordAnswer(val);
       row.appendChild(btn);
     }
     dockEl.appendChild(row);
+
+    // Keyboard 1–5
+    attachKeyHandler(recordAnswer);
   }
 
-  // ── Block C narrative sequence (after C items, before D items) ─────────
+  // ── Section 3→4 narrative elicitation (after Reflection items) ─────────
   function runBlockCNarrativeSequence(onDone: () => void) {
     setBlockNote('Section 3 of 4 — Reflection (narrative)');
     void selene(
@@ -590,30 +665,55 @@ export function initPriRoom(opts: PriRoomOptions): void {
         // Channel 2: /diverge for self_reflection dimension
         if (opts.narrativeFlow) {
           try {
-            const scoreBlock = scorePri(answers).reflection;
+            const reflectionScore = scoreSection(SECTION_ITEMS[SEC_REFLECTION], answers);
             divergeReflection = await opts.narrativeFlow.diverge(
               'self_reflection',
-              scoreBlock.normalized,
+              reflectionScore.normalized,
               text,
             );
           } catch { /* diverge failure is non-blocking */ }
         }
 
-        // Explore interlude (reflection topic) → then Block D intro
-        exploreInterlude('D', () => {
-          void selene(`<p>${esc(BLOCK_INTROS.D)}</p>`, 360);
-          onDone();
+        // Show Section 3's curious text + provenance, then Section 4 intro → items
+        const sec3 = PRI_SECTIONS[2]; // self_reflection_insight
+        const sec4 = PRI_SECTIONS[3]; // narrative_identity
+
+        setBlockNote('Section break — ideas from the science');
+        void selene(
+          `<p>A short break. Here's an idea from the research.</p>`,
+          360,
+        );
+        void selene(
+          `<p>${esc(sec3.curious)}</p><p class="note">Inspired by: ${esc(sec3.provenance.source)}</p>`,
+          400,
+        );
+        clearDock();
+        void chain.then(() => {
+          dockButton('Continue', () => {
+            clearDock();
+            setBlockNote(`Section 4 of 4 — ${sec4.title}`);
+            void selene(`<p>${esc(sec4.intro)}</p>`, 360);
+            onDone();
+          });
         });
       })();
     });
   }
 
-  // ── McAdams prompts (after all D items) ────────────────────────────────
+  // ── McAdams prompts (after all Section 4 items) ────────────────────────
   function askMcAdams() {
+    removeKeyHandler();
     setProgress('Narrative prompts', 'In progress');
     setBlockNote('Life stories — 3 short prompts');
+
+    // Show Section 4's curious text as an intro to McAdams
+    const sec4 = PRI_SECTIONS[3];
     void selene(
-      `<p>Thank you — that's the questionnaire done. Now three brief writing prompts. McAdams' research finds that the stories we tell about our lives — especially the high points, the low points, and the turning points — carry important information about how we understand ourselves. I'll ask for each in turn; a few sentences is enough.</p>`,
+      `<p>${esc(sec4.curious)}</p><p class="note">Inspired by: ${esc(sec4.provenance.source)}</p>`,
+      400,
+    );
+    void selene(
+      `<p>Thank you — that's the questionnaire done. Now three brief writing prompts. The stories we tell about our lives — especially the high points, the low points, and the turning points — carry important information about how we understand ourselves. I'll ask for each in turn; a few sentences is enough.</p>`,
       500,
     );
     const mcadamsQueue = [...MCADAMS_PROMPTS];
@@ -628,29 +728,34 @@ export function initPriRoom(opts: PriRoomOptions): void {
     }
     const prompt = prompts[qi];
     void selene(`<p class="msg__q">${esc(prompt.text)}</p>`, 400);
-    dockTextarea(prompt.key === 'high' ? 'A high point in your life…' : prompt.key === 'low' ? 'A difficult time…' : 'A turning point…', 'Share with Selene', (text) => {
-      userSays(text);
-      clearDock();
-      void (async () => {
-        // Wall 1 on every McAdams free-text turn
-        if (opts.gate) {
-          try {
-            const g = await opts.gate(text);
-            if (g.route === 'safety') { safetyPause(g.variant); return; }
-          } catch { /* gate unreachable — continue */ }
-        }
-        mcadamsTexts[prompt.key] = text;
-        persistProgress();
-        collectMcAdams(prompts, qi + 1);
-      })();
-    });
+    dockTextarea(
+      prompt.key === 'high' ? 'A high point in your life…'
+        : prompt.key === 'low' ? 'A difficult time…'
+        : 'A turning point…',
+      'Share with Selene',
+      (text) => {
+        userSays(text);
+        clearDock();
+        void (async () => {
+          // Wall 1 on every McAdams free-text
+          if (opts.gate) {
+            try {
+              const g = await opts.gate(text);
+              if (g.route === 'safety') { safetyPause(g.variant); return; }
+            } catch { /* gate unreachable — continue */ }
+          }
+          mcadamsTexts[prompt.key] = text;
+          persistProgress();
+          collectMcAdams(prompts, qi + 1);
+        })();
+      },
+    );
   }
 
   async function processMcAdamsNarratives() {
     setProgress('Analysing…', 'In progress');
     const off = typingOn();
 
-    // /arc — redemption/contamination arc
     const texts = MCADAMS_PROMPTS.map((p) => mcadamsTexts[p.key]).filter(Boolean);
     if (opts.narrativeFlow && texts.length >= 2) {
       try {
@@ -658,11 +763,10 @@ export function initPriRoom(opts: PriRoomOptions): void {
       } catch { /* non-blocking */ }
     }
 
-    // /diverge — narrative_identity
     const combinedNarrative = texts.join('\n\n');
     if (opts.narrativeFlow && combinedNarrative) {
       try {
-        const nScore = scorePri(answers).narrative_identity;
+        const nScore = scoreSection(SECTION_ITEMS[SEC_NARRATIVE], answers);
         divergeNarrative = await opts.narrativeFlow.diverge(
           'narrative_identity',
           nScore.normalized,
@@ -744,7 +848,7 @@ export function initPriRoom(opts: PriRoomOptions): void {
             ? `<div class="report__sub"><p><b>Narrative arc:</b> Redemption ${pct(arcResult.redemption)} · Contamination ${pct(arcResult.contamination)}</p></div>`
             : ''
         }
-        <p class="note">All bands are placeholders pending published scale norms. The composite is an exploratory average — not a single validated score.</p>
+        <p class="note">${esc(GLOBAL_CLAIM_BOUNDARY)}</p>
       </div>`,
       700,
     );
@@ -752,9 +856,7 @@ export function initPriRoom(opts: PriRoomOptions): void {
 
   // ── End controls ───────────────────────────────────────────────────────
   function offerContinue() {
-    void chain.then(() => {
-      endControls();
-    });
+    void chain.then(() => { endControls(); });
   }
 
   function offerEnd() {
@@ -786,7 +888,7 @@ export function initPriRoom(opts: PriRoomOptions): void {
     dockEl.appendChild(dash);
   }
 
-  // ── Explore Mode ───────────────────────────────────────────────────────
+  // ── Explore Mode (sidebar and post-completion) ─────────────────────────
   function enableExplore() {
     if (exploreBtn) {
       exploreBtn.disabled = false;
@@ -800,57 +902,6 @@ export function initPriRoom(opts: PriRoomOptions): void {
     }
   }
 
-  function exploreInterlude(block: string, onDone: () => void) {
-    // Pick a topic relevant to the upcoming block (round-robin within block's topics)
-    const blockTopics = PRI_EXPLORE_TOPICS.filter((t) => !exploredTopics.has(t.id));
-    if (!blockTopics.length) {
-      onDone();
-      return;
-    }
-    // Prefer block-aligned topic
-    const preferred = blockTopics.filter((t) => {
-      if (block === 'B') return t.id === 'pri_ex_05'; // Curiosity
-      if (block === 'C') return t.id === 'pri_ex_06'; // Reflection
-      if (block === 'D') return t.id === 'pri_ex_03' || t.id === 'pri_ex_04'; // Narrative
-      return false;
-    });
-    const topic = (preferred.length ? preferred : blockTopics)[0];
-
-    void selene(
-      `<p>A short pause. Here's an idea from the research before we continue.</p><p><b>${esc(topic.title)}</b></p><p>${esc(topic.paragraph)}</p><p class="note">${esc(topic.references.join(' · '))}</p>`,
-      400,
-    );
-    exploredTopics.add(topic.id);
-    clearDock();
-    void selene(`<p class="msg__q">${esc(topic.elicitation_followup)}</p>`, 360);
-    dockTextarea('In your own words…', 'Share with Selene (or skip)', (text) => {
-      userSays(text);
-      clearDock();
-      void (async () => {
-        if (opts.gate) {
-          try {
-            const g = await opts.gate(text);
-            if (g.route === 'safety') { safetyPause(g.variant); return; }
-          } catch { /* gate unreachable */ }
-        }
-        if (text && opts.portrait) {
-          const profiling = await getProfilingConsent();
-          if (profiling) {
-            try {
-              await opts.portrait.addFact(priExploreKey(topic.id), text);
-            } catch { /* non-blocking */ }
-          }
-        }
-        onDone();
-      })();
-    });
-    // Skip button
-    dockButton('Continue', () => {
-      clearDock();
-      onDone();
-    }, true);
-  }
-
   function openExplorePanel(onClose: () => void) {
     const available = PRI_EXPLORE_TOPICS.filter((t) => !exploredTopics.has(t.id));
     if (!available.length) {
@@ -858,9 +909,7 @@ export function initPriRoom(opts: PriRoomOptions): void {
       onClose();
       return;
     }
-    void selene(
-      `<p>Ideas from the science of inner life. Tap one and I'll tell you about it.</p>`,
-    );
+    void selene(`<p>Ideas from the science of inner life. Tap one and I'll tell you about it.</p>`);
     clearDock();
     for (const topic of available) {
       dockButton(topic.title, () => {
