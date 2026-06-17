@@ -1014,13 +1014,16 @@ export function initPfiRoom(opts: PfiRoomOptions): void {
   function presentKbEntry(entry: PfiKbEntry, onClose: () => void) {
     seenKbEntries.add(entry.id);
     void selene(
-      `<p><b>${esc(entry.title)}</b></p><p>${esc(entry.body)}</p>` +
+      `<p><b>${esc(entry.title)}</b></p><p>${esc(entry.paragraph)}</p>` +
       `<p><em>${esc(entry.why_it_matters)}</em></p>` +
       (entry.researchers.length ? `<p class="note">${esc(entry.researchers.join(' · '))}</p>` : '') +
-      `<p class="note">Source: ${esc(entry.source)}</p>` +
+      (entry.references.length ? `<p class="note">${esc(entry.references.join(' · '))}</p>` : '') +
       `<p class="note">${esc(entry.claim_note)}</p>`,
       420,
     );
+    if (entry.elicitation_followup) {
+      void selene(`<p class="msg__q">${esc(entry.elicitation_followup)}</p>`, 360);
+    }
     clearDock();
     void chain.then(() => {
       dockButton('Close', () => { clearDock(); onClose(); }, true);

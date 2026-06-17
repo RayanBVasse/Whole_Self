@@ -1,11 +1,9 @@
 /**
  * PFI Explore Mode knowledge-base loader.
  *
- * Schema: same as CCI KB (short / body / why_it_matters / researchers / source / claim_note).
- * attach_to uses "phase:" prefix (not "section:") — phase:phase1_dispositional, phase:phase2_contexts_grid.
+ * Schema: STI-canonical topics[] (paragraph / references[] / elicitation_followup / captures).
+ * attach_to uses "phase:" prefix — phase:phase1_dispositional, phase:phase2_contexts_grid.
  * trigger: "module_start" | "phase_start" | "on_demand" (any combo).
- *
- * No elicitation_followup — panel is informational only.
  */
 import rawKb from './pfi_explore_kb.json';
 
@@ -14,19 +12,21 @@ export interface PfiKbEntry {
   attach_to: string[];
   trigger: string[];
   title: string;
+  paragraph: string;
   short: string;
-  body: string;
+  references: string[];
+  elicitation_followup: string;
+  captures: string;
   why_it_matters: string;
   researchers: string[];
-  source: string;
   claim_note: string;
 }
 
 interface RawKb {
-  entries: PfiKbEntry[];
+  topics: PfiKbEntry[];
 }
 
-export const PFI_KB_ENTRIES: PfiKbEntry[] = (rawKb as unknown as RawKb).entries;
+export const PFI_KB_ENTRIES: PfiKbEntry[] = (rawKb as unknown as RawKb).topics;
 
 /** Shown once at module start. */
 export function getModuleStartEntry(): PfiKbEntry | undefined {

@@ -1,7 +1,7 @@
 /**
  * BTI Explore Mode knowledge-base loader.
  *
- * Schema: same as PFI KB (short / body / why_it_matters / researchers / source / claim_note).
+ * Schema: STI-canonical topics[] (paragraph / references[] / elicitation_followup / captures).
  * attach_to uses canonical phase keys: phase:phase1_patterns, phase:phase2_mechanisms,
  * phase:phase3_capacity — matching the item-bank JSON keys exactly.
  *
@@ -20,19 +20,21 @@ export interface BtiKbEntry {
   attach_to: string[];
   trigger: string[];
   title: string;
+  paragraph: string;
   short: string;
-  body: string;
+  references: string[];
+  elicitation_followup: string;
+  captures: string;
   why_it_matters: string;
   researchers: string[];
-  source: string;
   claim_note: string;
 }
 
 interface RawKb {
-  entries: BtiKbEntry[];
+  topics: BtiKbEntry[];
 }
 
-export const BTI_KB_ENTRIES: BtiKbEntry[] = (rawKb as unknown as RawKb).entries;
+export const BTI_KB_ENTRIES: BtiKbEntry[] = (rawKb as unknown as RawKb).topics;
 
 export function getModuleStartEntry(): BtiKbEntry | undefined {
   return BTI_KB_ENTRIES.find((e) => e.trigger.includes('module_start'));

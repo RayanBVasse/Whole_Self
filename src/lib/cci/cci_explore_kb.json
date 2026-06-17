@@ -1,95 +1,177 @@
 {
-  "kb_id": "explore_kb",
-  "module": "CCI",
-  "purpose": "Content for the EXPLORE / 'CURIOUS?' panel — 'ideas from the science of inner life', shown during section breaks and available on demand after the questionnaire. Educational and attributed; NOT part of scoring or interpretation.",
-  "display": {
-    "interstitial_field": "short",
-    "panel_fields": ["title", "body", "why_it_matters", "researchers", "source"],
-    "always_show": "claim_note"
+  "_meta": {
+    "deliverable": "CCI Explore Mode knowledge base (curated content fixture)",
+    "purpose": "Vetted topics Selene draws on for user-initiated 'tell me more' in the Cross-Cultural Orientation dimension.",
+    "status": "v0.1 DRAFT — paragraphs are accurate paraphrases from knowledge of the literature; references are drafts. VERIFY every reference and claim against the primary source before public launch.",
+    "rails": "The LLM RETRIEVES these topics — it must not generate the paragraph or invent references. It may only lightly phrase a transition sentence around the fixed content.",
+    "fields": "id · title · paragraph · short · references (real) · elicitation_followup (neutral personal Q) · captures (what the answer informs) · attach_to · trigger · claim_note"
   },
-  "entries": [
+  "dimension": "CCI",
+  "topics": [
     {
       "id": "cci-intro",
-      "attach_to": ["module:CCI"],
-      "trigger": ["module_start", "on_demand"],
       "title": "Culture shapes the self",
+      "paragraph": "Cross-cultural psychology studies how the groups and traditions we grow up in shape our sense of self, our values, and how we relate to others. It does not rank cultures; it describes different, equally workable ways of being a person.",
       "short": "Culture doesn't just give us customs — it shapes the very sense of who we are.",
-      "body": "Cross-cultural psychology studies how the groups and traditions we grow up in shape our sense of self, our values, and how we relate to others. It does not rank cultures; it describes different, equally workable ways of being a person.",
+      "references": [
+        "Markus & Kitayama (1991)"
+      ],
+      "elicitation_followup": "When you think of 'who you are,' how much of it is tied to the groups you belong to?",
+      "captures": "CCI: independent vs interdependent self-orientation",
       "why_it_matters": "What feels like 'just personality' is often partly cultural — which is easy to miss when you only know one cultural setting.",
       "researchers": [],
-      "source": "Cross-cultural psychology (overview)",
+      "attach_to": [
+        "module:CCI"
+      ],
+      "trigger": [
+        "module_start",
+        "on_demand"
+      ],
       "claim_note": "Descriptive, not evaluative — no cultural orientation here is better or worse."
     },
     {
       "id": "cci-self-construal",
-      "attach_to": ["section:cultural_self_orientation"],
-      "trigger": ["section_break", "on_demand"],
       "title": "Two ways of being a self",
+      "paragraph": "In 1991 Hazel Markus and Shinobu Kitayama showed that culture shapes the basic sense of self. An independent self is defined from the inside — by personal attributes, preferences, and goals. An interdependent self is defined through relationships, roles, and group harmony. Most people carry a personal blend of both.",
       "short": "Some cultures lean 'independent' (I'm defined by my own traits and goals); others 'interdependent' (I'm defined by my relationships and roles).",
-      "body": "In 1991 Hazel Markus and Shinobu Kitayama showed that culture shapes the basic sense of self. An independent self is defined from the inside — by personal attributes, preferences, and goals. An interdependent self is defined through relationships, roles, and group harmony. Most people carry a personal blend of both.",
+      "references": [
+        "Markus & Kitayama (1991)",
+        "Singelis (1994)"
+      ],
+      "elicitation_followup": "Do you define yourself more by your own traits and goals, or by your roles and relationships?",
+      "captures": "CCI: self-construal",
       "why_it_matters": "The same act — speaking up in a meeting, say — can feel like healthy self-expression in one frame and a breach of harmony in another.",
-      "researchers": ["Hazel R. Markus", "Shinobu Kitayama", "Theodore Singelis"],
-      "source": "Markus & Kitayama (1991); Singelis (1994)",
+      "researchers": [
+        "Hazel R. Markus",
+        "Shinobu Kitayama",
+        "Theodore Singelis"
+      ],
+      "attach_to": [
+        "section:cultural_self_orientation"
+      ],
+      "trigger": [
+        "section_break",
+        "on_demand"
+      ],
       "claim_note": "Independence and interdependence are different strengths, not a scale from worse to better."
     },
     {
       "id": "cci-horizontal-vertical",
-      "attach_to": ["section:cultural_self_orientation"],
-      "trigger": ["on_demand"],
       "title": "Equality or hierarchy?",
+      "paragraph": "Harry Triandis refined individualism–collectivism with a second axis. Horizontal cultures emphasise equality and sameness; vertical cultures emphasise hierarchy, status, and standing out or deferring. So there are several blends — for example, valuing both group duty and respect for elders, or both self-reliance and competition.",
       "short": "Both individualists and collectivists can lean 'horizontal' (valuing equality) or 'vertical' (valuing rank and standing).",
-      "body": "Harry Triandis refined individualism–collectivism with a second axis. Horizontal cultures emphasise equality and sameness; vertical cultures emphasise hierarchy, status, and standing out or deferring. So there are several blends — for example, valuing both group duty and respect for elders, or both self-reliance and competition.",
+      "references": [
+        "Triandis (1995)",
+        "Triandis & Gelfand (1998)"
+      ],
+      "elicitation_followup": "When you picture a good social order, does it lean more toward equality or toward respect for rank?",
+      "captures": "CCI: horizontal/vertical orientation",
       "why_it_matters": "It explains why two people who both 'value family' can still differ sharply on deference to elders versus treating everyone as equals.",
-      "researchers": ["Harry C. Triandis", "Michele Gelfand"],
-      "source": "Triandis (1995); Triandis & Gelfand (1998)",
+      "researchers": [
+        "Harry C. Triandis",
+        "Michele Gelfand"
+      ],
+      "attach_to": [
+        "section:cultural_self_orientation"
+      ],
+      "trigger": [
+        "on_demand"
+      ],
       "claim_note": "Horizontal and vertical orientations are cultural styles, not marks of character."
     },
     {
       "id": "cci-harmony-face",
-      "attach_to": ["section:cultural_self_orientation"],
-      "trigger": ["on_demand"],
       "title": "Saying things directly — or between the lines",
+      "paragraph": "Cultures differ in how directly people communicate and how much they work to preserve others' dignity ('face'). What reads as 'honest and clear' in one setting can read as blunt or face-threatening in another, where the same point would be made indirectly.",
       "short": "In some settings meaning is stated plainly; in others it's carried indirectly, to protect harmony and 'face'.",
-      "body": "Cultures differ in how directly people communicate and how much they work to preserve others' dignity ('face'). What reads as 'honest and clear' in one setting can read as blunt or face-threatening in another, where the same point would be made indirectly.",
+      "references": [
+        "Hall (1976)",
+        "Ting-Toomey (1988)"
+      ],
+      "elicitation_followup": "When you disagree with someone, do you tend to say it directly or signal it indirectly?",
+      "captures": "CCI: harmony/face, directness",
       "why_it_matters": "Many cross-cultural misunderstandings are not about the message but about how directly it's expected to be delivered.",
-      "researchers": ["Edward T. Hall", "Stella Ting-Toomey"],
-      "source": "Hall (1976), high/low-context communication; Ting-Toomey, face-negotiation theory",
+      "researchers": [
+        "Edward T. Hall",
+        "Stella Ting-Toomey"
+      ],
+      "attach_to": [
+        "section:cultural_self_orientation"
+      ],
+      "trigger": [
+        "on_demand"
+      ],
       "claim_note": "Directness and indirectness are communication styles; neither is more honest."
     },
     {
       "id": "cci-acculturation",
-      "attach_to": ["section:multicultural_navigation"],
-      "trigger": ["section_break", "on_demand"],
       "title": "You don't have to trade one culture for another",
+      "paragraph": "John Berry's research showed that living across cultures isn't a single slider from 'old' to 'new'. Keeping your heritage culture and engaging the surrounding one vary independently — giving four broad patterns (integrating both, leaning to one, or feeling at the margins of both). Integration — holding both — is common and tends to go with well-being.",
       "short": "How much you keep your heritage culture and how much you take on a new one are two separate dials, not one.",
-      "body": "John Berry's research showed that living across cultures isn't a single slider from 'old' to 'new'. Keeping your heritage culture and engaging the surrounding one vary independently — giving four broad patterns (integrating both, leaning to one, or feeling at the margins of both). Integration — holding both — is common and tends to go with well-being.",
+      "references": [
+        "Berry (1997)"
+      ],
+      "elicitation_followup": "If you live across more than one culture, how much of each do you keep and how much do you take on?",
+      "captures": "CCI: heritage maintenance + host engagement",
       "why_it_matters": "It reframes 'am I losing my culture?' as two questions, not one — and shows keeping both is a real option, not a contradiction.",
-      "researchers": ["John W. Berry"],
-      "source": "Berry (1997)",
+      "researchers": [
+        "John W. Berry"
+      ],
+      "attach_to": [
+        "section:multicultural_navigation"
+      ],
+      "trigger": [
+        "section_break",
+        "on_demand"
+      ],
       "claim_note": "These are patterns of navigation, not grades; this is reflection, not an acculturation diagnosis."
     },
     {
       "id": "cci-bicultural-integration",
-      "attach_to": ["section:multicultural_navigation"],
-      "trigger": ["on_demand"],
       "title": "Blended, or in tension?",
+      "paragraph": "Verónica Benet-Martínez found that biculturals differ in how integrated their cultural identities feel — some experience them as harmonious and blended, others as conflicting or compartmentalised. This is about the felt relationship between identities, and it can shift over time and context.",
       "short": "Some people feel their cultures as one blended whole; others feel them as competing. Both are normal.",
-      "body": "Verónica Benet-Martínez found that biculturals differ in how integrated their cultural identities feel — some experience them as harmonious and blended, others as conflicting or compartmentalised. This is about the felt relationship between identities, and it can shift over time and context.",
+      "references": [
+        "Benet-Martínez & Haritatos (2005)"
+      ],
+      "elicitation_followup": "Do your cultural sides feel blended into one, or more like separate worlds you switch between?",
+      "captures": "CCI: bicultural identity integration",
       "why_it_matters": "Feeling 'caught between' cultures is a recognised, common experience — not a personal failing or a sign you don't belong anywhere.",
-      "researchers": ["Verónica Benet-Martínez", "Jana Haritatos"],
-      "source": "Benet-Martínez & Haritatos (2005)",
+      "researchers": [
+        "Verónica Benet-Martínez",
+        "Jana Haritatos"
+      ],
+      "attach_to": [
+        "section:multicultural_navigation"
+      ],
+      "trigger": [
+        "on_demand"
+      ],
       "claim_note": "Blend and tension are both ordinary ways of being bicultural; neither is the 'right' one."
     },
     {
       "id": "cci-frame-switching",
-      "attach_to": ["section:multicultural_navigation"],
-      "trigger": ["on_demand"],
       "title": "Switching cultural frames",
+      "paragraph": "Ying-yi Hong and colleagues showed that biculturals can switch between cultural frames in response to cues, interpreting the same situation through different cultural lenses. It's a skill, not a confusion — a flexible way of moving between worlds.",
       "short": "Biculturals often shift cultural 'lenses' depending on context — sometimes without noticing.",
-      "body": "Ying-yi Hong and colleagues showed that biculturals can switch between cultural frames in response to cues, interpreting the same situation through different cultural lenses. It's a skill, not a confusion — a flexible way of moving between worlds.",
+      "references": [
+        "Hong, Morris, Chiu & Benet-Martínez (2000)"
+      ],
+      "elicitation_followup": "Do you notice yourself shifting how you act depending on which cultural setting you're in?",
+      "captures": "CCI: cultural frame-switching",
       "why_it_matters": "Code-switching and frame-switching are competencies; naming them can turn a felt awkwardness into a recognised strength.",
-      "researchers": ["Ying-yi Hong", "Michael W. Morris", "Chi-yue Chiu", "Verónica Benet-Martínez"],
-      "source": "Hong, Morris, Chiu & Benet-Martínez (2000)",
+      "researchers": [
+        "Ying-yi Hong",
+        "Michael W. Morris",
+        "Chi-yue Chiu",
+        "Verónica Benet-Martínez"
+      ],
+      "attach_to": [
+        "section:multicultural_navigation"
+      ],
+      "trigger": [
+        "on_demand"
+      ],
       "claim_note": "Frame-switching is an ability, described for reflection — not scored or judged."
     }
   ]

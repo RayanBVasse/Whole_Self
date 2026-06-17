@@ -1,17 +1,12 @@
 /**
  * CCI Explore Mode knowledge-base loader.
  *
- * Schema differs from PRI's explore_kb — CCI entries have:
+ * Schema: STI-canonical topics[] (paragraph / references[] / elicitation_followup / captures).
  *   short         → used for section-break interstitials
- *   body          → full panel content
- *   why_it_matters
- *   researchers
- *   source
- *   claim_note    → always shown
+ *   paragraph     → full panel content
+ *   why_it_matters / researchers / claim_note → retained as bonus fields
  *   attach_to     → ["module:CCI"] | ["section:<id>"]
  *   trigger       → ["module_start"] | ["section_break"] | ["on_demand"] (any combo)
- *
- * No elicitation_followup in CCI entries — panel is informational only.
  */
 import rawKb from './cci_explore_kb.json';
 
@@ -20,19 +15,21 @@ export interface CciKbEntry {
   attach_to: string[];
   trigger: string[];
   title: string;
+  paragraph: string;
   short: string;
-  body: string;
+  references: string[];
+  elicitation_followup: string;
+  captures: string;
   why_it_matters: string;
   researchers: string[];
-  source: string;
   claim_note: string;
 }
 
 interface RawKb {
-  entries: CciKbEntry[];
+  topics: CciKbEntry[];
 }
 
-export const CCI_KB_ENTRIES: CciKbEntry[] = (rawKb as unknown as RawKb).entries;
+export const CCI_KB_ENTRIES: CciKbEntry[] = (rawKb as unknown as RawKb).topics;
 
 /** Entry shown once at module start (trigger includes "module_start"). */
 export function getModuleStartEntry(): CciKbEntry | undefined {
