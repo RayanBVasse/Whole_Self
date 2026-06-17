@@ -24,7 +24,7 @@ type Dim = {
 const dimensions: Dim[] = [
   { code: 'STI', name: 'Solitude Tolerance', blurb: 'Your relationship to being alone — chosen vs imposed, and how you use it.', state: 'free' },
   { code: 'PRI', name: 'Inner Life', blurb: 'Richness, curiosity, self-reflection, and narrative identity — four adjacent facets of your inner world.', state: 'free' },
-  { code: 'PFI', name: 'Persona Fluidity', blurb: 'How the self shifts across contexts and roles.', state: 'locked' },
+  { code: 'PFI', name: 'Persona Fluidity', blurb: 'How the self shifts across contexts and roles.', state: 'free' },
   { code: 'CCI', name: 'Cross-Cultural', blurb: 'Identity across cultures — integration and frame-switching.', state: 'free' },
   { code: 'BTI', name: 'Bonding Tribes', blurb: 'Attachment and belonging patterns.', state: 'locked' },
 ];
@@ -63,7 +63,7 @@ const dimensions: Dim[] = [
             <p class="card__body">{d.blurb}</p>
             <p class="dim-status">Status: <span>Not started</span></p>
             {d.state === 'free' ? (
-              <a class="btn primary dim-cta" href={d.code === 'PRI' ? '/pri' : d.code === 'CCI' ? '/cci' : '/room'}>Open {d.name} →</a>
+              <a class="btn primary dim-cta" href={d.code === 'PRI' ? '/pri' : d.code === 'CCI' ? '/cci' : d.code === 'PFI' ? '/pfi' : '/room'}>Open {d.name} →</a>
             ) : (
               <button class="btn dim-cta" type="button" disabled>Locked</button>
             )}
@@ -108,6 +108,7 @@ const dimensions: Dim[] = [
       void loadStiStatus(data.session.user.id);
       void loadPriStatus(data.session.user.id);
       void loadCciStatus(data.session.user.id);
+      void loadPfiStatus(data.session.user.id);
     })();
 
     supabase.auth.onAuthStateChange((_event, session) => {
@@ -141,6 +142,37 @@ const dimensions: Dim[] = [
             : ' · ' + when.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
           const comp = row.composite ? ` — ${Math.round(row.composite * 100)}%` : '';
           el.textContent = `Reflection saved${comp}${date}`;
+        }
+      } catch {
+        /* leave "Not started" */
+      }
+    }
+
+    async function loadPfiStatus(userId: string) {
+      try {
+        const { data: row, error } = await supabase!
+          .from('pfi_sessions')
+          .select('status, last_active_at, resume_ref')
+          .eq('user_id', userId)
+          .order('last_active_at', { ascending: false })
+          .limit(1)
+          .maybeSingle();
+        if (error || !row) return;
+        const el = document.querySelector('[data-dim="PFI"] .dim-status span');
+        if (!el) return;
+        if (row.status === 'intake_in_progress' && row.resume_ref) {
+          const phase = row.resume_ref.phase ?? 'phase1';
+          el.textContent = phase === 'phase1'
+            ? `In progress — Phase 1, statement ${Math.min((row.resume_ref.phase1_idx ?? 0) + 1, 18)} of 18`
+            : phase === 'context_elicit'
+              ? 'In progress — choosing settings'
+              : `In progress — rating settings`;
+        } else if (row.status === 'reflected') {
+          const when = new Date(row.last_active_at);
+          const date = isNaN(when.getTime())
+            ? ''
+            : ' · ' + when.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+          el.textContent = `Reflection saved${date}`;
         }
       } catch {
         /* leave "Not started" */

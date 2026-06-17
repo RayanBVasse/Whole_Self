@@ -336,6 +336,47 @@
   transition: background 0.12s, border-color 0.12s;
 }
 .chip:hover { background: var(--rm-msg-user); border-color: var(--rm-accent); }
+.chip--active { background: var(--rm-accent); border-color: var(--rm-accent); color: var(--rm-bg); }
+.chip--active:hover { background: var(--rm-accent-deep); border-color: var(--rm-accent-deep); }
+.chip:disabled { opacity: 0.4; cursor: not-allowed; }
+
+/* ── PFI context elicitation ─────────────────────────────────────────── */
+.ctx-elicit { display: flex; flex-direction: column; gap: 0.75rem; width: 100%; }
+.ctx-pills { display: flex; flex-wrap: wrap; gap: 0.4rem; min-height: 1.6rem; }
+.ctx-pill {
+  display: inline-flex; align-items: center; gap: 0.35rem;
+  font-family: var(--room-sans); font-size: 0.82rem;
+  padding: 0.3rem 0.6rem 0.3rem 0.8rem;
+  background: var(--rm-msg-user); border: 1px solid var(--rm-canvas-border);
+  border-radius: 999px; color: var(--rm-canvas-text);
+}
+.ctx-pill__remove {
+  background: none; border: none; cursor: pointer;
+  color: var(--rm-canvas-faint); font-size: 1rem; line-height: 1;
+  padding: 0; width: 1.1rem; height: 1.1rem;
+}
+.ctx-pill__remove:hover { color: var(--rm-canvas-text); }
+.ctx-suggest__label {
+  font-family: var(--room-mono); font-size: 0.65rem; letter-spacing: 0.1em;
+  text-transform: uppercase; color: var(--rm-canvas-faint); margin: 0 0 0.4rem;
+}
+.ctx-custom { display: flex; gap: 0.5rem; }
+.ctx-custom__input {
+  flex: 1; font-family: var(--room-sans); font-size: 0.9rem;
+  padding: 0.5rem 0.75rem; border: 1px solid var(--rm-canvas-border);
+  border-radius: 6px; background: var(--rm-canvas-2); color: var(--rm-canvas-text);
+}
+.ctx-custom__input:focus { outline: 2px solid var(--rm-accent); outline-offset: 1px; }
+.ctx-custom__add {
+  font-family: var(--room-sans); font-size: 0.85rem; padding: 0.5rem 0.9rem;
+  border: 1px solid var(--rm-canvas-accent); border-radius: 6px;
+  background: var(--rm-canvas-2); color: var(--rm-canvas-text); cursor: pointer;
+}
+.ctx-custom__add:hover:not(:disabled) { background: var(--rm-msg-user); }
+.ctx-custom__add:disabled, .ctx-custom__input:disabled { opacity: 0.45; cursor: not-allowed; }
+.report__section-head { font-family: var(--room-sans); font-size: 0.78rem;
+  letter-spacing: 0.08em; text-transform: uppercase; color: var(--rm-canvas-faint);
+  margin: 0.6rem 0 0.3rem; }
 .refs-label {
   font-family: var(--room-mono);
   font-size: 0.62rem;

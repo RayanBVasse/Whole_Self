@@ -1,0 +1,75 @@
+{
+  "module": "PFI",
+  "module_title": "Persona (PFI)",
+  "version": "v1-original-items",
+  "tier": "exploratory (original numeric indices, literature-grounded, not validated)",
+  "scale": {
+    "min": 1, "max": 5,
+    "labels": {"1": "Strongly disagree", "2": "Disagree", "3": "Neutral", "4": "Agree", "5": "Strongly agree"}
+  },
+  "wording_status": "ORIGINAL statements and grid prompts inspired by the cited constructs. NOT the verbatim Self-Monitoring Scale, Self-Consciousness Scale, or any self-concept-differentiation measure. Unvalidated.",
+  "global_claim_boundary": "Exploratory reflective lenses on how you present yourself across situations. NOT a validated self-monitoring score, NOT a measure of authenticity, honesty, or a 'true self', and NOT a judgement. Varying across contexts and staying consistent are BOTH normal, with different strengths.",
+  "anti_pathologizing_note": "Do not frame a self that varies across contexts as fake, deceptive, fragmented, or unhealthy, nor a consistent self as rigid. Older research linked self-concept differentiation to lower adjustment, but later and cross-cultural work shows context-appropriate variation is normal and often adaptive. Frame variability as 'the range of selves you move among', never as inauthenticity.",
+  "disclaimer": "There are no right answers, and no better way to be here. This is for reflection, not assessment.",
+  "intro": "This module — Persona — is about the selves you present across the different parts of your life: how much you shift by audience, how aware you are of how you come across, and where you feel most and least like yourself. First a few statements, then a short personal exercise with your own real settings.",
+
+  "phase1_dispositional": {
+    "title": "How you present yourself",
+    "intro": "Rate how true each statement feels, 1–5.",
+    "provenance": {
+      "constructs": "Self-monitoring; impression management / self-presentation; public self-consciousness; cross-context self-consistency",
+      "source": "Snyder (1974); Goffman (1959); Fenigstein, Scheier & Buss (1975); Donahue, Robins, Roberts & John (1993)",
+      "status": "exploratory; inspired by these constructs, not their scales",
+      "claim_boundary": "an exploratory lens on your self-presentation tendencies — not a validated self-monitoring score"
+    },
+    "items": [
+      {"id": "PFI-SM-01", "facet": "self_monitoring", "reverse": false, "text": "I adjust how I present myself depending on who I'm with."},
+      {"id": "PFI-SM-02", "facet": "self_monitoring", "reverse": false, "text": "I'm good at reading a room and shifting my manner to fit it."},
+      {"id": "PFI-SM-03", "facet": "self_monitoring", "reverse": false, "text": "In different settings I can come across as quite different people."},
+      {"id": "PFI-SM-04", "facet": "self_monitoring", "reverse": true, "text": "I tend to be the same regardless of who I'm talking to."},
+      {"id": "PFI-SM-05", "facet": "self_monitoring", "reverse": false, "text": "I can present myself the way a situation calls for, even when it isn't how I feel."},
+      {"id": "PFI-AUD-06", "facet": "audience_awareness", "reverse": false, "text": "I often think about the impression I'm making on others."},
+      {"id": "PFI-AUD-07", "facet": "audience_awareness", "reverse": false, "text": "I'm conscious of how I come across in social situations."},
+      {"id": "PFI-AUD-08", "facet": "audience_awareness", "reverse": true, "text": "I rarely consider how others are perceiving me."},
+      {"id": "PFI-AUD-09", "facet": "audience_awareness", "reverse": false, "text": "I manage what I reveal about myself depending on my audience."},
+      {"id": "PFI-CON-10", "facet": "cross_context_consistency", "reverse": false, "text": "The 'me' my family sees and the 'me' my colleagues see are basically the same person."},
+      {"id": "PFI-CON-11", "facet": "cross_context_consistency", "reverse": false, "text": "I feel like one consistent self across the different parts of my life."},
+      {"id": "PFI-CON-12", "facet": "cross_context_consistency", "reverse": true, "text": "Who I am shifts a lot from one context to another."},
+      {"id": "PFI-EFF-13", "facet": "presentation_effort", "reverse": false, "text": "Being how others expect me to be often takes real effort."},
+      {"id": "PFI-EFF-14", "facet": "presentation_effort", "reverse": false, "text": "I sometimes feel drained by keeping up a certain version of myself."},
+      {"id": "PFI-EFF-15", "facet": "presentation_effort", "reverse": true, "text": "Being myself in most settings feels effortless."},
+      {"id": "PFI-ALN-16", "facet": "felt_alignment", "reverse": false, "text": "There are parts of myself I keep hidden in most settings."},
+      {"id": "PFI-ALN-17", "facet": "felt_alignment", "reverse": true, "text": "In most of my life I can show who I really am."},
+      {"id": "PFI-ALN-18", "facet": "felt_alignment", "reverse": false, "text": "I often present a version of myself that isn't quite the real me."}
+    ]
+  },
+
+  "phase2_contexts_grid": {
+    "title": "Your settings",
+    "intro": "Now the personal part. Name a few of the settings or audiences where you spend real social energy — including the ones where you feel most, and least, like yourself.",
+    "elicitation": {
+      "prompt": "Choose 4 to 6 settings. Tap to add, or write your own.",
+      "min_contexts": 3,
+      "max_contexts": 6,
+      "suggested_labels": ["Family", "Work / colleagues", "My closest friend(s)", "My partner", "Online / social media", "Strangers / in public", "A community or group I belong to", "Where I grew up"],
+      "allow_custom": true,
+      "custom_placeholder": "e.g. 'my book club', 'my in-laws', 'my team'"
+    },
+    "per_context_items": [
+      {"key": "feels_like_me", "text": "How much does this feel like the real you?", "low": "Not at all", "high": "Completely"},
+      {"key": "editing", "text": "How much do you hold back or edit yourself here?", "low": "Not at all", "high": "A great deal"},
+      {"key": "effort", "text": "How much effort does being how you are here take?", "low": "None", "high": "A lot"},
+      {"key": "seen", "text": "How much of yourself do you let be seen here?", "low": "Very little", "high": "All of me"}
+    ],
+    "indices": {
+      "persona_variability": "standard deviation of feels_like_me across the named contexts (higher = the self you show varies more by audience)",
+      "mean_felt_self": "mean of feels_like_me across contexts",
+      "mean_editing": "mean of editing across contexts",
+      "mean_effort": "mean of effort across contexts",
+      "felt_self_range": "max - min of feels_like_me",
+      "most_me_context": "the context label with the highest feels_like_me",
+      "least_me_context": "the context label with the lowest feels_like_me"
+    },
+    "index_note": "All indices are exploratory and descriptive, computed deterministically from the user's own labels and ratings. The user's context labels and most/least-me settings are used as evidence in the report; the variability number is never presented as a score of authenticity or health."
+  }
+}

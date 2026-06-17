@@ -1,0 +1,103 @@
+---
+/**
+ * /pfi — Persona (PFI) reading-room with Selene.
+ *
+ * Two-phase intake: 18 dispositional Likert items (Phase 1) + context elicitation
+ * & per-context rating (Phase 2) → bounded per-facet + context-index report → open chat.
+ *
+ * Same auth gate as /pri, /cci: redirect to /login if no session.
+ * Same two safety walls: /api/pfi/gate (Wall 1) + server-side refusal filter
+ * (Wall 2) on every generation.
+ * Wall 1 also fires on custom context labels (free text).
+ *
+ * No narrative-flow layer — PFI has no arc/diverge.
+ */
+import RoomLayout from '../../layouts/RoomLayout.astro';
+import PfiShell from '../../components/PfiShell.astro';
+---
+
+<RoomLayout
+  title="Whole Self — Persona"
+  description="Your Persona reading-room with Selene."
+  pathname="/pfi"
+>
+  <div id="room-loading" class="room-loading">Loading…</div>
+  <div id="room-wrap" hidden>
+    <PfiShell />
+  </div>
+</RoomLayout>
+
+<script>
+  import { getSupabaseBrowser, adoptTokensFromUrl } from '../../lib/supabaseBrowser';
+  import { initPfiRoom, LlmDisabledError, type PfiLlm, type RoomGate } from '../../lib/pfi/pfiUi';
+  import { createPfiPersistence } from '../../lib/pfi/persistence';
+
+  const supabase = getSupabaseBrowser();
+  const loadingEl = document.getElementById('room-loading')!;
+  const wrapEl = document.getElementById('room-wrap')!;
+  const toLogin = () => window.location.replace('/login?next=/pfi');
+
+  /** Wall 1 — deterministic crisis gate. Also used for custom context labels. */
+  function createGate(getToken: () => Promise<string | null>): RoomGate {
+    return async (text: string) => {
+      const token = await getToken();
+      if (!token) throw new Error('no_session');
+      const res = await fetch('/api/pfi/gate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ text }),
+      });
+      if (!res.ok) throw new Error(`gate_${res.status}`);
+      return res.json();
+    };
+  }
+
+  /** Open conversation with Selene — available after the report. */
+  function createLlmAdapter(getToken: () => Promise<string | null>): PfiLlm {
+    let turn = 0;
+    return {
+      converse: async (message, history) => {
+        const token = await getToken();
+        if (!token) throw new Error('no_session');
+        const res = await fetch('/api/pfi/converse', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+          body: JSON.stringify({ message, history, turn: turn++ }),
+        });
+        if (res.status === 503) throw new LlmDisabledError('llm_disabled');
+        if (!res.ok) throw new Error(`api_${res.status}`);
+        return res.json();
+      },
+    };
+  }
+
+  if (!supabase) {
+    toLogin();
+  } else {
+    (async () => {
+      await adoptTokensFromUrl(supabase);
+      const { data } = await supabase.auth.getSession();
+      if (!data.session) {
+        toLogin();
+        return;
+      }
+      loadingEl.hidden = true;
+      wrapEl.hidden = false;
+      const getToken = async () =>
+        (await supabase.auth.getSession()).data.session?.access_token ?? null;
+      initPfiRoom({
+        email: data.session.user?.email ?? 'your account',
+        persist: createPfiPersistence(supabase, data.session.user.id),
+        gate: createGate(getToken),
+        llm: import.meta.env.PUBLIC_WSAI_LLM === '1' ? createLlmAdapter(getToken) : undefined,
+        onLogout: async () => {
+          await supabase.auth.signOut();
+          toLogin();
+        },
+      });
+    })();
+    supabase.auth.onAuthStateChange((_e, session) => {
+      if (!session) toLogin();
+    });
+  }
+</script>

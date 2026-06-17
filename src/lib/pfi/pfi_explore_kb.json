@@ -1,0 +1,68 @@
+{
+  "kb_id": "explore_kb",
+  "module": "PFI",
+  "purpose": "Content for the EXPLORE / 'CURIOUS?' panel for the Persona module — shown at the start, between phases, and on demand. Educational and attributed; not part of scoring.",
+  "display": {"interstitial_field": "short", "panel_fields": ["title", "body", "why_it_matters", "researchers", "source"], "always_show": "claim_note"},
+  "entries": [
+    {
+      "id": "pfi-intro",
+      "attach_to": ["module:PFI"],
+      "trigger": ["module_start", "on_demand"],
+      "title": "The selves we present",
+      "short": "We all show somewhat different versions of ourselves to different people. That isn't a flaw — it's how social life works.",
+      "body": "Long before social media, social scientists noticed that people present themselves differently across situations and audiences. This module looks at how much your presented self shifts by context, how aware you are of it, and where you feel most and least yourself — descriptively, not as a test of how 'real' you are.",
+      "why_it_matters": "Naming your personas can turn a vague sense of 'wearing masks' into something you can actually look at and choose about.",
+      "researchers": [],
+      "source": "Self-presentation research (overview)",
+      "claim_note": "Varying across contexts and staying consistent are both normal, with different strengths."
+    },
+    {
+      "id": "pfi-self-monitoring",
+      "attach_to": ["phase:phase1_dispositional"],
+      "trigger": ["phase_start", "on_demand"],
+      "title": "Chameleons and anchors",
+      "short": "Some people read a room and adapt; others stay much the same everywhere. Mark Snyder called this self-monitoring.",
+      "body": "In 1974 Mark Snyder described 'self-monitoring' — the tendency to watch social situations and adjust how you present yourself to fit them. High self-monitors are socially flexible chameleons; low self-monitors are more consistent across situations, guided by how they feel inside. Each has advantages.",
+      "why_it_matters": "High self-monitoring helps you fit in and lead; low self-monitoring brings steadiness and a clear sense of self. Neither is better.",
+      "researchers": ["Mark Snyder"],
+      "source": "Snyder (1974)",
+      "claim_note": "Self-monitoring is a social style, not a measure of honesty."
+    },
+    {
+      "id": "pfi-front-back-stage",
+      "attach_to": ["phase:phase1_dispositional"],
+      "trigger": ["on_demand"],
+      "title": "Front stage, back stage",
+      "short": "Erving Goffman described daily life as performance — a 'front stage' for audiences and a 'back stage' where we drop the role.",
+      "body": "Sociologist Erving Goffman (1959) used the metaphor of theatre: we manage impressions 'front stage' for different audiences and relax into a 'back stage' self in private. Presenting a curated self isn't lying — it's the ordinary stagecraft of social life.",
+      "why_it_matters": "It reframes 'putting on a face' as a normal social skill, not a moral failing — while still leaving room to notice when the performance costs you.",
+      "researchers": ["Erving Goffman"],
+      "source": "Goffman (1959), The Presentation of Self in Everyday Life",
+      "claim_note": "Impression management is universal; the question is its cost to you, not whether you do it."
+    },
+    {
+      "id": "pfi-many-selves",
+      "attach_to": ["phase:phase2_contexts_grid"],
+      "trigger": ["phase_start", "on_demand"],
+      "title": "One self or many?",
+      "short": "How much your self varies across roles is itself a trait — and context-appropriate variation is normal, not a sign of being fragmented.",
+      "body": "Researchers have measured 'self-concept differentiation' — how much your sense of self changes across roles like parent, worker, friend. Early work linked high differentiation to strain, but later and cross-cultural research finds that flexibly showing different sides in different settings is common and often healthy. The grid you just filled in is a transparent, personal version of this idea.",
+      "why_it_matters": "Feeling like a different person at work than at home doesn't mean you're losing yourself — for many people it's simply skilful adaptation.",
+      "researchers": ["Patricia Linville", "Eileen Donahue", "Richard Robins", "Oliver John"],
+      "source": "Linville (1985); Donahue, Robins, Roberts & John (1993)",
+      "claim_note": "High and low variability are both normal; this grid describes your range, it does not grade it."
+    },
+    {
+      "id": "pfi-public-self-consciousness",
+      "attach_to": ["phase:phase1_dispositional"],
+      "trigger": ["on_demand"],
+      "title": "Aware of being seen",
+      "short": "Some people are highly attuned to themselves as others see them; others rarely give it a thought.",
+      "body": "Fenigstein and colleagues (1975) distinguished private self-consciousness (attention to your inner states) from public self-consciousness (awareness of yourself as a social object — how you appear to others). Strong public self-consciousness sharpens social radar but can also raise self-presentation pressure.",
+      "why_it_matters": "It helps explain why some people find managing impressions effortful and others barely notice doing it.",
+      "researchers": ["Allan Fenigstein", "Michael Scheier", "Arnold Buss"],
+      "source": "Fenigstein, Scheier & Buss (1975)",
+      "claim_note": "Being aware of how you come across is a sensitivity, not a weakness or a vanity."
+    }
+  ]
+}
