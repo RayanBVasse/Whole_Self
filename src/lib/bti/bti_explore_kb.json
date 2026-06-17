@@ -1,0 +1,68 @@
+{
+  "kb_id": "explore_kb",
+  "module": "BTI",
+  "purpose": "EXPLORE / 'CURIOUS?' content for the Beyond Tribe module. Educational and attributed; not part of scoring. Strictly evenhanded — no pattern is presented as better.",
+  "display": {"interstitial_field": "short", "panel_fields": ["title", "body", "why_it_matters", "researchers", "source"], "always_show": "claim_note"},
+  "entries": [
+    {
+      "id": "bti-intro",
+      "attach_to": ["module:BTI"],
+      "trigger": ["module_start", "on_demand"],
+      "title": "Belonging is not one thing",
+      "short": "We treat connection as simply 'more is better' — but some belonging nourishes and some quietly constrains.",
+      "body": "Most talk about connection assumes more is always better and less is loneliness. Lived experience is more varied: some bonds free you, others ask you to disappear into them. This module maps belonging as a spectrum of patterns rather than a single good, so you can see which kinds you actually live.",
+      "why_it_matters": "Naming the kind of belonging — not just whether you have it — explains why some relationships feel like home and others like performance.",
+      "researchers": [],
+      "source": "Belonging Beyond the Tribe (Vasse)",
+      "claim_note": "Each pattern has its own gifts and costs; none is healthier or more grown-up than another."
+    },
+    {
+      "id": "bti-need-to-belong",
+      "attach_to": ["phase:phase1_patterns"],
+      "trigger": ["on_demand"],
+      "title": "Why belonging runs so deep",
+      "short": "The need to belong is a basic human drive — which is exactly why its costs are easy to miss.",
+      "body": "Baumeister and Leary (1995) argued that the need to belong is a fundamental human motivation, as basic as hunger. That depth is why we'll tolerate a great deal to keep our place in a group — and why noticing what belonging costs us takes deliberate attention.",
+      "why_it_matters": "If belonging is a genuine need, then the question isn't whether to belong, but how — and on what terms.",
+      "researchers": ["Roy Baumeister", "Mark Leary"],
+      "source": "Baumeister & Leary (1995)",
+      "claim_note": "Needing to belong is universal and healthy; this is about the shape of belonging, not whether you need it."
+    },
+    {
+      "id": "bti-four-patterns",
+      "attach_to": ["phase:phase1_patterns"],
+      "trigger": ["phase_start", "on_demand"],
+      "title": "Four patterns of belonging",
+      "short": "Fusion, Transactional, Organic, Autonomous — four ways belonging shapes identity, each with gifts and costs.",
+      "body": "The Belonging Spectrum describes four patterns: Fusion (identity merges with the group — deep togetherness, but the self can get lost), Transactional (belonging earned by contribution — reliable and clear, but conditional), Organic (recognised without merging or performing — close yet self-retaining, though such bonds are rarer), and Autonomous/Sigma (connection chosen rather than needed — free and steady, but can tip into isolation). Most people live different patterns in different parts of life.",
+      "why_it_matters": "You're probably not one pattern — you may be Fusion with family, Transactional at work, Organic with a friend. Seeing the mix is the point.",
+      "researchers": [],
+      "source": "Belonging Beyond the Tribe (Vasse)",
+      "claim_note": "These are leanings, not types, and not a ladder — there is no 'best' pattern to reach."
+    },
+    {
+      "id": "bti-capacity",
+      "attach_to": ["phase:phase3_capacity"],
+      "trigger": ["phase_start", "on_demand"],
+      "title": "How much connection can you hold?",
+      "short": "Depth, breadth, and intensity are separate dials — and most of us only find our limits by overshooting them.",
+      "body": "Beyond pattern, people differ in capacity: how deep connections can go, how many you can hold at once, and how much emotional intensity you can sustain. These vary independently — you might go very deep with a few, or stay broad but light. Exceeding a limit shows up as relationships starting to feel like obligation or burden.",
+      "why_it_matters": "Feeling drained by your social life is often not a character flaw but a capacity mismatch — useful to notice before burnout, not after.",
+      "researchers": [],
+      "source": "Belonging Beyond the Tribe (Vasse), capacity layer",
+      "claim_note": "Capacity is descriptive, not a limit you must accept or a target to beat."
+    },
+    {
+      "id": "bti-not-types",
+      "attach_to": ["module:BTI"],
+      "trigger": ["on_demand", "report"],
+      "title": "Patterns, not boxes",
+      "short": "These patterns describe relational structures you move through — not a label stamped on you.",
+      "body": "The patterns are behavioural adaptations shaped by culture, situation, and choice, and most people move through several across contexts and across a lifetime. The aim is recognition — naming what you're living — not diagnosis, and certainly not sorting you into one of four boxes.",
+      "why_it_matters": "Recognising a pattern gives you language and choice; being labelled a 'type' takes both away.",
+      "researchers": [],
+      "source": "Belonging Beyond the Tribe (Vasse)",
+      "claim_note": "Recognition, not diagnosis; leanings, not a verdict."
+    }
+  ]
+}

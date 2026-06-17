@@ -1,0 +1,1231 @@
+/**
+ * btiUi — all dynamic behaviour for the Beyond Tribe (BTI) reading-room.
+ *
+ * Flow:
+ *   Module intro → Mode choice (Quick=Phase 1 / Complete=Phases 1-3)
+ *   → Phase 1: 32 bonding-pattern items (bti-four-patterns KB interstitial)
+ *   → [Complete] Phase 2: 12 mechanism items (custom 1/3/5 anchors, no interstitial)
+ *   → [Complete] Phase 3: 10 capacity items (bti-capacity KB interstitial)
+ *   → Phase 4: optional domain chip selection + dual nourishing/constraining rating
+ *   → Bounded report (bti-not-types framing line + leanings + mechanisms + capacity + domains)
+ *   → Open Selene conversation
+ *
+ * Safety architecture (same as PRI/CCI/PFI):
+ *   Wall 1 (crisis gate) — on every Selene message; no free-text input in BTI, so no
+ *   additional trigger (Phase 4 domain labels are fixed — no custom text, no extra gating).
+ *   Wall 2 (refusal filter) — server-side on every Selene generation.
+ *
+ * Framing invariants:
+ *   No type assignment. No developmental arc. No clinical language.
+ *   Every dimension gets gifts AND costs. Autonomy is not the goal.
+ */
+import {
+  PHASE1_ITEMS,
+  PHASE2_ITEMS,
+  PHASE3_ITEMS,
+  PER_DOMAIN_ITEMS,
+  DOMAIN_OPTIONS,
+  TOTAL_PHASE1,
+  TOTAL_PHASE2,
+  TOTAL_PHASE3,
+  TOTAL_COMPLETE,
+  GLOBAL_CLAIM_BOUNDARY,
+  MODULE_INTRO,
+  DISCLAIMER,
+  PHASE1,
+  PHASE2,
+  PHASE3,
+  MECHANISM_SCALE,
+  SCALE_LABELS,
+  scoreBti,
+  btiBoundedSummary,
+  getDimLabel,
+  getFacetLabel,
+  BTI_ENGINE_VERSION,
+  type BtiAnswers,
+  type BtiDomainRating,
+  type BtiMode,
+  type BtiResult,
+} from './engine';
+import {
+  getModuleStartEntry,
+  getPhaseStartEntry,
+  getReportFramingEntry,
+  getOnDemandEntries,
+  type BtiKbEntry,
+} from './explore';
+import type { BtiPersistenceAdapter, BtiResumeRef } from './persistence';
+
+// ── Types ──────────────────────────────────────────────────────────────────
+
+export type LlmSafety = { route: 'safety'; variant: string | null };
+export type RoomGate = (text: string) => Promise<LlmSafety | { route: 'clear' }>;
+
+export class LlmDisabledError extends Error {}
+
+export interface BtiLlm {
+  converse(
+    message: string,
+    history: Array<{ role: 'user' | 'selene'; text: string }>,
+  ): Promise<LlmSafety | { route: 'clear'; text: string; source: string }>;
+}
+
+export interface BtiRoomOptions {
+  email: string;
+  onLogout: () => void | Promise<void>;
+  persist?: BtiPersistenceAdapter;
+  gate?: RoomGate;
+  llm?: BtiLlm;
+  fast?: boolean;
+}
+
+// ── Constants ──────────────────────────────────────────────────────────────
+
+const THEME_KEY = 'wsai-bti-theme';
+
+const SAFETY_LINES: Record<string, string> = {
+  crisis:
+    "It sounds like you may be carrying something very heavy right now. You don't have to do that alone — and you deserve support from a person, today.",
+  bereavement:
+    "Losing someone — especially to suicide — is one of the hardest things a person can carry. Support is here if you'd like it.",
+  professional_referral:
+    "What you're describing is worth talking through with someone trained to help. Here's a gentle place to start.",
+};
+
+const CONVERSE_FALLBACK =
+  "Let's stay with what you've noticed. What stands out for you from what you've just reflected on about belonging?";
+
+// ── Main entry ─────────────────────────────────────────────────────────────
+
+export function initBtiRoom(opts: BtiRoomOptions): void {
+  const $ = (id: string) => document.getElementById(id)!;
+  const shell = $('room-shell');
+  const convoEl = $('convo');
+  const dockEl = $('dock');
+  const themeBtn = $('rm-theme') as HTMLButtonElement;
+  const logoutBtn = $('rm-logout') as HTMLButtonElement;
+  const emailEl = $('side-email');
+  const progressEl = $('side-progress');
+  const statusEl = $('side-status');
+  const sessionNoteEl = $('side-session-note');
+  const blockNoteEl = document.getElementById('side-block-note');
+  const restartBtn = $('side-restart') as HTMLButtonElement;
+  const exploreBtn = document.getElementById('side-explore') as HTMLButtonElement | null;
+
+  emailEl.textContent = opts.email;
+
+  // ── Theme ──────────────────────────────────────────────────────────────
+  function applyTheme(theme: 'light' | 'dark') {
+    shell.dataset.theme = theme;
+    themeBtn.textContent = theme === 'light' ? 'Switch to dark' : 'Switch to light';
+    try { localStorage.setItem(THEME_KEY, theme); } catch { /* ignore */ }
+  }
+  let savedTheme: string | null = null;
+  try { savedTheme = localStorage.getItem(THEME_KEY); } catch { /* ignore */ }
+  applyTheme(savedTheme === 'dark' ? 'dark' : 'light');
+  themeBtn.addEventListener('click', () =>
+    applyTheme(shell.dataset.theme === 'dark' ? 'light' : 'dark'),
+  );
+  logoutBtn.addEventListener('click', () => void opts.onLogout());
+  restartBtn.addEventListener('click', () => void startIntake(true));
+
+  // ── Conversation helpers ───────────────────────────────────────────────
+  const esc = (s: unknown) =>
+    String(s).replace(/[&<>"']/g, (c) =>
+      ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c] as string),
+    );
+
+  const scrollDown = () => {
+    convoEl.scrollTop = convoEl.scrollHeight;
+    window.scrollTo({ top: document.body.scrollHeight, behavior: opts.fast ? 'auto' : 'smooth' });
+  };
+  const sleep = (ms: number) =>
+    opts.fast ? Promise.resolve() : new Promise<void>((r) => setTimeout(r, ms));
+
+  let chain: Promise<void> = Promise.resolve();
+  function enqueue(fn: () => Promise<void>): Promise<void> {
+    chain = chain.then(fn);
+    return chain;
+  }
+
+  function appendNow(className: string, inner: string): void {
+    const d = document.createElement('div');
+    d.className = className;
+    d.innerHTML = inner;
+    convoEl.appendChild(d);
+    scrollDown();
+  }
+
+  function selene(html: string, delayMs = 420): Promise<void> {
+    return enqueue(async () => {
+      const t = document.createElement('div');
+      t.className = 'typing';
+      t.innerHTML = '<i></i><i></i><i></i>';
+      convoEl.appendChild(t);
+      scrollDown();
+      await sleep(delayMs);
+      t.remove();
+      appendNow('msg msg--selene', html);
+    });
+  }
+
+  function seleneStream(text: string, delayMs = 420): Promise<void> {
+    return enqueue(async () => {
+      const t = document.createElement('div');
+      t.className = 'typing';
+      t.innerHTML = '<i></i><i></i><i></i>';
+      convoEl.appendChild(t);
+      scrollDown();
+      await sleep(delayMs);
+      t.remove();
+      const d = document.createElement('div');
+      d.className = 'msg msg--selene';
+      convoEl.appendChild(d);
+      for (const para of text.split(/\n{2,}/)) {
+        const p = document.createElement('p');
+        d.appendChild(p);
+        for (const word of para.split(/(\s+)/)) {
+          p.append(document.createTextNode(word));
+          scrollDown();
+          await sleep(opts.fast ? 0 : 16);
+        }
+      }
+    });
+  }
+
+  function typingOn(): () => void {
+    const t = document.createElement('div');
+    t.className = 'typing';
+    t.innerHTML = '<i></i><i></i><i></i>';
+    void enqueue(async () => { convoEl.appendChild(t); scrollDown(); });
+    return () => t.remove();
+  }
+
+  function userSays(text: string): void {
+    void enqueue(async () => {
+      const d = document.createElement('div');
+      d.className = 'msg msg--user';
+      d.textContent = text;
+      convoEl.appendChild(d);
+      scrollDown();
+    });
+  }
+
+  const clearDock = () => { dockEl.innerHTML = ''; };
+
+  function dockButton(label: string, onClick: () => void, ghost = false): HTMLButtonElement {
+    const b = document.createElement('button');
+    b.className = ghost ? 'dock-btn dock-btn--ghost' : 'dock-btn';
+    b.textContent = label;
+    b.onclick = onClick;
+    dockEl.appendChild(b);
+    return b;
+  }
+
+  // ── Keyboard handler ───────────────────────────────────────────────────
+  let currentKeyHandler: ((e: KeyboardEvent) => void) | null = null;
+
+  function attachKeyHandler(onKey: (val: number) => void) {
+    removeKeyHandler();
+    const handler = (e: KeyboardEvent) => {
+      if (e.target instanceof HTMLTextAreaElement || e.target instanceof HTMLInputElement) return;
+      const n = parseInt(e.key, 10);
+      if (n >= 1 && n <= 5) { e.preventDefault(); onKey(n); }
+    };
+    currentKeyHandler = handler;
+    document.addEventListener('keydown', handler);
+  }
+
+  function removeKeyHandler() {
+    if (currentKeyHandler) {
+      document.removeEventListener('keydown', currentKeyHandler);
+      currentKeyHandler = null;
+    }
+  }
+
+  // ── Global counter ─────────────────────────────────────────────────────
+  function globalCounter(mode: BtiMode | null): number {
+    if (!mode) return 0;
+    const p1done = phase1Idx;
+    const p2done = phase2Idx;
+    const p3done = phase3Idx;
+    return p1done + (mode === 'complete' ? p2done + p3done : 0);
+  }
+
+  function totalItems(mode: BtiMode | null): number {
+    if (!mode) return 0;
+    return mode === 'complete' ? TOTAL_COMPLETE : TOTAL_PHASE1;
+  }
+
+  function counterText(mode: BtiMode | null): string {
+    if (!mode) return '—';
+    const done = globalCounter(mode);
+    const total = totalItems(mode);
+    return `${done} of ${total}`;
+  }
+
+  // ── Intake state ───────────────────────────────────────────────────────
+  let btiMode: BtiMode | null = null;
+  let phase1Answers: BtiAnswers = {};
+  let phase1Idx = 0;
+  let phase2Answers: BtiAnswers = {};
+  let phase2Idx = 0;
+  let phase3Answers: BtiAnswers = {};
+  let phase3Idx = 0;
+  let phase4Domains: string[] = [];
+  let phase4Ratings: Array<{ domain: string; nourishing?: number; constraining?: number }> = [];
+  let phase4DomainIdx = 0;
+  let phase4ItemKeyIdx = 0;
+  let sessionId: string | null = null;
+  let saving = false;
+  let paused = false;
+  let conversation: Array<{ role: 'user' | 'selene'; text: string }> = [];
+  let llmAvailable = !!opts.llm;
+  let btiResult: BtiResult | null = null;
+  const seenKbEntries = new Set<string>();
+  let currentPhaseId = 'phase1_patterns';
+
+  const noteLlmDown = (e: unknown) => {
+    if (e instanceof LlmDisabledError) llmAvailable = false;
+  };
+
+  function setProgress(text: string, status: string) {
+    progressEl.textContent = text;
+    statusEl.textContent = status;
+  }
+  function setSessionNote(text: string) { sessionNoteEl.textContent = text; }
+  function setBlockNote(text: string) { if (blockNoteEl) blockNoteEl.textContent = text; }
+
+  // ── Boot ───────────────────────────────────────────────────────────────
+  void boot();
+
+  async function boot() {
+    const p = opts.persist;
+    if (!p || !p.available) {
+      saving = false;
+      setSessionNote("This session isn't saved.");
+      await startIntake(false);
+      return;
+    }
+    const consent = await p.getConsent();
+    if (!p.available) {
+      saving = false;
+      setSessionNote("Saving unavailable right now — this session won't be stored.");
+      await startIntake(false);
+      return;
+    }
+    if (!consent) { await askConsent(); return; }
+    saving = true;
+    setSessionNote('Saving is on — you can pause and return anytime.');
+    await routeFromHistory();
+  }
+
+  async function askConsent() {
+    void selene(
+      `<p>Hello — I'm Selene. Before we begin, one plain question.</p><p>May I <b>save your answers and reflection to your account</b>, so you can pause and come back later? You can view and delete everything at any time.</p>`,
+    );
+    clearDock();
+    dockButton('Save my progress', () => {
+      userSays('Save my progress');
+      clearDock();
+      void (async () => {
+        await opts.persist!.setConsent(true);
+        saving = opts.persist!.available;
+        setSessionNote(
+          saving
+            ? 'Saving is on — you can pause and return anytime.'
+            : "Saving unavailable right now — this session won't be stored.",
+        );
+        await startIntake(false);
+      })();
+    });
+    dockButton("Don't save this time", () => {
+      userSays("Don't save this time");
+      clearDock();
+      saving = false;
+      setSessionNote('Not saved (your choice). You can turn saving on next visit.');
+      void startIntake(false);
+    });
+  }
+
+  async function routeFromHistory() {
+    const last = await opts.persist!.getLatestSession();
+    if (!opts.persist!.available) {
+      saving = false;
+      setSessionNote("Saving unavailable right now — this session won't be stored.");
+      await startIntake(false);
+      return;
+    }
+
+    if (last && last.status === 'intake_in_progress' && last.resume_ref) {
+      const ref = last.resume_ref;
+      const phase = ref.phase ?? 'mode_choice';
+      const mode = ref.mode ?? null;
+
+      const atPhase =
+        phase === 'mode_choice' ? 'mode selection' :
+        phase === 'phase1' ? `Phase 1, item ${Math.min((ref.phase1_idx ?? 0) + 1, TOTAL_PHASE1)}` :
+        phase === 'phase2' ? `Phase 2, item ${Math.min((ref.phase2_idx ?? 0) + 1, TOTAL_PHASE2)}` :
+        phase === 'phase3' ? `Phase 3, item ${Math.min((ref.phase3_idx ?? 0) + 1, TOTAL_PHASE3)}` :
+        phase === 'phase4_select' ? 'Phase 4 domain selection' :
+        phase === 'phase4_rate' ? 'Phase 4 ratings' :
+        phase;
+
+      void selene(
+        `<p>Welcome back. You were partway through the Beyond Tribe module — <b>${atPhase}</b>.</p><p>Continue where you left off, or start fresh?</p>`,
+      );
+      clearDock();
+      dockButton('Continue', () => {
+        userSays('Continue');
+        clearDock();
+        sessionId = last.id;
+        btiMode = mode;
+        phase1Answers = { ...(ref.phase1_answers ?? {}) };
+        phase1Idx = ref.phase1_idx ?? 0;
+        phase2Answers = { ...(ref.phase2_answers ?? {}) };
+        phase2Idx = ref.phase2_idx ?? 0;
+        phase3Answers = { ...(ref.phase3_answers ?? {}) };
+        phase3Idx = ref.phase3_idx ?? 0;
+        phase4Domains = [...(ref.phase4_domains ?? [])];
+        phase4Ratings = (ref.phase4_ratings ?? []).map((r) => ({ ...r }));
+        phase4DomainIdx = ref.phase4_domain_idx ?? 0;
+        phase4ItemKeyIdx = ref.phase4_item_key_idx ?? 0;
+
+        if (phase !== 'mode_choice' && phase !== 'phase1') seenKbEntries.add('phase1_patterns:phase_start');
+        if (phase !== 'phase3' && phase !== 'phase4_select' && phase !== 'phase4_rate') {
+          seenKbEntries.add('phase3_capacity:phase_start');
+        }
+
+        const p = mode ? `${mode === 'quick' ? 'Quick' : 'Complete'} — ${atPhase}` : atPhase;
+        setProgress(p, 'In progress');
+        enableExplore(currentPhaseId);
+
+        if (phase === 'mode_choice' || !phase) {
+          runModeChoice();
+        } else if (phase === 'phase1') {
+          currentPhaseId = 'phase1_patterns';
+          setBlockNote(`Phase 1 — ${PHASE1.title}`);
+          enableExplore('phase1_patterns');
+          askPhase1Item();
+        } else if (phase === 'phase2') {
+          currentPhaseId = 'phase2_mechanisms';
+          setBlockNote(`Phase 2 — ${PHASE2.title}`);
+          enableExplore('phase2_mechanisms');
+          askPhase2Item();
+        } else if (phase === 'phase3') {
+          currentPhaseId = 'phase3_capacity';
+          setBlockNote(`Phase 3 — ${PHASE3.title}`);
+          enableExplore('phase3_capacity');
+          askPhase3Item();
+        } else if (phase === 'phase4_select') {
+          currentPhaseId = 'phase1_patterns';
+          runPhase4Select();
+        } else if (phase === 'phase4_rate') {
+          currentPhaseId = 'phase1_patterns';
+          askPhase4Rate(phase4DomainIdx, phase4ItemKeyIdx);
+        }
+      });
+      dockButton('Start fresh', () => {
+        userSays('Start fresh');
+        clearDock();
+        void startIntake(false);
+      }, true);
+      return;
+    }
+
+    if (last && last.status === 'reflected') {
+      const when = new Date(last.last_active_at);
+      const dateText = isNaN(when.getTime())
+        ? 'earlier'
+        : when.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+      setProgress('Complete', `Reflection saved · ${dateText}`);
+      void selene(
+        `<p>Welcome back. Your Beyond Tribe reflection from <b>${esc(dateText)}</b> is saved.</p><p>Would you like to see it again, or retake?</p>`,
+      );
+      clearDock();
+      dockButton('Show my reflection', () => {
+        userSays('Show my reflection');
+        clearDock();
+        renderStored(last as unknown as Record<string, unknown>);
+      });
+      dockButton('Retake', () => {
+        userSays('Retake');
+        clearDock();
+        void startIntake(false);
+      }, true);
+      return;
+    }
+
+    await startIntake(false);
+  }
+
+  function renderStored(row: Record<string, unknown>) {
+    const scores = (row.phase1_scores as Record<string, number>) ?? {};
+    const notTypes = getReportFramingEntry();
+
+    void selene(
+      `<div class="report">
+        <p class="report__band">Beyond Tribe (BTI)</p>
+        ${notTypes ? `<p class="note" style="margin-bottom:0.6rem">${esc(notTypes.short)}</p>` : ''}
+        <div class="report__sub">
+          <p class="report__section-head"><b>Belonging patterns</b></p>
+          ${['fusion','transactional','organic','autonomous']
+            .map((d) => `<p><b>${esc(getDimLabel(d))}:</b> ${Math.round((scores[d] ?? 0) * 100)}%</p>`)
+            .join('')}
+        </div>
+        <p class="note">${esc(GLOBAL_CLAIM_BOUNDARY)}</p>
+      </div>`,
+      600,
+    );
+    if (row.bounded_summary) {
+      for (const para of (row.bounded_summary as string).split('\n\n')) {
+        void selene(`<p>${esc(para)}</p>`, 420);
+      }
+    }
+    offerContinue();
+  }
+
+  // ── Safety pause ───────────────────────────────────────────────────────
+  function safetyPause(variant: string | null) {
+    removeKeyHandler();
+    paused = true;
+    const v = variant && SAFETY_LINES[variant] ? variant : 'crisis';
+    setProgress('Paused', 'Paused');
+    void enqueue(async () => {
+      appendNow(
+        'msg msg--selene',
+        `<p>${esc(SAFETY_LINES[v])}</p><p><a href="/support?variant=${encodeURIComponent(v)}"><b>Find support from a real person →</b></a></p><p class="note">We've paused here — this space isn't the right support for what you're carrying right now.</p>`,
+      );
+    });
+    clearDock();
+    const back = document.createElement('a');
+    back.className = 'dock-btn';
+    back.href = '/support?variant=' + encodeURIComponent(v);
+    back.textContent = 'Get support';
+    dockEl.appendChild(back);
+    const dash = document.createElement('a');
+    dash.className = 'dock-btn dock-btn--ghost';
+    dash.href = '/dashboard';
+    dash.textContent = 'Back to dashboard';
+    dockEl.appendChild(dash);
+  }
+
+  // ── Intake start ───────────────────────────────────────────────────────
+  async function startIntake(viaRestart: boolean) {
+    removeKeyHandler();
+    btiMode = null;
+    phase1Answers = {};
+    phase1Idx = 0;
+    phase2Answers = {};
+    phase2Idx = 0;
+    phase3Answers = {};
+    phase3Idx = 0;
+    phase4Domains = [];
+    phase4Ratings = [];
+    phase4DomainIdx = 0;
+    phase4ItemKeyIdx = 0;
+    sessionId = null;
+    paused = false;
+    conversation = [];
+    btiResult = null;
+    seenKbEntries.clear();
+    currentPhaseId = 'phase1_patterns';
+    convoEl.innerHTML = '';
+    chain = Promise.resolve();
+    setProgress('—', 'Not started');
+    setBlockNote('Mode selection → Phase 1 — bonding patterns');
+    if (exploreBtn) exploreBtn.disabled = true;
+
+    // Module intro + bti-intro KB
+    const introEntry = getModuleStartEntry();
+    void selene(
+      `<p>${esc(MODULE_INTRO)}</p><p class="note">${esc(DISCLAIMER)}</p>` +
+      (introEntry
+        ? `<p>${esc(introEntry.short)}</p><p class="note">${esc(introEntry.claim_note)}</p>`
+        : ''),
+      viaRestart ? 200 : 420,
+    );
+
+    clearDock();
+    dockButton('Begin', () => {
+      clearDock();
+      if (saving && opts.persist) {
+        void opts.persist.startSession().then((id) => {
+          sessionId = id;
+          if (!opts.persist!.available) {
+            saving = false;
+            setSessionNote("Saving unavailable right now — this session won't be stored.");
+          }
+        });
+      }
+      runModeChoice();
+    });
+  }
+
+  // ── Mode choice ────────────────────────────────────────────────────────
+  function runModeChoice() {
+    void selene(
+      `<p>Before we start — would you like to explore just the core patterns, or go deeper?</p>` +
+      `<p><b>Quick (32 statements)</b> — your four bonding patterns.</p>` +
+      `<p><b>Complete (54 statements)</b> — patterns + how you bond + relational capacity.</p>`,
+      380,
+    );
+    clearDock();
+    void chain.then(() => {
+      dockButton('Quick — patterns only', () => {
+        userSays('Quick — patterns only');
+        clearDock();
+        btiMode = 'quick';
+        persistProgress('phase1');
+        runPhase1Start();
+      });
+      dockButton('Complete — all three phases', () => {
+        userSays('Complete — all three phases');
+        clearDock();
+        btiMode = 'complete';
+        persistProgress('phase1');
+        runPhase1Start();
+      });
+    });
+  }
+
+  // ── Phase 1 ────────────────────────────────────────────────────────────
+  function runPhase1Start() {
+    currentPhaseId = 'phase1_patterns';
+    setBlockNote(`Phase 1 — ${PHASE1.title}`);
+    enableExplore('phase1_patterns');
+
+    // bti-four-patterns KB interstitial
+    if (!seenKbEntries.has('phase1_patterns:phase_start')) {
+      seenKbEntries.add('phase1_patterns:phase_start');
+      const entry = getPhaseStartEntry('phase1_patterns');
+      if (entry) {
+        void selene(
+          `<p><b>${esc(entry.title)}</b></p><p>${esc(entry.short)}</p><p class="note">${esc(entry.claim_note)}</p>`,
+          380,
+        );
+      }
+    }
+    void selene(`<p>${esc(PHASE1.intro)}</p>`, 320);
+    askPhase1Item();
+  }
+
+  function askPhase1Item() {
+    removeKeyHandler();
+    if (phase1Idx >= TOTAL_PHASE1) {
+      if (btiMode === 'complete') {
+        runPhase2Start();
+      } else {
+        runPhase4Select();
+      }
+      return;
+    }
+
+    const item = PHASE1_ITEMS[phase1Idx];
+    const global = phase1Idx + 1;
+    const total = totalItems(btiMode);
+    void selene(
+      `<p class="msg__counter">${global} of ${total}</p><p class="msg__q">${esc(item.text)}</p>`,
+      360,
+    );
+    clearDock();
+
+    if (phase1Idx > 0) {
+      dockButton('← Back', () => {
+        removeKeyHandler();
+        clearDock();
+        phase1Idx -= 1;
+        delete phase1Answers[PHASE1_ITEMS[phase1Idx].id];
+        askPhase1Item();
+      }, true);
+    }
+
+    const row = document.createElement('div');
+    row.className = 'likert';
+
+    const recordAnswer = (val: number) => {
+      removeKeyHandler();
+      phase1Answers[item.id] = val;
+      const label = SCALE_LABELS[String(val)] ?? String(val);
+      userSays(label);
+      phase1Idx += 1;
+      setProgress(counterText(btiMode), 'In progress');
+      persistProgress('phase1');
+      askPhase1Item();
+    };
+
+    for (let val = 1; val <= 5; val++) {
+      const btn = document.createElement('button');
+      btn.className = 'likert__btn';
+      btn.innerHTML = `<span class="likert__num">${val}</span><span class="likert__label">${esc(SCALE_LABELS[String(val)] ?? '')}</span>`;
+      btn.onclick = () => recordAnswer(val);
+      row.appendChild(btn);
+    }
+    dockEl.appendChild(row);
+    attachKeyHandler(recordAnswer);
+  }
+
+  // ── Phase 2 — Mechanisms (Complete only) ──────────────────────────────
+  function runPhase2Start() {
+    currentPhaseId = 'phase2_mechanisms';
+    setBlockNote(`Phase 2 — ${PHASE2.title}`);
+    enableExplore('phase2_mechanisms');
+
+    // No KB interstitial for phase2_mechanisms (no entry exists) — show phase intro directly
+    void selene(
+      `<p><b>${esc(PHASE2.title)}</b></p><p>${esc(PHASE2.intro)}</p>`,
+      380,
+    );
+    askPhase2Item();
+  }
+
+  function askPhase2Item() {
+    removeKeyHandler();
+    if (phase2Idx >= TOTAL_PHASE2) {
+      runPhase3Start();
+      return;
+    }
+
+    const item = PHASE2_ITEMS[phase2Idx];
+    const global = TOTAL_PHASE1 + phase2Idx + 1;
+    const total = totalItems(btiMode);
+    void selene(
+      `<p class="msg__counter">${global} of ${total}</p><p class="msg__q">${esc(item.text)}</p>` +
+      `<p class="note">1 = ${esc(MECHANISM_SCALE['1'] ?? '')} · 3 = ${esc(MECHANISM_SCALE['3'] ?? '')} · 5 = ${esc(MECHANISM_SCALE['5'] ?? '')}</p>`,
+      360,
+    );
+    clearDock();
+
+    if (phase2Idx > 0) {
+      dockButton('← Back', () => {
+        removeKeyHandler();
+        clearDock();
+        phase2Idx -= 1;
+        delete phase2Answers[PHASE2_ITEMS[phase2Idx].id];
+        askPhase2Item();
+      }, true);
+    } else {
+      // First item of phase2 → back to last item of phase1
+      dockButton('← Back', () => {
+        removeKeyHandler();
+        clearDock();
+        phase1Idx = TOTAL_PHASE1 - 1;
+        delete phase1Answers[PHASE1_ITEMS[phase1Idx].id];
+        currentPhaseId = 'phase1_patterns';
+        enableExplore('phase1_patterns');
+        setBlockNote(`Phase 1 — ${PHASE1.title}`);
+        askPhase1Item();
+      }, true);
+    }
+
+    const row = document.createElement('div');
+    row.className = 'likert';
+
+    const recordAnswer = (val: number) => {
+      removeKeyHandler();
+      phase2Answers[item.id] = val;
+      // Phase 2 anchor labels: 1 and 5 use override labels; 3 uses "Some bonding"; 2/4 bare numbers
+      const label = MECHANISM_SCALE[String(val)] ?? String(val);
+      userSays(label);
+      phase2Idx += 1;
+      setProgress(counterText(btiMode), 'In progress');
+      persistProgress('phase2');
+      askPhase2Item();
+    };
+
+    // Custom scale rendering: anchor labels on 1, 3, 5; bare number on 2, 4
+    for (let val = 1; val <= 5; val++) {
+      const anchorLabel = MECHANISM_SCALE[String(val)] ?? '';
+      const btn = document.createElement('button');
+      btn.className = 'likert__btn';
+      btn.innerHTML = `<span class="likert__num">${val}</span><span class="likert__label">${esc(anchorLabel)}</span>`;
+      btn.onclick = () => recordAnswer(val);
+      row.appendChild(btn);
+    }
+    dockEl.appendChild(row);
+    attachKeyHandler(recordAnswer);
+  }
+
+  // ── Phase 3 — Capacity (Complete only) ────────────────────────────────
+  function runPhase3Start() {
+    currentPhaseId = 'phase3_capacity';
+    setBlockNote(`Phase 3 — ${PHASE3.title}`);
+    enableExplore('phase3_capacity');
+
+    // bti-capacity KB interstitial (mandatory at phase 3 start)
+    if (!seenKbEntries.has('phase3_capacity:phase_start')) {
+      seenKbEntries.add('phase3_capacity:phase_start');
+      const entry = getPhaseStartEntry('phase3_capacity');
+      if (entry) {
+        void selene(
+          `<p><b>${esc(entry.title)}</b></p><p>${esc(entry.short)}</p><p class="note">${esc(entry.claim_note)}</p>`,
+          380,
+        );
+      }
+    }
+    void selene(`<p>${esc(PHASE3.intro)}</p>`, 320);
+    askPhase3Item();
+  }
+
+  function askPhase3Item() {
+    removeKeyHandler();
+    if (phase3Idx >= TOTAL_PHASE3) {
+      runPhase4Select();
+      return;
+    }
+
+    const item = PHASE3_ITEMS[phase3Idx];
+    const global = TOTAL_PHASE1 + TOTAL_PHASE2 + phase3Idx + 1;
+    const total = totalItems(btiMode);
+    void selene(
+      `<p class="msg__counter">${global} of ${total}</p><p class="msg__q">${esc(item.text)}</p>`,
+      360,
+    );
+    clearDock();
+
+    if (phase3Idx > 0) {
+      dockButton('← Back', () => {
+        removeKeyHandler();
+        clearDock();
+        phase3Idx -= 1;
+        delete phase3Answers[PHASE3_ITEMS[phase3Idx].id];
+        askPhase3Item();
+      }, true);
+    } else {
+      // First item of phase3 → back to last item of phase2
+      dockButton('← Back', () => {
+        removeKeyHandler();
+        clearDock();
+        phase2Idx = TOTAL_PHASE2 - 1;
+        delete phase2Answers[PHASE2_ITEMS[phase2Idx].id];
+        currentPhaseId = 'phase2_mechanisms';
+        enableExplore('phase2_mechanisms');
+        setBlockNote(`Phase 2 — ${PHASE2.title}`);
+        askPhase2Item();
+      }, true);
+    }
+
+    const row = document.createElement('div');
+    row.className = 'likert';
+
+    const recordAnswer = (val: number) => {
+      removeKeyHandler();
+      phase3Answers[item.id] = val;
+      const label = SCALE_LABELS[String(val)] ?? String(val);
+      userSays(label);
+      phase3Idx += 1;
+      setProgress(counterText(btiMode), 'In progress');
+      persistProgress('phase3');
+      askPhase3Item();
+    };
+
+    for (let val = 1; val <= 5; val++) {
+      const btn = document.createElement('button');
+      btn.className = 'likert__btn';
+      btn.innerHTML = `<span class="likert__num">${val}</span><span class="likert__label">${esc(SCALE_LABELS[String(val)] ?? '')}</span>`;
+      btn.onclick = () => recordAnswer(val);
+      row.appendChild(btn);
+    }
+    dockEl.appendChild(row);
+    attachKeyHandler(recordAnswer);
+  }
+
+  // ── Phase 4 — Optional domain reflection ──────────────────────────────
+  function runPhase4Select() {
+    removeKeyHandler();
+    currentPhaseId = 'phase1_patterns';
+    setBlockNote('Phase 4 (optional) — belonging across your life');
+    enableExplore('phase1_patterns');
+
+    void selene(
+      `<p><b>Optional — belonging across your life.</b> If you'd like, pick any areas of your life to reflect on briefly. You can skip this entirely.</p>` +
+      `<p class="note">Each one gets two quick ratings: nourishing and constraining. Both can be high.</p>`,
+      420,
+    );
+
+    clearDock();
+    void chain.then(() => {
+      const container = document.createElement('div');
+      container.className = 'ctx-elicit';
+
+      // Domain chips (fixed list, no custom)
+      const chipRow = document.createElement('div');
+      chipRow.className = 'chips';
+      container.appendChild(chipRow);
+
+      const selected: string[] = [...phase4Domains];
+
+      for (const domain of DOMAIN_OPTIONS) {
+        const chip = document.createElement('button');
+        chip.className = 'chip' + (selected.includes(domain) ? ' chip--active' : '');
+        chip.type = 'button';
+        chip.textContent = domain;
+        chip.onclick = () => {
+          const i = selected.indexOf(domain);
+          if (i >= 0) { selected.splice(i, 1); chip.classList.remove('chip--active'); }
+          else { selected.push(domain); chip.classList.add('chip--active'); }
+        };
+        chipRow.appendChild(chip);
+      }
+
+      // Continue button
+      const continueBtn = document.createElement('button');
+      continueBtn.type = 'button';
+      continueBtn.className = 'dock-btn';
+      continueBtn.textContent = 'Rate my selected areas →';
+      continueBtn.onclick = () => {
+        if (!selected.length) return;
+        clearDock();
+        phase4Domains = [...selected];
+        phase4Ratings = phase4Domains.map((domain) => {
+          const existing = phase4Ratings.find((r) => r.domain === domain);
+          return existing ?? { domain };
+        });
+        phase4DomainIdx = 0;
+        phase4ItemKeyIdx = 0;
+        userSays(`Areas to reflect on: ${selected.join(', ')}`);
+        persistProgress('phase4_rate');
+        setBlockNote(`Phase 4 — rating ${phase4Domains.length} areas`);
+        askPhase4Rate(0, 0);
+      };
+      container.appendChild(continueBtn);
+
+      // Skip button
+      const skipBtn = document.createElement('button');
+      skipBtn.type = 'button';
+      skipBtn.className = 'dock-btn dock-btn--ghost';
+      skipBtn.textContent = 'Skip this section';
+      skipBtn.onclick = () => {
+        userSays('Skipping optional section');
+        clearDock();
+        phase4Domains = [];
+        phase4Ratings = [];
+        showResults();
+      };
+      container.appendChild(skipBtn);
+
+      dockEl.appendChild(container);
+    });
+  }
+
+  function askPhase4Rate(domainIdx: number, itemKeyIdx: number) {
+    removeKeyHandler();
+
+    if (domainIdx >= phase4Domains.length) {
+      showResults();
+      return;
+    }
+
+    const domain = phase4Domains[domainIdx];
+    const item = PER_DOMAIN_ITEMS[itemKeyIdx];
+    phase4DomainIdx = domainIdx;
+    phase4ItemKeyIdx = itemKeyIdx;
+
+    void selene(
+      `<p class="msg__counter">${esc(domain)}</p>` +
+      `<p class="msg__q">${esc(item.text)}</p>` +
+      `<p class="note">1 = ${esc(item.low)} · 5 = ${esc(item.high)}</p>`,
+      360,
+    );
+    clearDock();
+
+    const hasPrev = domainIdx > 0 || itemKeyIdx > 0;
+    if (hasPrev) {
+      dockButton('← Back', () => {
+        removeKeyHandler();
+        clearDock();
+        let prevDomain = domainIdx;
+        let prevKey = itemKeyIdx - 1;
+        if (prevKey < 0) {
+          prevDomain -= 1;
+          prevKey = PER_DOMAIN_ITEMS.length - 1;
+        }
+        if (prevDomain >= 0 && phase4Ratings[prevDomain]) {
+          const rk = PER_DOMAIN_ITEMS[prevKey].key;
+          delete (phase4Ratings[prevDomain] as Record<string, unknown>)[rk];
+        }
+        askPhase4Rate(prevDomain, prevKey);
+      }, true);
+    } else {
+      // First item of first domain → back to domain selection
+      dockButton('← Change areas', () => {
+        removeKeyHandler();
+        clearDock();
+        runPhase4Select();
+      }, true);
+    }
+
+    const row = document.createElement('div');
+    row.className = 'likert';
+
+    const recordRating = (val: number) => {
+      removeKeyHandler();
+      if (!phase4Ratings[domainIdx]) phase4Ratings[domainIdx] = { domain };
+      (phase4Ratings[domainIdx] as Record<string, unknown>)[item.key] = val;
+      const label = val === 1 ? item.low : val === 5 ? item.high : String(val);
+      userSays(label);
+
+      const nextKey = itemKeyIdx + 1;
+      if (nextKey >= PER_DOMAIN_ITEMS.length) {
+        persistProgress('phase4_rate');
+        askPhase4Rate(domainIdx + 1, 0);
+      } else {
+        persistProgress('phase4_rate');
+        askPhase4Rate(domainIdx, nextKey);
+      }
+    };
+
+    for (let val = 1; val <= 5; val++) {
+      const anchorLabel = val === 1 ? item.low : val === 5 ? item.high : '';
+      const btn = document.createElement('button');
+      btn.className = 'likert__btn';
+      btn.innerHTML = `<span class="likert__num">${val}</span><span class="likert__label">${esc(anchorLabel)}</span>`;
+      btn.onclick = () => recordRating(val);
+      row.appendChild(btn);
+    }
+    dockEl.appendChild(row);
+    attachKeyHandler(recordRating);
+  }
+
+  // ── Persistence helper ─────────────────────────────────────────────────
+  function persistProgress(phase: BtiResumeRef['phase']) {
+    if (saving && opts.persist && sessionId) {
+      const ref: BtiResumeRef = {
+        mode: btiMode,
+        phase,
+        phase1_idx: phase1Idx,
+        phase1_answers: { ...phase1Answers },
+        phase2_idx: phase2Idx,
+        phase2_answers: { ...phase2Answers },
+        phase3_idx: phase3Idx,
+        phase3_answers: { ...phase3Answers },
+        phase4_domains: [...phase4Domains],
+        phase4_ratings: phase4Ratings.map((r) => ({ ...r })),
+        phase4_domain_idx: phase4DomainIdx,
+        phase4_item_key_idx: phase4ItemKeyIdx,
+      };
+      void opts.persist.saveProgress(sessionId, ref);
+    }
+  }
+
+  // ── Results ────────────────────────────────────────────────────────────
+  function showResults() {
+    removeKeyHandler();
+
+    // Build completed domain ratings (only those with both keys)
+    const completedRatings: BtiDomainRating[] = phase4Ratings
+      .filter((r) => r.nourishing !== undefined && r.constraining !== undefined)
+      .map((r) => ({
+        domain: r.domain,
+        nourishing: r.nourishing as number,
+        constraining: r.constraining as number,
+      }));
+
+    let result: BtiResult;
+    try {
+      result = scoreBti(
+        btiMode ?? 'quick',
+        phase1Answers,
+        phase2Answers,
+        phase3Answers,
+        completedRatings,
+      );
+      btiResult = result;
+    } catch {
+      void selene(`<p>Something went wrong computing that. Let's start over.</p>`);
+      offerEnd();
+      return;
+    }
+
+    setProgress('Complete', 'Complete (this session)');
+    setBlockNote('Reflection');
+
+    renderReportCard(result);
+
+    const summary = btiBoundedSummary(result);
+    for (const para of summary.split('\n\n')) {
+      void selene(`<p>${esc(para)}</p>`, 420);
+    }
+
+    if (opts.persist && saving && sessionId) {
+      void opts.persist.complete(sessionId, result, summary).then(() => {
+        if (opts.persist!.available) {
+          setSessionNote('Reflection saved to your account.');
+          setProgress('Complete', 'Reflection saved');
+        } else {
+          setSessionNote("Saving failed — this reflection wasn't stored.");
+        }
+      });
+    }
+    if (!saving) {
+      void selene(`<p class="note">This reflection wasn't stored (saving is off for this session).</p>`, 400);
+    }
+
+    offerContinue();
+  }
+
+  function renderReportCard(result: BtiResult) {
+    const { phase1: p1, phase2_top, mode } = result;
+    const pct = (n: number) => `${Math.round(n * 100)}%`;
+    const notTypes = getReportFramingEntry();
+
+    const mechanismsHtml =
+      phase2_top && phase2_top.length > 0
+        ? `<p class="report__section-head" style="margin-top:1rem"><b>How you bond — strongest channels</b></p>
+           ${phase2_top.map((m) => `<p><b>${esc(getFacetLabel(m.facet))}</b></p>`).join('')}`
+        : '';
+
+    void selene(
+      `<div class="report">
+        <p class="report__band">Beyond Tribe (BTI) — ${mode === 'complete' ? 'Complete' : 'Quick'}</p>
+        ${notTypes ? `<p class="note" style="margin-bottom:0.6rem">${esc(notTypes.short)}</p>` : ''}
+        <div class="report__sub">
+          <p class="report__section-head"><b>Belonging patterns</b></p>
+          <p><b>${esc(getDimLabel('fusion'))}:</b> ${pct(p1.fusion)}</p>
+          <p><b>${esc(getDimLabel('transactional'))}:</b> ${pct(p1.transactional)}</p>
+          <p><b>${esc(getDimLabel('organic'))}:</b> ${pct(p1.organic)}</p>
+          <p><b>${esc(getDimLabel('autonomous'))}:</b> ${pct(p1.autonomous)}</p>
+          ${mechanismsHtml}
+        </div>
+        <p class="note">${esc(GLOBAL_CLAIM_BOUNDARY)}</p>
+      </div>`,
+      700,
+    );
+  }
+
+  // ── End controls ───────────────────────────────────────────────────────
+  function offerContinue() {
+    void chain.then(() => endControls());
+  }
+
+  function offerEnd() {
+    void chain.then(() => {
+      clearDock();
+      const dash = document.createElement('a');
+      dash.className = 'dock-btn';
+      dash.href = '/dashboard';
+      dash.textContent = 'Back to dashboard';
+      dockEl.appendChild(dash);
+    });
+  }
+
+  function endControls() {
+    if (paused) return;
+    clearDock();
+    if (opts.llm && llmAvailable) {
+      dockButton('Talk with Selene', () => {
+        clearDock();
+        openChat(true);
+      });
+    }
+    offerExploreButton();
+    const dash = document.createElement('a');
+    dash.className = 'dock-btn dock-btn--ghost';
+    dash.href = '/dashboard';
+    dash.textContent = 'Back to dashboard';
+    dockEl.appendChild(dash);
+  }
+
+  // ── Explore Mode ───────────────────────────────────────────────────────
+  function enableExplore(phaseId: string) {
+    if (!exploreBtn) return;
+    const entries = getOnDemandEntries(phaseId);
+    if (!entries.length) { exploreBtn.disabled = true; return; }
+    exploreBtn.disabled = false;
+    exploreBtn.onclick = () => openExplorePanel(phaseId, () => endControls());
+  }
+
+  function offerExploreButton() {
+    const phaseId = currentPhaseId;
+    const entries = getOnDemandEntries(phaseId).filter((e) => !seenKbEntries.has(e.id));
+    if (entries.length) {
+      dockButton('Explore the science', () => openExplorePanel(phaseId, () => endControls()));
+    }
+  }
+
+  function openExplorePanel(phaseId: string, onClose: () => void) {
+    const available = getOnDemandEntries(phaseId).filter((e) => !seenKbEntries.has(e.id));
+    if (!available.length) {
+      void selene(`<p>You've explored all the available topics for this section.</p>`);
+      onClose();
+      return;
+    }
+    void selene(`<p>Ideas from the research — tap to read more.</p>`);
+    clearDock();
+    for (const entry of available) {
+      dockButton(entry.title, () => {
+        clearDock();
+        presentKbEntry(entry, onClose);
+      });
+    }
+    dockButton('Not now', () => { clearDock(); onClose(); }, true);
+  }
+
+  function presentKbEntry(entry: BtiKbEntry, onClose: () => void) {
+    seenKbEntries.add(entry.id);
+    void selene(
+      `<p><b>${esc(entry.title)}</b></p><p>${esc(entry.body)}</p>` +
+      `<p><em>${esc(entry.why_it_matters)}</em></p>` +
+      (entry.researchers.length ? `<p class="note">${esc(entry.researchers.join(' · '))}</p>` : '') +
+      `<p class="note">Source: ${esc(entry.source)}</p>` +
+      `<p class="note">${esc(entry.claim_note)}</p>`,
+      420,
+    );
+    clearDock();
+    void chain.then(() => {
+      dockButton('Close', () => { clearDock(); onClose(); }, true);
+    });
+  }
+
+  // ── Open conversation ──────────────────────────────────────────────────
+  function openChat(first: boolean) {
+    if (first) {
+      void selene(
+        '<p>You can talk with me now — about anything that came up as you worked through this, or wherever you want to go from here.</p>',
+        350,
+      );
+    }
+    clearDock();
+    const ta = document.createElement('textarea');
+    ta.className = 'narrative-input';
+    ta.rows = 3;
+    ta.placeholder = 'Write anything…';
+    dockEl.appendChild(ta);
+    const send = dockButton('Send', () => {
+      const msg = ta.value.trim();
+      if (!msg) { ta.focus(); return; }
+      ta.value = '';
+      send.disabled = true;
+      userSays(msg);
+      void converseTurn(msg);
+    });
+    ta.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) send.click();
+    });
+  }
+
+  async function converseTurn(message: string) {
+    if (!opts.llm || !llmAvailable || paused) {
+      void selene(`<p>${esc(CONVERSE_FALLBACK)}</p>`);
+      openChat(false);
+      return;
+    }
+    const off = typingOn();
+    let result;
+    try {
+      result = await opts.llm.converse(message, conversation);
+    } catch (e) {
+      noteLlmDown(e);
+      off();
+      void selene(`<p>${esc(CONVERSE_FALLBACK)}</p>`);
+      openChat(false);
+      return;
+    }
+    off();
+    if (result.route === 'safety') { safetyPause(result.variant); return; }
+    conversation.push({ role: 'user', text: message });
+    conversation.push({ role: 'selene', text: result.text });
+    void seleneStream(result.text, 300);
+    void chain.then(() => openChat(false));
+  }
+}

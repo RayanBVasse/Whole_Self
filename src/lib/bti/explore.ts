@@ -1,0 +1,60 @@
+/**
+ * BTI Explore Mode knowledge-base loader.
+ *
+ * Schema: same as PFI KB (short / body / why_it_matters / researchers / source / claim_note).
+ * attach_to uses canonical phase keys: phase:phase1_patterns, phase:phase2_mechanisms,
+ * phase:phase3_capacity — matching the item-bank JSON keys exactly.
+ *
+ * Note: phase2_mechanisms has NO KB entry — render with no interstitial.
+ *
+ * Triggers:
+ *   module_start  → bti-intro
+ *   phase_start   → bti-four-patterns (phase1), bti-capacity (phase3)
+ *   on_demand     → all entries
+ *   report        → bti-not-types (shown as framing line in report card, also on-demand)
+ */
+import rawKb from './bti_explore_kb.json';
+
+export interface BtiKbEntry {
+  id: string;
+  attach_to: string[];
+  trigger: string[];
+  title: string;
+  short: string;
+  body: string;
+  why_it_matters: string;
+  researchers: string[];
+  source: string;
+  claim_note: string;
+}
+
+interface RawKb {
+  entries: BtiKbEntry[];
+}
+
+export const BTI_KB_ENTRIES: BtiKbEntry[] = (rawKb as unknown as RawKb).entries;
+
+export function getModuleStartEntry(): BtiKbEntry | undefined {
+  return BTI_KB_ENTRIES.find((e) => e.trigger.includes('module_start'));
+}
+
+export function getPhaseStartEntry(phaseId: string): BtiKbEntry | undefined {
+  return BTI_KB_ENTRIES.find(
+    (e) => e.trigger.includes('phase_start') && e.attach_to.includes(`phase:${phaseId}`),
+  );
+}
+
+/** The "not-types" entry to surface as a framing line at report time. */
+export function getReportFramingEntry(): BtiKbEntry | undefined {
+  return BTI_KB_ENTRIES.find((e) => e.trigger.includes('report'));
+}
+
+export function getOnDemandEntries(phaseOrModuleId: string): BtiKbEntry[] {
+  return BTI_KB_ENTRIES.filter(
+    (e) =>
+      e.trigger.includes('on_demand') &&
+      (e.attach_to.includes(`phase:${phaseOrModuleId}`) ||
+        e.attach_to.includes(`module:${phaseOrModuleId}`) ||
+        e.attach_to.includes('module:BTI')),
+  );
+}

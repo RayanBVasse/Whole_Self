@@ -1,0 +1,411 @@
+{
+  "module": "BTI",
+  "module_title": "Beyond Tribe (BTI)",
+  "version": "v2-author-items",
+  "tier": "author's instrument (Bonding Tribes Index, BBT); exploratory, not externally validated",
+  "source_note": "Items are the author's own, verbatim from the Bonding Tribes Index in 'Belonging Beyond the Tribe' (Vasse). No licensing issue (author IP). The ATTACHMENT SECURITY block (book items 33-42) is DELIBERATELY EXCLUDED for the app — it carries clinical anxiety/avoidance/earned-security indicators and would push the tool into diagnostic territory.",
+  "open_questions_for_author": [
+    "Core item 17 (Organic) is positively worded yet your sheet marks it '[reverse scored]'. Looks like a mismark — confirm intended direction.",
+    "Core reverse-keying is very light (only item 17). Optional: add a few reverse items to reduce yes-saying bias — but that alters your instrument, your call.",
+    "Index set confirmed final: STI, PFI, BTI, CCI, PRI. TOI and EPD were dropped and replaced by PRI; the workbook was an older version."
+  ],
+  "scale": {
+    "min": 1,
+    "max": 5,
+    "labels": {
+      "1": "Strongly disagree",
+      "2": "Disagree",
+      "3": "Neutral / Sometimes true",
+      "4": "Agree",
+      "5": "Strongly agree"
+    }
+  },
+  "assessment_modes": {
+    "quick": "Phase 1 only (32 items) — core bonding pattern.",
+    "complete": "Phases 1-3 (32+12+10=54) — pattern + mechanisms + capacity. (Book's 64-item Complete minus the excluded 10-item attachment block.)"
+  },
+  "framing": "STRICTLY EVENHANDED. The four patterns are leanings, not types; none is better, healthier, or more mature; there is NO developmental arc toward autonomy in the app. Report continuous leanings per dimension; never assign a type; recognition, not diagnosis; no clinical language.",
+  "global_claim_boundary": "Exploratory reflective lenses on how you belong. Not a validated scale, not a personality type, not a diagnosis, not a judgement. People show different patterns in different parts of life and across time.",
+  "disclaimer": "All four patterns have their own strengths and costs. There are no right answers and no better way to belong.",
+  "intro": "This module — Beyond Tribe — looks at how you belong: four patterns of connection (each with its own gifts and costs), the ways you actually bond, and how much relational capacity you have. Rate how true each statement feels. Nothing here is a type or a verdict.",
+  "phase1_patterns": {
+    "title": "Core bonding patterns",
+    "intro": "Rate each statement 1–5. You'll lean toward more than one — that's expected.",
+    "provenance": {
+      "framework": "The Belonging Spectrum — Fusion, Transactional, Organic, Autonomous (Sigma)",
+      "source": "Vasse, Belonging Beyond the Tribe; Bonding Tribes Index",
+      "status": "author's instrument; exploratory",
+      "claim_boundary": "exploratory leanings on four belonging patterns — not a type, not a diagnosis"
+    },
+    "dimensions": {
+      "fusion": "Fusion Tendency (1-8)",
+      "transactional": "Transactional Orientation (9-16)",
+      "organic": "Organic Capacity (17-24)",
+      "autonomous": "Sigma Autonomy (25-32)"
+    },
+    "items": [
+      {
+        "id": "BTI-F-01",
+        "dimension": "fusion",
+        "reverse": false,
+        "text": "When someone in my family/primary group is upset, I feel responsible for making it better even if it's not about me."
+      },
+      {
+        "id": "BTI-F-02",
+        "dimension": "fusion",
+        "reverse": false,
+        "text": "I feel anxious or guilty when I make decisions that my family/group wouldn't approve of, even if those decisions are right for me."
+      },
+      {
+        "id": "BTI-F-03",
+        "dimension": "fusion",
+        "reverse": false,
+        "text": "I often know what my family/group needs from me before they ask, and I provide it automatically."
+      },
+      {
+        "id": "BTI-F-04",
+        "dimension": "fusion",
+        "reverse": false,
+        "text": "My identity feels unstable when I'm physically distant from my primary group or when I spend extended time alone."
+      },
+      {
+        "id": "BTI-F-05",
+        "dimension": "fusion",
+        "reverse": false,
+        "text": "I struggle to say \"no\" to family/group obligations, even when saying yes costs me significantly."
+      },
+      {
+        "id": "BTI-F-06",
+        "dimension": "fusion",
+        "reverse": false,
+        "text": "When describing myself, I naturally reference my role in relation to others (daughter, mother, team member) more than independent traits."
+      },
+      {
+        "id": "BTI-F-07",
+        "dimension": "fusion",
+        "reverse": false,
+        "text": "I feel like I'm betraying my family/group when I pursue interests or relationships they don't understand or approve of."
+      },
+      {
+        "id": "BTI-F-08",
+        "dimension": "fusion",
+        "reverse": false,
+        "text": "The idea of living far from my family/primary community creates significant anxiety, even if I have good reasons to move."
+      },
+      {
+        "id": "BTI-T-09",
+        "dimension": "transactional",
+        "reverse": false,
+        "text": "At work or in professional settings, I carefully monitor how I'm being perceived and adjust my behavior to maintain a positive image."
+      },
+      {
+        "id": "BTI-T-10",
+        "dimension": "transactional",
+        "reverse": false,
+        "text": "I often feel like I'm performing a version of myself rather than being spontaneous, even in supposedly relaxed social settings."
+      },
+      {
+        "id": "BTI-T-11",
+        "dimension": "transactional",
+        "reverse": false,
+        "text": "I keep track (consciously or unconsciously) of what I give vs. what I receive in relationships, and I feel resentful when the balance feels off."
+      },
+      {
+        "id": "BTI-T-12",
+        "dimension": "transactional",
+        "reverse": false,
+        "text": "My sense of self-worth fluctuates based on external achievements, feedback, or validation from others."
+      },
+      {
+        "id": "BTI-T-13",
+        "dimension": "transactional",
+        "reverse": false,
+        "text": "I have different \"versions\" of myself in different contexts (work, family, friends, online) and these versions don't always feel connected."
+      },
+      {
+        "id": "BTI-T-14",
+        "dimension": "transactional",
+        "reverse": false,
+        "text": "After social interactions, I often replay what I said and evaluate whether I \"performed\" well or made a good impression."
+      },
+      {
+        "id": "BTI-T-15",
+        "dimension": "transactional",
+        "reverse": false,
+        "text": "I struggle to relax or \"just be\" without feeling like I should be productive or useful in some way."
+      },
+      {
+        "id": "BTI-T-16",
+        "dimension": "transactional",
+        "reverse": false,
+        "text": "I find myself adjusting my opinions, interests, or presentation of self based on what I think others expect or want from me."
+      },
+      {
+        "id": "BTI-O-17",
+        "dimension": "organic",
+        "reverse": true,
+        "text": "I have relationships where I can be completely myself—no performance, no editing, no fear of judgment.",
+        "flag": "marked reverse-scored in source but positively worded — confirm direction"
+      },
+      {
+        "id": "BTI-O-18",
+        "dimension": "organic",
+        "reverse": false,
+        "text": "I can disagree with people I'm close to without the relationship feeling threatened."
+      },
+      {
+        "id": "BTI-O-19",
+        "dimension": "organic",
+        "reverse": false,
+        "text": "I have friendships or partnerships where both people can be vulnerable without it creating imbalance or obligation."
+      },
+      {
+        "id": "BTI-O-20",
+        "dimension": "organic",
+        "reverse": false,
+        "text": "There are people in my life who know me as I actually am, not as I present myself to be."
+      },
+      {
+        "id": "BTI-O-21",
+        "dimension": "organic",
+        "reverse": false,
+        "text": "I can ask for help or support without feeling like I'm creating debt or obligation."
+      },
+      {
+        "id": "BTI-O-22",
+        "dimension": "organic",
+        "reverse": false,
+        "text": "I trust that the people closest to me will stay even when I'm struggling, difficult, or not at my best."
+      },
+      {
+        "id": "BTI-O-23",
+        "dimension": "organic",
+        "reverse": false,
+        "text": "My close relationships feel reciprocal—both people give and receive naturally, without keeping score."
+      },
+      {
+        "id": "BTI-O-24",
+        "dimension": "organic",
+        "reverse": false,
+        "text": "I can tolerate being alone without feeling abandoned or disconnected from the people I care about."
+      },
+      {
+        "id": "BTI-A-25",
+        "dimension": "autonomous",
+        "reverse": false,
+        "text": "I have a strong sense of who I am independent of my relationships, roles, or group memberships."
+      },
+      {
+        "id": "BTI-A-26",
+        "dimension": "autonomous",
+        "reverse": false,
+        "text": "I'm comfortable with solitude and use it intentionally to restore myself, not as a retreat from failed connection."
+      },
+      {
+        "id": "BTI-A-27",
+        "dimension": "autonomous",
+        "reverse": false,
+        "text": "I choose my connections deliberately rather than maintaining relationships out of obligation or habit."
+      },
+      {
+        "id": "BTI-A-28",
+        "dimension": "autonomous",
+        "reverse": false,
+        "text": "I can be deeply present with others without losing my sense of self or feeling like I need to merge."
+      },
+      {
+        "id": "BTI-A-29",
+        "dimension": "autonomous",
+        "reverse": false,
+        "text": "I'm selective about who I let close, not because I'm afraid of intimacy but because I value my autonomy and protect my energy."
+      },
+      {
+        "id": "BTI-A-30",
+        "dimension": "autonomous",
+        "reverse": false,
+        "text": "I don't need constant contact or validation from others to feel secure in my relationships."
+      },
+      {
+        "id": "BTI-A-31",
+        "dimension": "autonomous",
+        "reverse": false,
+        "text": "I'm willing to be misunderstood or not universally liked if it means staying true to my values and boundaries."
+      },
+      {
+        "id": "BTI-A-32",
+        "dimension": "autonomous",
+        "reverse": false,
+        "text": "My identity feels stable whether I'm alone or with others—connection is an extension of my self, not the source of it."
+      }
+    ]
+  },
+  "phase2_mechanisms": {
+    "title": "How you bond",
+    "intro": "Not better or worse ways, just yours. 1 = doesn't create bonding for me · 3 = some · 5 = how I most deeply bond.",
+    "scale_override": {
+      "1": "Not how I bond",
+      "3": "Some bonding",
+      "5": "How I most deeply bond"
+    },
+    "provenance": {
+      "construct": "Bonding mechanisms (channels of connection)",
+      "source": "Vasse, Belonging Beyond the Tribe",
+      "status": "exploratory; descriptive (no good/bad)",
+      "claim_boundary": "a descriptive map of how you connect — no channel is superior"
+    },
+    "items": [
+      {
+        "id": "BTI-BM-43",
+        "facet": "emotional_disclosure",
+        "text": "Emotional disclosure & processing — I feel closest to people when we've shared vulnerabilities, talked about feelings, processed difficult experiences together."
+      },
+      {
+        "id": "BTI-BM-44",
+        "facet": "collaborative_activity",
+        "text": "Collaborative activity — I feel closest to people when we've worked on projects together, built something, solved problems side by side."
+      },
+      {
+        "id": "BTI-BM-45",
+        "facet": "intellectual_exchange",
+        "text": "Intellectual exchange — I feel closest to people when we've had deep conversations about ideas, debated concepts, explored complex topics together."
+      },
+      {
+        "id": "BTI-BM-46",
+        "facet": "physical_presence",
+        "text": "Physical presence & co-regulation — I feel closest to people when we've spent extended time together in person, even without much talking."
+      },
+      {
+        "id": "BTI-BM-47",
+        "facet": "playful_interaction",
+        "text": "Playful interaction — I feel closest to people when we've laughed together, been silly, teased each other, shared humor and joy."
+      },
+      {
+        "id": "BTI-BM-48",
+        "facet": "ritual_routine",
+        "text": "Ritual & routine — I feel closest to people through repeated shared experiences: weekly dinners, annual traditions, predictable rhythms."
+      },
+      {
+        "id": "BTI-BM-49",
+        "facet": "mutual_support",
+        "text": "Mutual support during hardship — I feel closest to people when we've been there for each other during difficult times, not when things are easy."
+      },
+      {
+        "id": "BTI-BM-50",
+        "facet": "aesthetic_resonance",
+        "text": "Aesthetic resonance — I feel closest to people when we share taste in art, music, beauty, or recognize each other's aesthetic sensibility."
+      },
+      {
+        "id": "BTI-BM-51",
+        "facet": "narrative_cocreation",
+        "text": "Narrative co-creation — I feel closest to people when we've built shared history, tell stories about \"our\" experiences, and have inside references."
+      },
+      {
+        "id": "BTI-BM-52",
+        "facet": "physical_synchrony",
+        "text": "Physical synchrony & movement — I feel closest to people when we've moved together: dancing, hiking, sports, any activity where our bodies sync up."
+      },
+      {
+        "id": "BTI-BM-53",
+        "facet": "digital_connection",
+        "text": "Digital connection — I feel closest to people through text, voice notes, sharing links/content, staying connected through screens across distance."
+      },
+      {
+        "id": "BTI-BM-54",
+        "facet": "spiritual_alignment",
+        "text": "Spiritual alignment — I feel closest to people when we share meaning, purpose, values, or transcendent experiences."
+      }
+    ]
+  },
+  "phase3_capacity": {
+    "title": "Relational capacity",
+    "intro": "Not which pattern you are, but how much connection your system can hold. Rate 1–5. Descriptive only.",
+    "provenance": {
+      "construct": "Relational capacity — bandwidth/depth, dyadic vs group, autonomy & recovery",
+      "source": "Vasse, Belonging Beyond the Tribe (attachment layer excluded)",
+      "status": "exploratory; descriptive self-report",
+      "claim_boundary": "a descriptive picture of your relational bandwidth — not a limit imposed on you"
+    },
+    "items": [
+      {
+        "id": "BTI-CAP-55",
+        "facet": "bandwidth_depth",
+        "text": "I can genuinely care about and track the lives of 10+ people simultaneously without feeling overwhelmed."
+      },
+      {
+        "id": "BTI-CAP-56",
+        "facet": "bandwidth_depth",
+        "text": "I max out at 2-3 deep relationships—beyond that, I'm overextended and people start feeling like obligations."
+      },
+      {
+        "id": "BTI-CAP-57",
+        "facet": "bandwidth_depth",
+        "text": "I can go very deep with people emotionally without burning out, even if those connections are intense."
+      },
+      {
+        "id": "BTI-CAP-58",
+        "facet": "bandwidth_depth",
+        "text": "I need my relationships to be relatively low-intensity. High emotional processing exhausts me quickly, even with people I care about."
+      },
+      {
+        "id": "BTI-CAP-59",
+        "facet": "bandwidth_depth",
+        "text": "I prefer having many loose connections (10-20 people I see occasionally) rather than a few very deep ones."
+      },
+      {
+        "id": "BTI-CAP-60",
+        "facet": "dyadic_group",
+        "text": "I strongly prefer one-on-one interaction. Group settings—even with people I like—drain me or feel superficial."
+      },
+      {
+        "id": "BTI-CAP-61",
+        "facet": "dyadic_group",
+        "text": "I come alive in group settings. One-on-one conversations can feel too intense or claustrophobic."
+      },
+      {
+        "id": "BTI-CAP-62",
+        "facet": "dyadic_group",
+        "text": "I'm equally comfortable in dyadic and group contexts—I can toggle between them without either feeling draining."
+      },
+      {
+        "id": "BTI-CAP-63",
+        "facet": "autonomy_recovery",
+        "text": "After social interaction, I need substantial alone time to recover. The more intense the interaction, the longer I need."
+      },
+      {
+        "id": "BTI-CAP-64",
+        "facet": "autonomy_recovery",
+        "text": "I can socialize multiple days in a row without needing recovery time. Connection energizes me rather than depletes me."
+      }
+    ]
+  },
+  "phase4_domains_optional": {
+    "title": "Belonging across your life (optional)",
+    "note": "App addition, not from the book's instrument. Light per-domain reflection. Skippable.",
+    "domains": {
+      "min": 0,
+      "max": 5,
+      "allow_skip": true,
+      "options": [
+        "Family",
+        "Work / colleagues",
+        "Close friendships",
+        "Romantic relationship",
+        "A community or group I belong to"
+      ]
+    },
+    "per_domain_items": [
+      {
+        "key": "nourishing",
+        "text": "In this part of my life, belonging feels nourishing.",
+        "low": "Not at all",
+        "high": "Very much"
+      },
+      {
+        "key": "constraining",
+        "text": "In this part of my life, belonging feels constraining.",
+        "low": "Not at all",
+        "high": "Very much"
+      }
+    ]
+  }
+}

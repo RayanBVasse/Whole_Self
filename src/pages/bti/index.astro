@@ -1,0 +1,102 @@
+---
+/**
+ * /bti — Beyond Tribe (BTI) reading-room with Selene.
+ *
+ * Multi-phase intake: 32 pattern items (Phase 1) + [Complete] 12 mechanism
+ * items (Phase 2) + 10 capacity items (Phase 3) + optional domain reflection
+ * (Phase 4) → bounded report → open chat.
+ *
+ * Same auth gate as /pri, /cci, /pfi: redirect to /login if no session.
+ * Same two safety walls: /api/bti/gate (Wall 1) + server-side refusal filter
+ * (Wall 2) on every generation.
+ * BTI has no custom free-text labels — Wall 1 is only used for chat messages.
+ */
+import RoomLayout from '../../layouts/RoomLayout.astro';
+import BtiShell from '../../components/BtiShell.astro';
+---
+
+<RoomLayout
+  title="Whole Self — Beyond Tribe"
+  description="Your Beyond Tribe reading-room with Selene."
+  pathname="/bti"
+>
+  <div id="room-loading" class="room-loading">Loading…</div>
+  <div id="room-wrap" hidden>
+    <BtiShell />
+  </div>
+</RoomLayout>
+
+<script>
+  import { getSupabaseBrowser, adoptTokensFromUrl } from '../../lib/supabaseBrowser';
+  import { initBtiRoom, LlmDisabledError, type BtiLlm, type RoomGate } from '../../lib/bti/btiUi';
+  import { createBtiPersistence } from '../../lib/bti/persistence';
+
+  const supabase = getSupabaseBrowser();
+  const loadingEl = document.getElementById('room-loading')!;
+  const wrapEl = document.getElementById('room-wrap')!;
+  const toLogin = () => window.location.replace('/login?next=/bti');
+
+  /** Wall 1 — deterministic crisis gate. */
+  function createGate(getToken: () => Promise<string | null>): RoomGate {
+    return async (text: string) => {
+      const token = await getToken();
+      if (!token) throw new Error('no_session');
+      const res = await fetch('/api/bti/gate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ text }),
+      });
+      if (!res.ok) throw new Error(`gate_${res.status}`);
+      return res.json();
+    };
+  }
+
+  /** Open conversation with Selene — available after the report. */
+  function createLlmAdapter(getToken: () => Promise<string | null>): BtiLlm {
+    let turn = 0;
+    return {
+      converse: async (message, history) => {
+        const token = await getToken();
+        if (!token) throw new Error('no_session');
+        const res = await fetch('/api/bti/converse', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+          body: JSON.stringify({ message, history, turn: turn++ }),
+        });
+        if (res.status === 503) throw new LlmDisabledError('llm_disabled');
+        if (!res.ok) throw new Error(`api_${res.status}`);
+        return res.json();
+      },
+    };
+  }
+
+  if (!supabase) {
+    toLogin();
+  } else {
+    (async () => {
+      await adoptTokensFromUrl(supabase);
+      const { data } = await supabase.auth.getSession();
+      if (!data.session) {
+        toLogin();
+        return;
+      }
+      loadingEl.hidden = true;
+      wrapEl.hidden = false;
+      const getToken = async () =>
+        (await supabase.auth.getSession()).data.session?.access_token ?? null;
+      initBtiRoom({
+        email: data.session.user?.email ?? 'your account',
+        persist: createBtiPersistence(supabase, data.session.user.id),
+        gate: createGate(getToken),
+        llm: import.meta.env.PUBLIC_WSAI_LLM === '1' ? createLlmAdapter(getToken) : undefined,
+        onLogout: async () => {
+          await supabase.auth.signOut();
+          toLogin();
+        },
+      });
+    })();
+    supabase.auth.onAuthStateChange((_e, session) => {
+      if (!session) toLogin();
+    });
+  }
+</script>

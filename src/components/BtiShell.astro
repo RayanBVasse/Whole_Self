@@ -1,0 +1,68 @@
+---
+/**
+ * BtiShell — static markup for the Beyond Tribe (BTI) reading-room.
+ *
+ * Multi-phase flow: Mode choice → Phase 1 (32 bonding-pattern items) →
+ * [Complete] Phase 2 (12 mechanism items) → [Complete] Phase 3 (10 capacity items) →
+ * Phase 4 optional (domain chip selection + dual rating) → bounded report → open chat.
+ *
+ * Dynamic behaviour lives in src/lib/bti/btiUi.ts, wired by pages/bti/index.astro.
+ */
+---
+
+<div class="room-shell" id="room-shell" data-theme="light">
+  <header class="room-top">
+    <span class="room-top__brand">Whole Self · Reading-room — Beyond Tribe, with <em>Selene</em></span>
+    <span class="room-top__sub">Scripted guide · v1</span>
+    <div class="room-top__actions">
+      <button class="room-ctl" id="rm-theme" type="button">Switch to dark</button>
+      <a class="room-ctl" href="/dashboard">← Dashboard</a>
+      <button class="room-ctl" id="rm-logout" type="button">Log out</button>
+    </div>
+  </header>
+
+  <div class="room-cols">
+    <aside class="room-side" aria-label="Room information">
+      <div class="side-block">
+        <h3>Account</h3>
+        <p>Signed in as <b id="side-email">…</b></p>
+        <p><a class="side-link" href="/portrait">Your self-portrait →</a></p>
+      </div>
+
+      <div class="side-block">
+        <h3>Room state</h3>
+        <p class="side-kv"><span>Module</span> <b>Beyond Tribe (BTI)</b></p>
+        <p class="side-kv"><span>Progress</span> <b id="side-progress">—</b></p>
+        <p class="side-kv"><span>Status</span> <b id="side-status">Not started</b></p>
+        <p class="side-note" id="side-block-note">Mode selection → Phase 1 — bonding patterns</p>
+      </div>
+
+      <div class="side-block">
+        <h3>Explore</h3>
+        <button class="side-btn" id="side-explore" type="button" disabled>Curious?</button>
+        <p class="side-note">Ideas from the science of belonging — available during and after the questionnaire.</p>
+      </div>
+
+      <div class="side-block">
+        <h3>Support</h3>
+        <p>If you're struggling or in crisis, you can reach a real person any time. <a class="side-link" href="/support">Find support →</a></p>
+        <ul class="side-links">
+          <li><a href="/disclaimer">Disclaimer</a></li>
+          <li><a href="/terms">Terms &amp; Conditions</a></li>
+          <li><a href="/privacy">Privacy Policy</a></li>
+        </ul>
+      </div>
+
+      <div class="side-block">
+        <h3>Session</h3>
+        <button class="side-btn" id="side-restart" type="button">Start over</button>
+        <p class="side-note" id="side-session-note">Checking saving…</p>
+      </div>
+    </aside>
+
+    <main class="room-chat">
+      <div id="convo" class="convo" aria-live="polite"></div>
+      <div id="dock" class="dock"></div>
+    </main>
+  </div>
+</div>
