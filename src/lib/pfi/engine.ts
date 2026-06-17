@@ -231,7 +231,7 @@ const FACET_META: Record<string, { label: string; high: string; low: string }> =
   },
   audience_awareness: {
     label: 'Audience awareness',
-    high: 'you're usually conscious of how you're coming across',
+    high: "you're usually conscious of how you're coming across",
     low:  'you rarely give much thought to how others are perceiving you',
   },
   cross_context_consistency: {
