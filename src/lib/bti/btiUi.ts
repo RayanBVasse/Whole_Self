@@ -30,6 +30,7 @@ import {
   TOTAL_PHASE3,
   TOTAL_COMPLETE,
   GLOBAL_CLAIM_BOUNDARY,
+  BIG_FIVE_NOTE,
   MODULE_INTRO,
   DISCLAIMER,
   PHASE1,
@@ -39,6 +40,7 @@ import {
   SCALE_LABELS,
   scoreBti,
   btiBoundedSummary,
+  selectFollowups,
   getDimLabel,
   getFacetLabel,
   BTI_ENGINE_VERSION,
@@ -55,6 +57,7 @@ import {
   type BtiKbEntry,
 } from './explore';
 import type { BtiPersistenceAdapter, BtiResumeRef } from './persistence';
+import { PROVENANCE } from './provenance';
 
 // ── Types ──────────────────────────────────────────────────────────────────
 
@@ -210,6 +213,16 @@ export function initBtiRoom(opts: BtiRoomOptions): void {
       scrollDown();
     });
   }
+
+  function eduNote(itemId: string): Promise<void> {
+    const p = PROVENANCE[itemId];
+    if (!p) return Promise.resolve();
+    return enqueue(async () => {
+      await sleep(160);
+      appendNow('msg--edu', `<b>${esc(p.construct)}</b> · ${esc(p.source)} — ${p.note}`);
+    });
+  }
+
 
   const clearDock = () => { dockEl.innerHTML = ''; };
 
@@ -648,6 +661,7 @@ export function initBtiRoom(opts: BtiRoomOptions): void {
       phase1Answers[item.id] = val;
       const label = SCALE_LABELS[String(val)] ?? String(val);
       userSays(label);
+      void eduNote(item.id);
       phase1Idx += 1;
       setProgress(counterText(btiMode), 'In progress');
       persistProgress('phase1');
@@ -727,6 +741,7 @@ export function initBtiRoom(opts: BtiRoomOptions): void {
       // Phase 2 anchor labels: 1 and 5 use override labels; 3 uses "Some bonding"; 2/4 bare numbers
       const label = MECHANISM_SCALE[String(val)] ?? String(val);
       userSays(label);
+      void eduNote(item.id);
       phase2Idx += 1;
       setProgress(counterText(btiMode), 'In progress');
       persistProgress('phase2');
@@ -813,6 +828,7 @@ export function initBtiRoom(opts: BtiRoomOptions): void {
       phase3Answers[item.id] = val;
       const label = SCALE_LABELS[String(val)] ?? String(val);
       userSays(label);
+      void eduNote(item.id);
       phase3Idx += 1;
       setProgress(counterText(btiMode), 'In progress');
       persistProgress('phase3');
@@ -1047,6 +1063,10 @@ export function initBtiRoom(opts: BtiRoomOptions): void {
       void selene(`<p>${esc(para)}</p>`, 420);
     }
 
+    for (const fu of selectFollowups(result)) {
+      void selene(`<p class="msg__q">${esc(fu.question)}</p>`, 400);
+    }
+
     if (opts.persist && saving && sessionId) {
       void opts.persist.complete(sessionId, result, summary).then(() => {
         if (opts.persist!.available) {
@@ -1088,6 +1108,7 @@ export function initBtiRoom(opts: BtiRoomOptions): void {
           ${mechanismsHtml}
         </div>
         <p class="note">${esc(GLOBAL_CLAIM_BOUNDARY)}</p>
+        <p class="note" style="margin-top:0.6rem"><b>Big Five context:</b> ${esc(BIG_FIVE_NOTE)}</p>
       </div>`,
       700,
     );

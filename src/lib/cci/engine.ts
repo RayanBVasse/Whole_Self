@@ -261,3 +261,105 @@ export function cciBoundedSummary(result: CciResult): string {
   lines.push(GLOBAL_CLAIM_BOUNDARY);
   return lines.join('\n\n');
 }
+
+// ── Follow-up questions (KB-signal-based) ─────────────────────────────────
+
+export interface Followup {
+  priority: number;
+  id: string;
+  question: string;
+  reason: string;
+}
+
+/** Max follow-up questions surfaced per session. Capped at 2 (no narrative anchor). */
+export const MAX_FOLLOWUPS = 2;
+
+interface CciFollowupRule {
+  priority: number;
+  id: string;
+  question: string | ((r: CciResult) => string);
+  reason: string;
+  when(r: CciResult): boolean;
+}
+
+const CCI_FOLLOWUP_TABLE: CciFollowupRule[] = [
+  {
+    priority: 1,
+    id: 'CCI_no_home',
+    question: "Your scores suggest belonging to a clear cultural home felt uncertain. Is that feeling tied to a particular period of your life, or more continuous?",
+    reason: 'low belonging — uncertainty about cultural home worth exploring',
+    when: (r) => r.section2 !== null && r.section2.belonging < 0.35,
+  },
+  {
+    priority: 1,
+    id: 'CCI_bic_tension',
+    question: "Your multicultural scores suggest your cultural identities may feel more in tension than blended. When does that tension show up most clearly?",
+    reason: 'low bicultural_integration — separation/assimilation rather than integration pattern',
+    when: (r) => r.section2 !== null && r.section2.bicultural_integration < 0.35,
+  },
+  {
+    priority: 2,
+    id: 'CCI_hi_ind_lo_int',
+    question: "You scored high on defining yourself as an individual, lower on group-based self-sense. Are there relationships or settings where the pull toward belonging surprises you?",
+    reason: 'high independent / low interdependent — I-pole dominant',
+    when: (r) => r.section1.independent >= 0.6 && r.section1.interdependent <= 0.35,
+  },
+  {
+    priority: 2,
+    id: 'CCI_hi_int_lo_ind',
+    question: "Your sense of self is closely tied to your relationships and group membership. Are there moments when a more separate, individual 'you' feels missing or hard to locate?",
+    reason: 'high interdependent / low independent — We-pole dominant',
+    when: (r) => r.section1.interdependent >= 0.6 && r.section1.independent <= 0.35,
+  },
+  {
+    priority: 3,
+    id: 'CCI_harmony_vertical',
+    question: "Both protecting harmony and respecting hierarchy show up strongly. When they pull in different directions — keeping the peace vs. following the chain — which tends to give?",
+    reason: 'high harmony_face + high vertical_orientation — possible internal tension',
+    when: (r) => r.section1.harmony_face >= 0.6 && r.section1.vertical_orientation >= 0.6,
+  },
+  {
+    priority: 3,
+    id: 'CCI_heritage_host_gap',
+    question: "Heritage maintenance and host-culture engagement sit quite far apart in your scores. Does that gap feel like a deliberate balance, or a source of friction?",
+    reason: 'wide heritage_maintenance / host_engagement asymmetry',
+    when: (r) =>
+      r.section2 !== null &&
+      Math.abs(r.section2.heritage_maintenance - r.section2.host_engagement) >= 0.35,
+  },
+  {
+    priority: 4,
+    id: 'CCI_frame_low',
+    question: "Shifting naturally between cultural styles — frame-switching — scored lower for you. Does moving between different cultural contexts take deliberate effort?",
+    reason: 'low frame_switching — context-switching may be costly',
+    when: (r) => r.section2 !== null && r.section2.frame_switching <= 0.35,
+  },
+  {
+    priority: 5,
+    id: 'CCI_open',
+    question: "Something from those statements that surprised you, or rang especially true for your particular life?",
+    reason: 'fallback',
+    when: () => true,
+  },
+];
+
+export function selectFollowups(result: CciResult): Followup[] {
+  const cands = CCI_FOLLOWUP_TABLE
+    .filter((r) => r.when(result))
+    .map((r) => ({
+      priority: r.priority,
+      id: r.id,
+      question: typeof r.question === 'function' ? r.question(result) : r.question,
+      reason: r.reason,
+    }));
+  cands.sort((a, b) => a.priority - b.priority);
+  return cands.slice(0, MAX_FOLLOWUPS);
+}
+
+// ── Cross-instrument context ───────────────────────────────────────────────
+
+export const BIG_FIVE_NOTE =
+  'Weak Big Five overlap. Cross-cultural orientation is shaped primarily by cultural upbringing, migration, and social context — not personality trait variance. Openness to Experience may weakly correlate with integration strategies and frame-switching readiness. No other Big Five factor is meaningfully predictive of CCI dimensions.';
+
+export const WS_RELATIONSHIP =
+  'CCI situates the self in cultural context — revealing which features of a person\'s orientation are cultural rather than dispositional. In the Whole Self model, it is the context frame: the same inner life can express very differently depending on cultural wiring.';

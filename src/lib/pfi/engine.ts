@@ -336,3 +336,94 @@ export function pfiBoundedSummary(result: PfiResult): string {
   lines.push(GLOBAL_CLAIM_BOUNDARY);
   return lines.join('\n\n');
 }
+
+// ── Follow-up questions (KB-signal-based) ─────────────────────────────────
+
+export interface Followup {
+  priority: number;
+  id: string;
+  question: string;
+  reason: string;
+}
+
+/** Max follow-up questions surfaced per session. Capped at 2 (no narrative anchor). */
+export const MAX_FOLLOWUPS = 2;
+
+interface PfiFollowupRule {
+  priority: number;
+  id: string;
+  question: string | ((r: PfiResult) => string);
+  reason: string;
+  when(r: PfiResult): boolean;
+}
+
+const PFI_FOLLOWUP_TABLE: PfiFollowupRule[] = [
+  {
+    priority: 1,
+    id: 'PFI_least_me',
+    question: (r) => `You felt least like yourself in "${r.indices.least_me_context}". What happens there that creates that gap?`,
+    reason: 'named least_me_context — specific anchor for reflection on presentation strain',
+    when: (r) => !!r.indices.least_me_context && r.indices.context_count >= 2,
+  },
+  {
+    priority: 2,
+    id: 'PFI_effort_gap',
+    question: "Keeping up how you present yourself takes real effort — and you also notice a gap between who you show and who you are. Does the effort feel like it's bridging that gap, or more like it's maintaining it?",
+    reason: 'high presentation_effort + high felt_alignment — potential ongoing strain',
+    when: (r) => r.phase1_facets.presentation_effort >= 0.6 && r.phase1_facets.felt_alignment >= 0.55,
+  },
+  {
+    priority: 2,
+    id: 'PFI_variability_strain',
+    question: "You show quite different sides in different settings, and a gap between shown self and real self is notable. Is that variation a choice in each setting, or does some of it feel more obligatory?",
+    reason: 'high persona_variability + high felt_alignment — variation may carry a cost',
+    when: (r) => r.indices.persona_variability >= 0.9 && r.phase1_facets.felt_alignment >= 0.55,
+  },
+  {
+    priority: 3,
+    id: 'PFI_monitor_consistent',
+    question: "You're highly attuned to reading rooms and adapting — yet the self different audiences see is largely the same person. How do you hold that?",
+    reason: 'high self_monitoring + high cross_context_consistency — stable-adapter profile worth surfacing',
+    when: (r) =>
+      r.phase1_facets.self_monitoring >= 0.65 &&
+      r.phase1_facets.cross_context_consistency >= 0.65,
+  },
+  {
+    priority: 3,
+    id: 'PFI_most_me',
+    question: (r) => `You felt most like yourself in "${r.indices.most_me_context}". What does that setting make possible that others don't?`,
+    reason: 'named most_me_context — explore conditions under which authenticity feels available',
+    when: (r) =>
+      !!r.indices.most_me_context &&
+      r.indices.context_count >= 2 &&
+      !!r.indices.least_me_context,
+  },
+  {
+    priority: 4,
+    id: 'PFI_open',
+    question: "Looking across all your settings — is there one the results surprised you on, or that you'd want to sit with more?",
+    reason: 'fallback',
+    when: () => true,
+  },
+];
+
+export function selectFollowups(result: PfiResult): Followup[] {
+  const cands = PFI_FOLLOWUP_TABLE
+    .filter((r) => r.when(result))
+    .map((r) => ({
+      priority: r.priority,
+      id: r.id,
+      question: typeof r.question === 'function' ? r.question(result) : r.question,
+      reason: r.reason,
+    }));
+  cands.sort((a, b) => a.priority - b.priority);
+  return cands.slice(0, MAX_FOLLOWUPS);
+}
+
+// ── Cross-instrument context ───────────────────────────────────────────────
+
+export const BIG_FIVE_NOTE =
+  'Weak to moderate Big Five overlap on the self-monitoring facet only. Self-monitoring (Snyder, 1974) has been linked to Extraversion (moderate) and Openness (weak). Presentation effort may correlate with Neuroticism. However, self-monitoring is a behavioural tendency — how much you adapt to context — not a dispositional trait; the constructs are meaningfully distinct.';
+
+export const WS_RELATIONSHIP =
+  'PFI describes the contextual faces of the self — the personas deployed across different settings. Together with STI (the solitary self) and PRI (inner life), it frames the self as a system with an inside and multiple outsides. PFI is the interface layer: how the interior is filtered and presented to the social world.';

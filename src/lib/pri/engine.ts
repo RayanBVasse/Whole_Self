@@ -1,15 +1,16 @@
 /**
  * PRI (Inner Life) scoring engine — deterministic, no LLM.
  *
- * Item bank loaded from pri_items.json (71 original statements across 4 sections).
+ * Item bank loaded from pri_items.json (76 original statements across 5 sections).
  * All items are original wording inspired by the cited constructs — not verbatim
  * PRLQ / 5DC / SRIS / narrative-coding scheme items. See json for provenance.
  *
- * Four sections reported IN PARALLEL (not one composite — Bounded Report Contract):
- *   Section 1 · Psychological Richness   18 items  PRI-R-*
- *   Section 2 · Curiosity                20 items  PRI-C-*  (5 facets)
- *   Section 3 · Self-Reflection & Insight 16 items PRI-S-*  (2 facets)
- *   Section 4 · Narrative Identity        17 items PRI-N-*  (6 facets)
+ * Five sections — four in the composite, narrative identity reserved for synthesis layer:
+ *   Section 1 · Psychological Richness    18 items  PRI-R-*
+ *   Section 2 · Curiosity                 20 items  PRI-C-*  (5 facets)
+ *   Section 3 · Self-Reflection & Insight 16 items  PRI-S-*  (2 facets)
+ *   Section 4 · Narrative Identity        17 items  PRI-N-*  (6 facets)  [synthesis layer]
+ *   Section 5 · Emotional Granularity      5 items  PRI-EG-* (self-report anchor; Channel-2 primary)
  *
  * Reverse scoring: items with reverse:true scored as (6 - raw_value).
  * Bands are exploratory — no published norms backing these thresholds.
@@ -40,7 +41,8 @@ interface RawSection {
   title: string;
   intro: string;
   provenance: RawProvenance;
-  curious: string;
+  curious?: string;
+  measurement_note?: string;
   items: RawItem[];
 }
 
@@ -80,7 +82,7 @@ export const SCALE_LABELS: Record<string, string> = bank.scale.labels;
 export const GLOBAL_CLAIM_BOUNDARY: string = bank.global_claim_boundary;
 export const MODULE_INTRO: string = bank.intro;
 
-/** All 71 items in section order, each tagged with sectionId + sectionOrder. */
+/** All 76 items in section order, each tagged with sectionId + sectionOrder. */
 export const ALL_PRI_ITEMS: PriItem[] = PRI_SECTIONS.flatMap((sec) =>
   sec.items.map((item) => ({
     id: item.id,
@@ -92,7 +94,7 @@ export const ALL_PRI_ITEMS: PriItem[] = PRI_SECTIONS.flatMap((sec) =>
   })),
 );
 
-export const TOTAL_ITEMS = ALL_PRI_ITEMS.length; // 71
+export const TOTAL_ITEMS = ALL_PRI_ITEMS.length; // 76
 
 // Per-section item arrays (used by scoring + UI)
 export const SECTION_ITEMS: Record<string, PriItem[]> = Object.fromEntries(
@@ -100,10 +102,11 @@ export const SECTION_ITEMS: Record<string, PriItem[]> = Object.fromEntries(
 );
 
 // Section id constants for readability
-export const SEC_RICHNESS         = 'psychological_richness';
-export const SEC_CURIOSITY        = 'curiosity';
-export const SEC_REFLECTION       = 'self_reflection_insight';
-export const SEC_NARRATIVE        = 'narrative_identity';
+export const SEC_RICHNESS              = 'psychological_richness';
+export const SEC_CURIOSITY             = 'curiosity';
+export const SEC_REFLECTION            = 'self_reflection_insight';
+export const SEC_NARRATIVE             = 'narrative_identity';
+export const SEC_EMOTIONAL_GRANULARITY = 'emotional_granularity';
 
 const SECTION_IDS = PRI_SECTIONS.map((s) => s.id); // ordered
 
@@ -118,7 +121,7 @@ export const SECTION_START: Record<string, number> = (() => {
   return out;
 })();
 
-/** Flat indices where a section break fires (start of sections 2, 3, 4). */
+/** Flat indices where a section break fires (start of sections 2–5). */
 export const SECTION_BOUNDARY_IDXS: number[] = PRI_SECTIONS.slice(1).map((s) => SECTION_START[s.id]);
 
 // ── McAdams life-story prompts (after all Likert items) ────────────────────
@@ -173,12 +176,18 @@ const NARRATIVE_BANDS: BandDef[] = [
   { threshold: 0.35, name: 'Moderate narrative identity', desc: 'Some sense of life as a coherent ongoing story; the narrative is present but not always the central frame.' },
   { threshold: 0,    name: 'Looser narrative identity',   desc: 'Your self-report reads as less organised around a continuous personal story — you may experience yourself more as a moment-to-moment presence.' },
 ];
+const GRANULARITY_BANDS: BandDef[] = [
+  { threshold: 0.60, name: 'Higher granularity',   desc: 'You tend to make fine distinctions between emotional states — a precision that can help you navigate what you feel.' },
+  { threshold: 0.35, name: 'Moderate granularity', desc: 'A middle range — some states arrive with clear labels, others as more of a blur.' },
+  { threshold: 0,    name: 'Lower granularity',    desc: 'Feelings may tend to arrive as a general sense rather than named states — a different relationship with emotion, not a deficit.' },
+];
 
 const SECTION_BANDS: Record<string, BandDef[]> = {
-  [SEC_RICHNESS]:   RICHNESS_BANDS,
-  [SEC_CURIOSITY]:  CURIOSITY_BANDS,
-  [SEC_REFLECTION]: REFLECTION_BANDS,
-  [SEC_NARRATIVE]:  NARRATIVE_BANDS,
+  [SEC_RICHNESS]:              RICHNESS_BANDS,
+  [SEC_CURIOSITY]:             CURIOSITY_BANDS,
+  [SEC_REFLECTION]:            REFLECTION_BANDS,
+  [SEC_NARRATIVE]:             NARRATIVE_BANDS,
+  [SEC_EMOTIONAL_GRANULARITY]: GRANULARITY_BANDS,
 };
 
 function bandFor(normalized: number, defs: BandDef[]): { name: string; desc: string } {
@@ -254,25 +263,29 @@ export interface PriResult {
   reflection: SectionScore;
   reflection_facets: ReflectionFacetScores;
   narrative_identity: SectionScore;
-  /** Exploratory aggregate across four sections — NOT a validated composite. */
+  emotional_granularity: SectionScore;
+  /** Exploratory aggregate across richness, curiosity, reflection, EG — NOT a validated composite.
+   *  Narrative identity is reserved for the synthesis layer. */
   composite: number;
   engine_version: string;
 }
 
-export const PRI_ENGINE_VERSION = '1.0.0';
+export const PRI_ENGINE_VERSION = '1.1.0';
 
 export function scorePri(answers: PriAnswers): PriResult {
-  const richness          = scoreSection(SECTION_ITEMS[SEC_RICHNESS],   answers);
-  const curiosity         = scoreSection(SECTION_ITEMS[SEC_CURIOSITY],  answers);
-  const curiosity_facets  = scoreCuriosityFacets(answers);
-  const reflection        = scoreSection(SECTION_ITEMS[SEC_REFLECTION], answers);
-  const reflection_facets = scoreReflectionFacets(answers);
-  const narrative_identity = scoreSection(SECTION_ITEMS[SEC_NARRATIVE],  answers);
-  const composite = (richness.normalized + curiosity.normalized + reflection.normalized + narrative_identity.normalized) / 4;
+  const richness               = scoreSection(SECTION_ITEMS[SEC_RICHNESS],              answers);
+  const curiosity              = scoreSection(SECTION_ITEMS[SEC_CURIOSITY],             answers);
+  const curiosity_facets       = scoreCuriosityFacets(answers);
+  const reflection             = scoreSection(SECTION_ITEMS[SEC_REFLECTION],            answers);
+  const reflection_facets      = scoreReflectionFacets(answers);
+  const narrative_identity     = scoreSection(SECTION_ITEMS[SEC_NARRATIVE],             answers);
+  const emotional_granularity  = scoreSection(SECTION_ITEMS[SEC_EMOTIONAL_GRANULARITY], answers);
+  // Composite excludes narrative_identity (reserved for synthesis layer).
+  const composite = (richness.normalized + curiosity.normalized + reflection.normalized + emotional_granularity.normalized) / 4;
   return {
     richness, curiosity, curiosity_facets,
     reflection, reflection_facets,
-    narrative_identity, composite,
+    narrative_identity, emotional_granularity, composite,
     engine_version: PRI_ENGINE_VERSION,
   };
 }
@@ -288,7 +301,7 @@ export function priBoundedSummary(
   const lines: string[] = [];
 
   lines.push(
-    `This is the Inner Life (PRI) reflection — four adjacent facets of your inner world, reported separately, not as a single number.`,
+    `This is the Inner Life (PRI) reflection — five sections of your inner world. Four are gathered into the composite; your life as a story is drawn together in the Whole Self synthesis.`,
   );
   lines.push(
     `Richness (how varied and perspective-changing your life has been): ${pct(result.richness.normalized)} — ${result.richness.band_desc}`,
@@ -300,7 +313,10 @@ export function priBoundedSummary(
     `Self-Reflection and Insight (how and how well you turn inward): ${pct(result.reflection.normalized)} — ${result.reflection.band_desc}`,
   );
   lines.push(
-    `Narrative Identity (how organised your sense of self is around your life story): ${pct(result.narrative_identity.normalized)} — ${result.narrative_identity.band_desc}`,
+    `Emotional Granularity (how finely you tell your feelings apart): ${pct(result.emotional_granularity.normalized)} — ${result.emotional_granularity.band_desc}`,
+  );
+  lines.push(
+    `Narrative Identity (the coherence and themes of your life story — for the synthesis layer): ${pct(result.narrative_identity.normalized)} — ${result.narrative_identity.band_desc}`,
   );
 
   if (divergeReflection?.flags.includes('self_report_text_diverge') && divergeReflection.note) {
@@ -323,8 +339,16 @@ export function priBoundedSummary(
   }
 
   lines.push(
-    `The exploratory composite (breadth of inner-life development) is ${pct(result.composite)} — a rough aggregate across four quite different facets, not a validated single score. The sub-scores above are what matter.`,
+    `The exploratory composite (richness, curiosity, reflection, and emotional granularity) is ${pct(result.composite)} — a rough aggregate across four facets, not a validated single score. The sub-scores above are what matter.`,
   );
   lines.push(GLOBAL_CLAIM_BOUNDARY);
   return lines.join('\n\n');
 }
+
+// ── Cross-instrument context ───────────────────────────────────────────────
+
+export const BIG_FIVE_NOTE =
+  'Moderate overlap with Openness to Experience for the Psychological Richness and Curiosity sub-scales; Kashdan\'s joyous exploration and stress-tolerance dimensions are conceptually related to Openness. Thrill-seeking has some overlap with Extraversion. Self-reflection does not map cleanly to any Big Five factor; insight and narrative coherence are orthogonal to the Big Five. PRI\'s four sub-scales are not redundant with any single Big Five trait.';
+
+export const WS_RELATIONSHIP =
+  'PRI is the inner-life anchor of the Whole Self model — it measures the depth and character of a person\'s introspective, experiential, and narrative engagement. Psychological richness and curiosity describe how the person meets the world; self-reflection and insight describe how they process what they find; narrative identity is the integrating thread that makes the other three into a coherent personal story.';

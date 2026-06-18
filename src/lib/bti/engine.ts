@@ -441,3 +441,128 @@ export function btiBoundedSummary(result: BtiResult): string {
   lines.push(GLOBAL_CLAIM_BOUNDARY);
   return lines.join('\n\n');
 }
+
+// ── Follow-up questions (KB-signal-based) ─────────────────────────────────
+
+export interface Followup {
+  priority: number;
+  id: string;
+  question: string;
+  reason: string;
+}
+
+/** Max follow-up questions surfaced per session. Capped at 2 (no narrative anchor). */
+export const MAX_FOLLOWUPS = 2;
+
+const DIM_COST_PROBES: Record<Dimension, string> = {
+  fusion:
+    "Deep togetherness and shared identity scored strongly for you — the gift side. On the cost side: are there moments when the group's needs pull against who you are as an individual?",
+  transactional:
+    "A strong ethic of contribution and reliability came through. When does belonging-as-exchange feel tiring rather than satisfying?",
+  organic:
+    "Connection where the self stays intact — no merging, no performing required — scored strongly. Those bonds take longer to form. Do you find yourself often ahead of others in readiness for that kind of depth?",
+  autonomous:
+    "Freedom and a clear sense of self independent of groups came through strongly. On the cost side: does the pull toward isolation read as a real pattern in your life, or more theoretical?",
+};
+
+function leadingDimension(r: BtiResult): Dimension {
+  return DIMENSIONS.reduce((a, b) => (r.phase1[a] >= r.phase1[b] ? a : b));
+}
+
+interface BtiFollowupRule {
+  priority: number;
+  id: string;
+  question: string | ((r: BtiResult) => string);
+  reason: string;
+  when(r: BtiResult): boolean;
+}
+
+const BTI_FOLLOWUP_TABLE: BtiFollowupRule[] = [
+  {
+    priority: 1,
+    id: 'BTI_domain_constraint',
+    question: (r) => {
+      const d = r.phase4?.find((x) => x.constraining >= 4 && x.nourishing <= 2);
+      return d
+        ? `In "${d.domain}", belonging feels more constraining than nourishing right now. Is that a new state, or has it felt that way for a while?`
+        : "Something from the areas you rated that you'd want to sit with?";
+    },
+    reason: 'high constraining + low nourishing in a named domain — tension worth naming',
+    when: (r) => (r.phase4 ?? []).some((d) => d.constraining >= 4 && d.nourishing <= 2),
+  },
+  {
+    priority: 2,
+    id: 'BTI_dominant_cost',
+    question: (r) => DIM_COST_PROBES[leadingDimension(r)],
+    reason: 'dominant dimension ≥ 0.7 — probe the cost side of the leading pattern',
+    when: (r) =>
+      Math.max(r.phase1.fusion, r.phase1.transactional, r.phase1.organic, r.phase1.autonomous) >= 0.7,
+  },
+  {
+    priority: 2,
+    id: 'BTI_split',
+    question: (r) => {
+      const sorted = [...DIMENSIONS].sort((a, b) => r.phase1[b] - r.phase1[a]) as Dimension[];
+      return `Your scores show ${getDimLabel(sorted[0])} and ${getDimLabel(sorted[1])} sitting close together. Do they tend to show up in different relationships, or pull against each other in the same ones?`;
+    },
+    reason: 'two dimensions nearly equal at high level — may reflect different relational contexts',
+    when: (r) => {
+      const sorted = [...DIMENSIONS].sort((a, b) => r.phase1[b] - r.phase1[a]) as Dimension[];
+      return (
+        r.phase1[sorted[0]] >= 0.52 &&
+        r.phase1[sorted[1]] >= 0.52 &&
+        r.phase1[sorted[0]] - r.phase1[sorted[1]] <= 0.15
+      );
+    },
+  },
+  {
+    priority: 3,
+    id: 'BTI_no_mechanism',
+    question: "None of your bonding channels scored strongly. Is that because you bond through multiple channels roughly equally, or because connection itself feels uncertain right now?",
+    reason: 'phase2 completed but no mechanism ≥ threshold — distributed or uncertain',
+    when: (r) => r.phase2_top !== null && r.phase2_top.length === 0,
+  },
+  {
+    priority: 3,
+    id: 'BTI_recovery',
+    question: "You need substantial time alone to recover after social interaction. How does that shape the kinds of connection you can sustain?",
+    reason: 'high BTI-CAP-63 — relational bandwidth shaped by recovery need',
+    when: (r) => r.phase3_answers !== null && (r.phase3_answers['BTI-CAP-63'] ?? 0) >= 4,
+  },
+  {
+    priority: 4,
+    id: 'BTI_all_low',
+    question: "No clear dominant belonging pattern emerged from your scores. Does your belonging style shift a lot depending on the relationship or context?",
+    reason: 'no dimension ≥ 0.45 — undifferentiated or highly contextual pattern',
+    when: (r) =>
+      Math.max(r.phase1.fusion, r.phase1.transactional, r.phase1.organic, r.phase1.autonomous) < 0.45,
+  },
+  {
+    priority: 5,
+    id: 'BTI_open',
+    question: "Something from what you've just seen that surprised you, or that you want to think about more?",
+    reason: 'fallback',
+    when: () => true,
+  },
+];
+
+export function selectFollowups(result: BtiResult): Followup[] {
+  const cands = BTI_FOLLOWUP_TABLE
+    .filter((r) => r.when(result))
+    .map((r) => ({
+      priority: r.priority,
+      id: r.id,
+      question: typeof r.question === 'function' ? r.question(result) : r.question,
+      reason: r.reason,
+    }));
+  cands.sort((a, b) => a.priority - b.priority);
+  return cands.slice(0, MAX_FOLLOWUPS);
+}
+
+// ── Cross-instrument context ───────────────────────────────────────────────
+
+export const BIG_FIVE_NOTE =
+  'Weak Big Five overlap. Belonging patterns are social-behavioural constructs shaped by relational history and culture; they are not strong analogues of any Big Five factor. High Agreeableness may weakly correlate with Fusion or Organic tendencies; Extraversion may track relational-breadth capacity. These overlaps are modest and should not be assumed.';
+
+export const WS_RELATIONSHIP =
+  'BTI maps the relational substrate of the self — the structures through which identity is socially grounded. It answers: in which relational forms do you belong, how deeply, and on what terms? In the Whole Self model, belonging shapes which other selves get permission to exist in different relationships.';

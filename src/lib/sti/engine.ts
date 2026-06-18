@@ -251,91 +251,123 @@ export function scoreQuestionnaire(ans: Answers): Questionnaire {
 // ─────────────────────────────────────────────────────────────────────────
 export const MAX_FOLLOWUPS = 3;
 
+export interface Followup { priority: number; id: string; question: string; reason: string }
+
+// Capacity-level probes (priority 5, dynamic — keyed by capacity name).
 const CAP_PROBES: Record<string, [string, string]> = {
-  'Presence With Self': ["When the quiet gets uncomfortable, what's usually the first thing you reach for?", 'Presence-With-Self scored low'],
-  'Emotional Self-Regulation': ["When you're alone and a feeling gets bigger than you expected, what happens next for you?", 'Emotional-Self-Regulation scored low'],
-  'Autonomy of Identity': ["When no one's around to respond to you, does your sense of who you are stay steady, or get hazier?", 'Autonomy-of-Identity scored low'],
-  'Behavioural Stability': ['Over a longer stretch alone, what happens to your routines — meals, sleep, the shape of the day?', 'Behavioural-Stability scored low'],
-  'Existential Comfort': ["When you're alone, does the time feel like it's for something, or more like waiting?", 'Existential-Comfort scored low'],
+  'Presence With Self':        ["When the quiet gets uncomfortable, what's usually the first thing you reach for?",                         'Presence-With-Self scored low'],
+  'Emotional Self-Regulation': ["When you're alone and a feeling gets bigger than you expected, what happens next for you?",                'Emotional-Self-Regulation scored low'],
+  'Autonomy of Identity':      ["When no one's around to respond to you, does your sense of who you are stay steady, or get hazier?",       'Autonomy-of-Identity scored low'],
+  'Behavioural Stability':     ['Over a longer stretch alone, what happens to your routines — meals, sleep, the shape of the day?',          'Behavioural-Stability scored low'],
+  'Existential Comfort':       ["When you're alone, does the time feel like it's for something, or more like waiting?",                      'Existential-Comfort scored low'],
 };
 
-export interface Followup { priority: number; id: string; question: string; reason: string }
+// Decision table — static rules evaluated against (n, q) signals.
+// Each row fires independently; all that match are collected, then sorted by
+// priority and truncated to MAX_FOLLOWUPS. Conditions within priority-4 are
+// mutually exclusive by construction (no affect overlap possible).
+type FollowupSignal = { n: NarrativeAnalysis; q: Questionnaire };
+interface FollowupRule {
+  priority: number;
+  id: string;
+  question: string;
+  reason: string;
+  when(s: FollowupSignal): boolean;
+}
+
+const FOLLOWUP_TABLE: FollowupRule[] = [
+  // ── P1: questionnaire ↔ narrative divergence ──────────────────────────
+  {
+    priority: 1, id: 'D_div',
+    question: 'Your answers suggest solitude usually steadies you, and this account carries some strain too. How do you hold both of those together?',
+    reason: 'questionnaire reads high-tolerance, but opening text leans negative-affect',
+    when: ({ n, q }) =>
+      n.affect_total >= 2 && n.solitude_density_per100 >= 1.0 &&
+      q.composite >= 36 && n.pos_count / n.affect_total <= 0.34,
+  },
+  {
+    priority: 1, id: 'D_div_rev',
+    question: 'Your answers suggest solitude is often hard, and this account reads more at-ease. What was different about this time?',
+    reason: 'questionnaire reads low-tolerance, but opening text leans positive-affect',
+    when: ({ n, q }) =>
+      n.affect_total >= 2 && n.solitude_density_per100 >= 1.0 &&
+      q.composite <= 25 && n.pos_count / n.affect_total >= 0.66,
+  },
+
+  // ── P2: narrative too brief to read ───────────────────────────────────
+  {
+    priority: 2, id: 'T_short',
+    question: 'Could you take me into one specific moment from that time — where you were, what you were doing, what you noticed?',
+    reason: 'opening was brief; a concrete scene gives the analysis something to read',
+    when: ({ n }) => n.n_tokens < 40,
+  },
+
+  // ── P3: solitude present but emotionally flat ──────────────────────────
+  {
+    priority: 3, id: 'T_noaffect',
+    question: 'You described what you did during that time — what was the emotional texture of it, moment to moment?',
+    reason: 'solitude described, but almost no feeling-words used',
+    when: ({ n }) => n.solitude_density_per100 >= 1.0 && n.affect_total === 0,
+  },
+
+  // ── P4: affect texture (mutually exclusive — at most one fires) ────────
+  {
+    priority: 4, id: 'T_mixed',
+    question: 'There seem to be two currents in what you wrote — some ease and some strain. Did they trade off, or sit side by side?',
+    reason: 'opening contained both positive and negative affect',
+    when: ({ n }) => n.pos_count > 0 && n.neg_count > 0,
+  },
+  {
+    priority: 4, id: 'T_neg',
+    question: 'Some difficult feelings came up in that time alone. What did you do with them as they arrived?',
+    reason: 'opening contained negative affect',
+    when: ({ n }) => n.neg_count > 0 && n.pos_count === 0,
+  },
+  {
+    priority: 4, id: 'T_pos',
+    question: 'There was some ease in that time. Was it steady throughout, or did it shift at any point?',
+    reason: 'opening contained positive affect',
+    when: ({ n }) => n.pos_count > 0 && n.neg_count === 0,
+  },
+
+  // ── P6: agency over solitude ───────────────────────────────────────────
+  {
+    priority: 6, id: 'V_imposed',
+    question: 'Was that time alone something you chose, or something that happened to you? Does that distinction change how it felt?',
+    reason: 'you marked your solitude as largely imposed rather than chosen',
+    when: ({ q }) => q.variety.raw.SV1 <= 2,
+  },
+
+  // ── P7: regulation tendency ────────────────────────────────────────────
+  {
+    priority: 7, id: 'SR_endure',
+    question: 'When hard feelings show up in solitude, do you tend to work through them, or wait them out?',
+    reason: 'your answers lean toward enduring solitude rather than using it',
+    when: ({ q }) => q.selfreg.pct < 0.4,
+  },
+];
 
 export function selectFollowups(q: Questionnaire, openingText: string): Followup[] {
   const n = analyseNarrative(openingText || '');
-  const composite = q.composite;
-  const cands: Followup[] = [];
-  const add = (priority: number, id: string, question: string, reason: string) =>
-    cands.push({ priority, id, question, reason });
+  const sig: FollowupSignal = { n, q };
+  const cands: Followup[] = FOLLOWUP_TABLE
+    .filter((r) => r.when(sig))
+    .map(({ priority, id, question, reason }) => ({ priority, id, question, reason }));
 
-  // priority 1: divergence-aware
-  if (n.affect_total >= 2 && n.solitude_density_per100 >= 1.0) {
-    const naPos = n.pos_count / n.affect_total;
-    if (composite >= 36 && naPos <= 0.34) {
-      add(1, 'D_div',
-        'Your answers suggest solitude usually steadies you, and this account carries some strain too. How do you hold both of those together?',
-        'questionnaire reads high-tolerance, but opening text leans negative-affect');
-    } else if (composite <= 25 && naPos >= 0.66) {
-      add(1, 'D_div_rev',
-        'Your answers suggest solitude is often hard, and this account reads more at-ease. What was different about this time?',
-        'questionnaire reads low-tolerance, but opening text leans positive-affect');
-    }
-  }
-
-  // priority 2: very short opening
-  if (n.n_tokens < 40) {
-    add(2, 'T_short',
-      'Could you take me into one specific moment from that time — where you were, what you were doing, what you noticed?',
-      'opening was brief; a concrete scene gives the analysis something to read');
-  }
-
-  // priority 3 / 4: affect texture
-  if (n.solitude_density_per100 >= 1.0 && n.affect_total === 0) {
-    add(3, 'T_noaffect',
-      'You described what you did during that time — what was the emotional texture of it, moment to moment?',
-      'solitude described, but almost no feeling-words used');
-  } else if (n.pos_count > 0 && n.neg_count > 0) {
-    add(4, 'T_mixed',
-      'There seem to be two currents in what you wrote — some ease and some strain. Did they trade off, or sit side by side?',
-      'opening contained both positive and negative affect');
-  } else if (n.neg_count > 0) {
-    add(4, 'T_neg',
-      'Some difficult feelings came up in that time alone. What did you do with them as they arrived?',
-      'opening contained negative affect');
-  } else if (n.pos_count > 0) {
-    add(4, 'T_pos',
-      'There was some ease in that time. Was it steady throughout, or did it shift at any point?',
-      'opening contained positive affect');
-  }
-
-  // priority 5: lowest-scoring capacity (first in fixed order on ties)
+  // P5 (dynamic): lowest-scoring capacity probe — not expressible as a static row.
   const caps = Object.keys(q.capacities);
   let lowestCap = caps[0];
   for (const c of caps) {
     if (q.capacities[c] < q.capacities[lowestCap]) lowestCap = c;
   }
   if (q.capacities[lowestCap] <= 5) {
-    const [qtext, why] = CAP_PROBES[lowestCap];
-    add(5, 'Q_' + lowestCap.slice(0, 3).toUpperCase(), qtext, why);
+    const [question, reason] = CAP_PROBES[lowestCap];
+    cands.push({ priority: 5, id: 'Q_' + lowestCap.slice(0, 3).toUpperCase(), question, reason });
   }
 
-  // priority 6 / 7: variety + self-regulation
-  if (q.variety.raw.SV1 <= 2) {
-    add(6, 'V_imposed',
-      'Was that time alone something you chose, or something that happened to you? Does that distinction change how it felt?',
-      'you marked your solitude as largely imposed rather than chosen');
-  }
-  if (q.selfreg.pct < 0.4) {
-    add(7, 'SR_endure',
-      'When hard feelings show up in solitude, do you tend to work through them, or wait them out?',
-      'your answers lean toward enduring solitude rather than using it');
-  }
-
-  // fallback
+  // Fallback when no rule fires.
   if (cands.length === 0) {
-    add(99, 'general',
-      'What, if anything, surprised you about that time alone?',
-      'no specific signal triggered; a neutral opener');
+    cands.push({ priority: 99, id: 'general', question: 'What, if anything, surprised you about that time alone?', reason: 'no specific signal triggered; a neutral opener' });
   }
 
   cands.sort((a, b) => a.priority - b.priority);
@@ -441,3 +473,11 @@ export function run(answers: Answers, narrative: string, opening?: string | null
   const summary = boundedSummary(q, narr, xv);
   return { questionnaire: q, narrative: narr, cross_validation: xv, followups, bounded_summary: summary, engine_version: ENGINE_VERSION };
 }
+
+// ── Cross-instrument context ───────────────────────────────────────────────
+
+export const BIG_FIVE_NOTE =
+  'Moderate overlap with Introversion–Extraversion (Big Five). High solitude tolerance tends to co-occur with introversion; low tolerance with extraversion. However, STI measures a distinct construct — the comfort and function of time alone — not simply social preference. Neuroticism also shows modest correlations with low solitude comfort. STI is not a Big Five instrument and adds signal beyond Big Five Extraversion alone.';
+
+export const WS_RELATIONSHIP =
+  'STI maps the solitary self — the person\'s relationship with their own company. In the Whole Self model, STI is the foundation: the degree to which a person can be alone with themselves without need for external scaffolding determines how clearly all other self-knowledge can be accessed. A self that cannot tolerate its own company has limited access to the inner life that PRI, PFI, BTI, and CCI describe.';

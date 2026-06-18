@@ -20,11 +20,13 @@ import {
   resolveItems,
   scoreCci,
   cciBoundedSummary,
+  selectFollowups,
   CCI_GATE,
   CCI_SECTIONS,
   SCALE_LABELS,
   MODULE_INTRO,
   GLOBAL_CLAIM_BOUNDARY,
+  BIG_FIVE_NOTE,
   SEC_CULTURAL,
   SEC_MULTICULTURAL,
   SEC2_START_IDX,
@@ -42,6 +44,7 @@ import {
   type CciKbEntry,
 } from './explore';
 import type { CciPersistenceAdapter, CciResumeRef, CciSessionRow } from './persistence';
+import { PROVENANCE } from './provenance';
 
 // ── Types ─────────────────────────────────────────────────────────────────
 
@@ -209,6 +212,16 @@ export function initCciRoom(opts: CciRoomOptions): void {
       scrollDown();
     });
   }
+
+  function eduNote(itemId: string): Promise<void> {
+    const p = PROVENANCE[itemId];
+    if (!p) return Promise.resolve();
+    return enqueue(async () => {
+      await sleep(160);
+      appendNow('msg--edu', `<b>${esc(p.construct)}</b> · ${esc(p.source)} — ${p.note}`);
+    });
+  }
+
 
   const clearDock = () => { dockEl.innerHTML = ''; };
 
@@ -589,6 +602,7 @@ export function initCciRoom(opts: CciRoomOptions): void {
       answers[item.id] = val;
       const label = LIKERT.find(([v]) => v === val)?.[1] ?? String(val);
       userSays(label);
+      void eduNote(item.id);
       idx += 1;
       setProgress(
         idx < totalItems ? `Statement ${idx + 1} of ${totalItems}` : 'Complete',
@@ -682,6 +696,10 @@ export function initCciRoom(opts: CciRoomOptions): void {
       void selene(`<p>${esc(para)}</p>`, 420);
     }
 
+    for (const fu of selectFollowups(result)) {
+      void selene(`<p class="msg__q">${esc(fu.question)}</p>`, 400);
+    }
+
     if (opts.persist && saving && sessionId) {
       void opts.persist.complete(sessionId, result, summary).then(() => {
         if (opts.persist!.available) {
@@ -723,6 +741,7 @@ export function initCciRoom(opts: CciRoomOptions): void {
           ` : ''}
         </div>
         <p class="note">${esc(GLOBAL_CLAIM_BOUNDARY)}</p>
+        <p class="note" style="margin-top:0.6rem"><b>Big Five context:</b> ${esc(BIG_FIVE_NOTE)}</p>
       </div>`,
       700,
     );

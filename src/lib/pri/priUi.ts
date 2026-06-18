@@ -23,22 +23,26 @@ import {
   SEC_CURIOSITY,
   SEC_REFLECTION,
   SEC_NARRATIVE,
+  SEC_EMOTIONAL_GRANULARITY,
   MODULE_INTRO,
   MCADAMS_PROMPTS,
   scorePri,
   scoreSection,
   priBoundedSummary,
   GLOBAL_CLAIM_BOUNDARY,
+  BIG_FIVE_NOTE,
   type PriAnswers,
   type PriResult,
 } from './engine';
 import {
   PRI_EXPLORE_TOPICS,
   getPriTopic,
+  getSectionStartEntry,
   priExploreKey,
   type PriExploreTopic,
 } from './explore';
 import type { PriPersistenceAdapter, PriResumeRef, PriSessionRow } from './persistence';
+import { PROVENANCE } from './provenance';
 
 // ── Types ─────────────────────────────────────────────────────────────────
 
@@ -226,6 +230,16 @@ export function initPriRoom(opts: PriRoomOptions): void {
     });
   }
 
+  function eduNote(itemId: string): Promise<void> {
+    const p = PROVENANCE[itemId];
+    if (!p) return Promise.resolve();
+    return enqueue(async () => {
+      await sleep(160);
+      appendNow('msg--edu', `<b>${esc(p.construct)}</b> · ${esc(p.source)} — ${p.note}`);
+    });
+  }
+
+
   const clearDock = () => { dockEl.innerHTML = ''; };
 
   function dockButton(label: string, onClick: () => void, ghost = false): HTMLButtonElement {
@@ -307,12 +321,13 @@ export function initPriRoom(opts: PriRoomOptions): void {
     if (blockNoteEl) blockNoteEl.textContent = text;
   }
 
-  // Map flat index to persistence block letter (A/B/C/D)
+  // Map flat index to persistence block letter (A–E)
   function blockFor(i: number): PriResumeRef['block'] {
-    if (i >= TOTAL_ITEMS)                    return 'mcadams';
-    if (i >= SECTION_START[SEC_NARRATIVE])   return 'D';
-    if (i >= SECTION_START[SEC_REFLECTION])  return 'C';
-    if (i >= SECTION_START[SEC_CURIOSITY])   return 'B';
+    if (i >= TOTAL_ITEMS)                               return 'mcadams';
+    if (i >= SECTION_START[SEC_EMOTIONAL_GRANULARITY])  return 'E';
+    if (i >= SECTION_START[SEC_NARRATIVE])              return 'D';
+    if (i >= SECTION_START[SEC_REFLECTION])             return 'C';
+    if (i >= SECTION_START[SEC_CURIOSITY])              return 'B';
     return 'A';
   }
 
@@ -395,7 +410,8 @@ export function initPriRoom(opts: PriRoomOptions): void {
         for (const b of SECTION_BOUNDARY_IDXS) {
           if (b <= idx) interludedBoundaries.add(b);
         }
-        if (idx >= SECTION_START[SEC_NARRATIVE]) interludedBoundaries.add('cd_narrative');
+        if (idx >= SECTION_START[SEC_NARRATIVE])             interludedBoundaries.add('cd_narrative');
+        if (idx >= SECTION_START[SEC_EMOTIONAL_GRANULARITY]) interludedBoundaries.add('de_eg');
         setProgress(
           idx < TOTAL_ITEMS ? `Statement ${idx + 1} of ${TOTAL_ITEMS}` : 'Narrative prompts',
           'In progress',
@@ -455,6 +471,7 @@ export function initPriRoom(opts: PriRoomOptions): void {
       </div>`,
       600,
     );
+    // Emotional granularity is not yet persisted as a DB column — shown in bounded_summary text.
     if (row.bounded_summary) {
       for (const para of row.bounded_summary.split('\n\n')) {
         void selene(`<p>${esc(para)}</p>`, 420);
@@ -506,7 +523,7 @@ export function initPriRoom(opts: PriRoomOptions): void {
     convoEl.innerHTML = '';
     chain = Promise.resolve();
     setProgress('—', 'Not started');
-    setBlockNote('Four sections: Richness · Curiosity · Reflection · Narrative Identity');
+    setBlockNote('Five sections: Richness · Curiosity · Reflection · Narrative · Emotional Granularity');
 
     void selene(
       `<p>${esc(MODULE_INTRO)}</p><p>You can also use keys 1–5 to respond, and there's a Back button if you want to revisit a statement.</p>`,
@@ -525,7 +542,7 @@ export function initPriRoom(opts: PriRoomOptions): void {
           }
         });
       }
-      setBlockNote('Section 1 of 4 — Psychological Richness');
+      setBlockNote('Section 1 of 5 — Psychological Richness');
       void selene(`<p>${esc(PRI_SECTIONS[0].intro)}</p>`, 360);
       askItem();
     });
@@ -538,10 +555,9 @@ export function initPriRoom(opts: PriRoomOptions): void {
     }
   }
 
-  // ── Section-curious interstitial (Option A) ────────────────────────────
+  // ── Section-curious interstitial (A→B at 18, B→C at 38) ──────────────
   // Shows the `curious` text from the section we just completed + source attribution.
-  // `boundaryIdx` is the flat index where the section boundary fires (18, 38 only —
-  // the CD boundary at 54 is handled separately in runBlockCNarrativeSequence).
+  // C→D (54) and D→E (71) are handled by their own dedicated functions.
   function curiousInterlude(boundaryIdx: number, onDone: () => void) {
     const completedSectionIdx = SECTION_BOUNDARY_IDXS.indexOf(boundaryIdx); // 0 or 1
     const completedSection = PRI_SECTIONS[completedSectionIdx];
@@ -554,15 +570,40 @@ export function initPriRoom(opts: PriRoomOptions): void {
       360,
     );
     void selene(
-      `<p>${esc(completedSection.curious)}</p><p class="note">Inspired by: ${esc(completedSection.provenance.source)}</p>`,
+      `<p>${esc(completedSection.curious ?? '')}</p><p class="note">Inspired by: ${esc(completedSection.provenance.source)}</p>`,
       400,
     );
     clearDock();
     void chain.then(() => {
       dockButton('Continue', () => {
         clearDock();
-        setBlockNote(`Section ${nextSection.order} of 4 — ${nextSection.title}`);
+        setBlockNote(`Section ${nextSection.order} of 5 — ${nextSection.title}`);
         void selene(`<p>${esc(nextSection.intro)}</p>`, 320);
+        onDone();
+      });
+    });
+  }
+
+  // ── Section D→E interstitial (emotional_granularity section_start) ─────
+  function egSectionStartInterlude(onDone: () => void) {
+    const kbEntry = getSectionStartEntry(SEC_EMOTIONAL_GRANULARITY);
+    const sec5 = PRI_SECTIONS[4]; // emotional_granularity
+
+    setBlockNote('Section break — emotional granularity');
+
+    void selene(`<p>One more short break before the final section.</p>`, 360);
+    if (kbEntry?.short) {
+      void selene(`<p>${esc(kbEntry.short)}</p>`, 400);
+    }
+    if (kbEntry?.claim_note) {
+      void selene(`<p class="note">${esc(kbEntry.claim_note)}</p>`, 320);
+    }
+    clearDock();
+    void chain.then(() => {
+      dockButton('Continue', () => {
+        clearDock();
+        setBlockNote(`Section 5 of 5 — ${sec5.title}`);
+        void selene(`<p>${esc(sec5.intro)}</p>`, 320);
         onDone();
       });
     });
@@ -583,10 +624,18 @@ export function initPriRoom(opts: PriRoomOptions): void {
       return;
     }
 
+    // Section D→E boundary: emotional granularity section_start interstitial
+    if (idx === SECTION_START[SEC_EMOTIONAL_GRANULARITY] && !interludedBoundaries.has('de_eg')) {
+      interludedBoundaries.add('de_eg');
+      egSectionStartInterlude(() => askItem());
+      return;
+    }
+
     // Regular section boundaries (A→B at 18, B→C at 38) → curious interlude
     if (
       SECTION_BOUNDARY_IDXS.includes(idx) &&
       idx !== SECTION_START[SEC_NARRATIVE] &&
+      idx !== SECTION_START[SEC_EMOTIONAL_GRANULARITY] &&
       !interludedBoundaries.has(idx)
     ) {
       interludedBoundaries.add(idx);
@@ -621,6 +670,7 @@ export function initPriRoom(opts: PriRoomOptions): void {
       answers[item.id] = val;
       const label = LIKERT.find(([v]) => v === val)?.[1] ?? String(val);
       userSays(label);
+      void eduNote(item.id);
       idx += 1;
       setProgress(
         idx < TOTAL_ITEMS ? `Statement ${idx + 1} of ${TOTAL_ITEMS}` : 'Narrative prompts',
@@ -691,7 +741,7 @@ export function initPriRoom(opts: PriRoomOptions): void {
         void chain.then(() => {
           dockButton('Continue', () => {
             clearDock();
-            setBlockNote(`Section 4 of 4 — ${sec4.title}`);
+            setBlockNote(`Section 4 of 5 — ${sec4.title}`);
             void selene(`<p>${esc(sec4.intro)}</p>`, 360);
             onDone();
           });
@@ -841,14 +891,18 @@ export function initPriRoom(opts: PriRoomOptions): void {
           <p><b>Richness:</b> ${pct(result.richness.normalized)} — ${esc(result.richness.band_desc)}</p>
           <p><b>Curiosity:</b> ${pct(result.curiosity.normalized)} — ${esc(result.curiosity.band_desc)}</p>
           <p><b>Reflection &amp; Insight:</b> ${pct(result.reflection.normalized)} — ${esc(result.reflection.band_desc)}</p>
-          <p><b>Narrative Identity:</b> ${pct(result.narrative_identity.normalized)} — ${esc(result.narrative_identity.band_desc)}</p>
+          <p><b>Emotional Granularity:</b> ${pct(result.emotional_granularity.normalized)} — ${esc(result.emotional_granularity.band_desc)}</p>
         </div>
-        ${
-          arcResult
-            ? `<div class="report__sub"><p><b>Narrative arc:</b> Redemption ${pct(arcResult.redemption)} · Contamination ${pct(arcResult.contamination)}</p></div>`
-            : ''
-        }
+        <div class="report__sub">
+          <p><b>Narrative Identity</b> (synthesis layer): ${pct(result.narrative_identity.normalized)} — ${esc(result.narrative_identity.band_desc)}</p>
+          ${
+            arcResult
+              ? `<p><b>Narrative arc:</b> Redemption ${pct(arcResult.redemption)} · Contamination ${pct(arcResult.contamination)}</p>`
+              : ''
+          }
+        </div>
         <p class="note">${esc(GLOBAL_CLAIM_BOUNDARY)}</p>
+        <p class="note" style="margin-top:0.6rem"><b>Big Five context:</b> ${esc(BIG_FIVE_NOTE)}</p>
       </div>`,
       700,
     );
@@ -903,7 +957,9 @@ export function initPriRoom(opts: PriRoomOptions): void {
   }
 
   function openExplorePanel(onClose: () => void) {
-    const available = PRI_EXPLORE_TOPICS.filter((t) => !exploredTopics.has(t.id));
+    const available = PRI_EXPLORE_TOPICS.filter(
+      (t) => !exploredTopics.has(t.id) && (!t.trigger || t.trigger.includes('on_demand')),
+    );
     if (!available.length) {
       void selene(`<p>You've explored all the available topics for this module.</p>`);
       onClose();

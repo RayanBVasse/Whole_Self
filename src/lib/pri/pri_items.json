@@ -13,11 +13,11 @@
       "5": "Strongly agree"
     }
   },
-  "item_count": 71,
+  "item_count": 76,
   "wording_status": "ORIGINAL statements inspired by the cited constructs. NOT the verbatim PRLQ / 5DC / SRIS / NSI items. Unvalidated. No copyrighted instrument items are reproduced.",
   "global_claim_boundary": "These statements are exploratory reflective lenses, not validated psychometric scales. Section summaries are exploratory indices for reflection only, never scores, diagnoses, or claims about who you are.",
   "disclaimer": "High and low responses describe different ways of being, not better or worse ones. There are no right answers.",
-  "intro": "Hello — I'm Selene. This is the Inner Life (PRI) module of Whole Self. It explores four adjacent facets of your inner world: psychological richness, curiosity, self-reflection, and narrative identity. I'll show you statements one at a time; for each, tell me how true it feels for you on a 1–5 scale. Between sections there are short breaks — ideas from the science of inner life. High and low responses describe different ways of being, not better or worse ones. There are no right answers.",
+  "intro": "Hello — I'm Selene. This is the Inner Life module of Whole Self. It explores four facets of your inner world: psychological richness, curiosity, self-reflection and insight, and emotional granularity (how finely you tell your feelings apart). I'll show you statements one at a time; for each, tell me how true it feels on a 1–5 scale. Your sense of your life as a story runs through all of this; it's drawn together at the end, in your Whole Self summary, rather than scored here. Between sections there are short breaks — ideas from the science of inner life. There are no right answers, and high and low responses describe different ways of being, not better or worse ones.",
   "sections": [
     {
       "id": "psychological_richness",
@@ -125,7 +125,7 @@
       "id": "narrative_identity",
       "order": 4,
       "title": "Narrative Identity",
-      "intro": "This last section is about your life as a story — who drives it, what it centres on, and whether it hangs together.",
+      "intro": "This section is about your life as a story — who drives it, what it centres on, and whether it hangs together.",
       "provenance": {
         "construct": "Narrative identity (themes and structure)",
         "source": "McAdams & McLean (2013), Current Directions; McLean et al. (2020), JPSP",
@@ -152,6 +152,27 @@
         {"id": "PRI-N-69", "facet": "coherence", "reverse": false, "text": "My past, present, and future feel like one continuous story."},
         {"id": "PRI-N-70", "facet": "coherence", "reverse": true, "text": "My life feels more like scattered episodes than a connected story."},
         {"id": "PRI-N-71", "facet": "coherence", "reverse": false, "text": "I can tell the story of how I became who I am."}
+      ]
+    },
+    {
+      "id": "emotional_granularity",
+      "order": 5,
+      "title": "Emotional Granularity",
+      "intro": "A few statements about how finely you tell your feelings apart. Rate each 1–5.",
+      "measurement_note": "Self-report (perceived) anchor only. Primary granularity reading is text-based and computed in the Channel-2 cross-check layer.",
+      "provenance": {
+        "construct": "Emotional granularity / emotion differentiation",
+        "source": "Barrett, Gross, Christensen & Benvenuto (2001)",
+        "status": "exploratory self-report anchor; primary measure is text-based",
+        "wording": "original, inspired by the construct; not a validated scale",
+        "claim_boundary": "a reflective lens on how finely you distinguish feelings — not a clinical or validated measure"
+      },
+      "items": [
+        {"id": "PRI-EG-72", "facet": "emotional_granularity", "reverse": false, "text": "I can usually name exactly what I'm feeling, not just 'good' or 'bad'."},
+        {"id": "PRI-EG-73", "facet": "emotional_granularity", "reverse": false, "text": "I notice fine differences between similar feelings — like frustration, irritation, and resentment."},
+        {"id": "PRI-EG-74", "facet": "emotional_granularity", "reverse": true, "text": "When I'm upset, I often can't pin down which emotion it actually is."},
+        {"id": "PRI-EG-75", "facet": "emotional_granularity", "reverse": true, "text": "My feelings tend to arrive as one big blur rather than distinct emotions."},
+        {"id": "PRI-EG-76", "facet": "emotional_granularity", "reverse": false, "text": "I have a wide vocabulary for describing how I feel."}
       ]
     }
   ]

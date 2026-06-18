@@ -28,12 +28,14 @@ import {
   TOTAL_PHASE1,
   RATING_KEYS,
   GLOBAL_CLAIM_BOUNDARY,
+  BIG_FIVE_NOTE,
   MODULE_INTRO,
   DISCLAIMER,
   PHASE1,
   PHASE2,
   scorePfi,
   pfiBoundedSummary,
+  selectFollowups,
   getFacetLabel,
   PFI_ENGINE_VERSION,
   type PfiAnswers,
@@ -48,6 +50,7 @@ import {
   type PfiKbEntry,
 } from './explore';
 import type { PfiPersistenceAdapter, PfiResumeRef } from './persistence';
+import { PROVENANCE } from './provenance';
 
 // ── Types ──────────────────────────────────────────────────────────────────
 
@@ -203,6 +206,16 @@ export function initPfiRoom(opts: PfiRoomOptions): void {
       scrollDown();
     });
   }
+
+  function eduNote(itemId: string): Promise<void> {
+    const p = PROVENANCE[itemId];
+    if (!p) return Promise.resolve();
+    return enqueue(async () => {
+      await sleep(160);
+      appendNow('msg--edu', `<b>${esc(p.construct)}</b> · ${esc(p.source)} — ${p.note}`);
+    });
+  }
+
 
   const clearDock = () => { dockEl.innerHTML = ''; };
 
@@ -555,6 +568,7 @@ export function initPfiRoom(opts: PfiRoomOptions): void {
       phase1Answers[item.id] = val;
       const label = { 1: 'Strongly disagree', 2: 'Disagree', 3: 'Neutral', 4: 'Agree', 5: 'Strongly agree' }[val] ?? String(val);
       userSays(label);
+      void eduNote(item.id);
       phase1Idx += 1;
       setProgress(
         phase1Idx < TOTAL_PHASE1 ? `Phase 1 — statement ${phase1Idx + 1} of ${TOTAL_PHASE1}` : 'Phase 1 complete',
@@ -902,6 +916,10 @@ export function initPfiRoom(opts: PfiRoomOptions): void {
       void selene(`<p>${esc(para)}</p>`, 420);
     }
 
+    for (const fu of selectFollowups(result)) {
+      void selene(`<p class="msg__q">${esc(fu.question)}</p>`, 400);
+    }
+
     if (opts.persist && saving && sessionId) {
       void opts.persist.complete(sessionId, result, summary).then(() => {
         if (opts.persist!.available) {
@@ -938,6 +956,7 @@ export function initPfiRoom(opts: PfiRoomOptions): void {
           ` : ''}
         </div>
         <p class="note">${esc(GLOBAL_CLAIM_BOUNDARY)}</p>
+        <p class="note" style="margin-top:0.6rem"><b>Big Five context:</b> ${esc(BIG_FIVE_NOTE)}</p>
       </div>`,
       700,
     );

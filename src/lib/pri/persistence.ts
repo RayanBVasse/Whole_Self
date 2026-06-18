@@ -14,8 +14,8 @@ export type PriSessionStatus = 'intake_in_progress' | 'intake_complete' | 'refle
 export interface PriResumeRef {
   idx: number;
   answers: PriAnswers;
-  /** Block letter we were in when the user paused (A/B/C/D or 'mcadams'). */
-  block: 'A' | 'B' | 'C' | 'D' | 'mcadams';
+  /** Block letter we were in when the user paused (A–E or 'mcadams'). */
+  block: 'A' | 'B' | 'C' | 'D' | 'E' | 'mcadams';
   /** McAdams answers collected so far (key → text). */
   mcadams: Record<string, string>;
 }

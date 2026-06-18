@@ -5,7 +5,7 @@
     "status": "v0.1 DRAFT — accurate paraphrases written from knowledge of the literature, NOT extracted from the texts in hand. VERIFY each against the primary source before launch. Same discipline as STI_Explore_KB.json.",
     "rails": "Curated topics only (user taps a chip; no free-text 'ask anything'). Each elicitation_followup answer is free text -> must pass the crisis gate before storage. Stored as a self_portrait FACT (user-stated; confirmed=true).",
     "note": "These topics discuss the SCIENCE/findings (no licensing issue). They do NOT reproduce the copyrighted scale items (PRLQ/NISE/5DCR/SRIS) — those wait on permission.",
-    "fields": "id · title · paragraph (90-130 words) · references (real) · elicitation_followup (neutral personal question) · captures"
+    "fields": "id · title · paragraph (90-130 words) · references (real) · elicitation_followup (neutral personal question) · captures · attach_to · trigger"
   },
   "dimension": "PRI",
   "topics": [
@@ -15,7 +15,9 @@
       "paragraph": "Most of us carry a running inner voice — silent talk that narrates, plans, rehearses, and second-guesses all day long. The psychologist Lev Vygotsky had a startling idea about where it comes from: inner speech begins as spoken conversation with other people in childhood, which we gradually turn inward. So when you talk to yourself, you may, in a sense, be holding a dialogue stitched from voices you once heard out loud. Charles Fernyhough's research finds inner speech is often genuinely conversational — with different tones, perspectives, even arguments. And here's the twist: not everyone has it. Some people report little or no inner monologue at all. Minds are far more different on the inside than we assume.",
       "references": ["Vygotsky (1934/1986), Thought and Language", "Fernyhough (2016), The Voices Within"],
       "elicitation_followup": "Do you have a running inner voice? If so, does it feel like one voice — or more like a conversation?",
-      "captures": "presence and character of inner speech"
+      "captures": "presence and character of inner speech",
+      "attach_to": ["phase:self_reflection_insight"],
+      "trigger": ["on_demand"]
     },
     {
       "id": "pri_ex_02",
@@ -23,7 +25,9 @@
       "paragraph": "For a long time psychologists framed 'the good life' two ways: the happy life (comfort and positive feeling) and the meaningful life (purpose and mattering). Shigehiro Oishi and Erin Westgate proposed a third, often-overlooked path — the psychologically rich life: one full of variety, novelty, interest, and experiences that change your point of view. A rich life isn't always comfortable, or even meaningful; it's interesting. Their research found a real share of people, asked what they regret, wish they'd taken the bolder, richer road rather than the safe one. And richness doesn't require grand adventure — it can come from books, art, deep conversations, and changes of mind, as much as from travel.",
       "references": ["Oishi & Westgate (2022), A psychologically rich life, Psychological Review", "Oishi et al. (2019), J. Research in Personality"],
       "elicitation_followup": "If you could only have one — a comfortable life, a meaningful life, or an interesting one — which pulls at you most?",
-      "captures": "richness orientation / what the person values in a life"
+      "captures": "richness orientation / what the person values in a life",
+      "attach_to": ["phase:psychological_richness"],
+      "trigger": ["on_demand"]
     },
     {
       "id": "pri_ex_03",
@@ -31,7 +35,9 @@
       "paragraph": "Beyond your traits and your goals, the psychologist Dan McAdams argues, lies a third layer of who you are: the story you tell about your life. We don't just have experiences — we weave them into an evolving internal narrative, with themes, turning points, high points and low points, that tells us who we are and how we got here. Two people with identical personalities can live by very different stories. And the shape of that story matters: research finds how you narrate your life relates to your wellbeing, sometimes more than the events themselves do. You are, in part, the tale you keep telling about yourself.",
       "references": ["McAdams (1993), The Stories We Live By", "McLean et al. (2020), The empirical structure of narrative identity, JPSP"],
       "elicitation_followup": "If your life so far were a story, what would its theme be?",
-      "captures": "narrative theme / identity (feeds narrative-identity cross-validation)"
+      "captures": "narrative theme / identity (feeds narrative-identity cross-validation)",
+      "attach_to": ["phase:narrative_identity"],
+      "trigger": ["on_demand"]
     },
     {
       "id": "pri_ex_04",
@@ -39,7 +45,9 @@
       "paragraph": "When McAdams' team studied people's life stories, two patterns kept surfacing. In a redemption sequence, a bad event turns good — loss leads to growth, struggle to strength. In a contamination sequence, a good moment is spoiled, sliding from positive to negative. The striking part: people who tell more redemptive stories tend to report greater wellbeing, while contamination-heavy narratives track with distress. It isn't simply that some people get handed better lives — it's partly how we narrate the same events. The arc you give a memory helps decide what that memory does to you. And arcs can, with reflection, be re-told.",
       "references": ["McAdams et al. (2001), When bad things turn good and good things turn bad", "McAdams & McLean (2013), Narrative identity, Current Directions in Psychological Science"],
       "elicitation_followup": "Think of a hard thing you went through — when you tell it now, does it tend to end somewhere better, or somewhere worse?",
-      "captures": "redemptive vs contaminated narrative tendency (cross-validation signal)"
+      "captures": "redemptive vs contaminated narrative tendency (cross-validation signal)",
+      "attach_to": ["phase:narrative_identity"],
+      "trigger": ["on_demand"]
     },
     {
       "id": "pri_ex_05",
@@ -47,7 +55,9 @@
       "paragraph": "Curiosity isn't one thing. Todd Kashdan's research splits it into five distinct flavours. There's joyous exploration — the delight of discovering for its own sake. Deprivation sensitivity — the itch of not-knowing, the need to close a gap. Stress tolerance — the willingness to sit with the anxiety that newness brings. Social curiosity — wanting to know what other people think and feel. And thrill seeking — chasing intense, novel experience. Most people are strong in some and quiet in others. Which is why 'are you curious?' is the wrong question. The interesting one is: curious how?",
       "references": ["Kashdan et al. (2018; 2020), The Five-Dimensional Curiosity Scale"],
       "elicitation_followup": "When something grabs your curiosity, is it more the joy of discovering — or the itch of needing to know?",
-      "captures": "dominant curiosity flavour"
+      "captures": "dominant curiosity flavour",
+      "attach_to": ["phase:curiosity"],
+      "trigger": ["on_demand"]
     },
     {
       "id": "pri_ex_06",
@@ -55,7 +65,9 @@
       "paragraph": "We're often told to 'reflect' — but psychologists draw a sharp line between two very different inward turns. Reflection is curious, open self-examination that tends toward insight and growth. Rumination is the brooding, repetitive loop that circles the same distress without resolving it. From the outside they can look identical — both are 'thinking about yourself' — but reflection tends to leave people clearer, and rumination tends to leave them worse. Anthony Grant's work goes further, separating self-reflection from insight: you can reflect endlessly and understand little. The skill isn't thinking about yourself more — it's thinking in a way that actually moves you somewhere.",
       "references": ["Grant, Franklin & Langford (2002), The Self-Reflection and Insight Scale", "Trapnell & Campbell (1999); Nolen-Hoeksema (1991), on rumination"],
       "elicitation_followup": "When you go over things in your mind, do you usually arrive somewhere — or just loop?",
-      "captures": "reflection-vs-rumination tendency (wellbeing-sensitive; handle gently)"
+      "captures": "reflection-vs-rumination tendency (wellbeing-sensitive; handle gently)",
+      "attach_to": ["phase:self_reflection_insight"],
+      "trigger": ["on_demand"]
     },
     {
       "id": "pri_ex_07",
@@ -63,7 +75,9 @@
       "paragraph": "It feels obvious that there's a single, continuous 'you' sitting behind your eyes. But neuroscience and philosophy quietly complicate that. The brain has no one 'self' spot; your sense of being someone is assembled from many systems — memory, body-sense, and the story you tell about yourself. The philosopher David Hume called the self a 'bundle' of passing perceptions; modern thinkers describe it as a process rather than a fixed object — something the brain continually authors. That can feel unsettling, or oddly freeing: if the self is partly written, it can be partly re-written. Knowing yourself, on this view, is less like finding a statue and more like reading a draft.",
       "references": ["Hume (1739), A Treatise of Human Nature (the 'bundle' self)", "Metzinger (2009), The Ego Tunnel; Gazzaniga on the brain's 'interpreter'"],
       "elicitation_followup": "Does your sense of 'you' feel constant and solid — or does it shift depending on where you are and who you're with?",
-      "captures": "self-continuity / identity stability (PRI + PFI cross-signal)"
+      "captures": "self-continuity / identity stability (PRI + PFI cross-signal)",
+      "attach_to": ["module:PRI"],
+      "trigger": ["on_demand"]
     },
     {
       "id": "pri_ex_08",
@@ -71,7 +85,22 @@
       "paragraph": "One of the most reliably enriching experiences is awe — the feeling of meeting something vast that doesn't fit your current frame: a mountain range, a cathedral, a piece of music, a sky full of stars. Dacher Keltner's research finds awe does something peculiar and good: it shrinks the self. People in a state of awe report a smaller sense of their own worries, a stronger feeling of connection to others, more generosity, and a sense that time has opened up. It's part of what makes a life feel psychologically rich — those moments that quietly rearrange your sense of scale.",
       "references": ["Keltner & Haidt (2003), Approaching awe", "Piff et al. (2015), Awe, the small self, and prosocial behavior, JPSP"],
       "elicitation_followup": "When was the last time something made you feel small in a good way?",
-      "captures": "awe experience (richness)"
+      "captures": "awe experience (richness)",
+      "attach_to": ["phase:psychological_richness"],
+      "trigger": ["on_demand"]
+    },
+    {
+      "id": "pri-emotional-granularity",
+      "title": "Naming the feeling",
+      "paragraph": "Lisa Feldman Barrett and colleagues found that people differ in 'emotional granularity' — how finely they distinguish their feelings. Higher granularity (having precise words for emotional states) is linked to handling those states better. It isn't about feeling more; it's about resolution — seeing where others see only 'good' or 'bad'.",
+      "short": "Telling 'anxious' from 'restless' from 'dread' is a skill — and a useful one.",
+      "references": ["Barrett, Gross, Christensen & Benvenuto (2001)"],
+      "elicitation_followup": "When something stirred a feeling recently, what was the most exact word you'd give it?",
+      "captures": "PRI: perceived emotional granularity (self-report anchor for the text-based cross-check)",
+      "researchers": ["Lisa Feldman Barrett"],
+      "attach_to": ["phase:emotional_granularity"],
+      "trigger": ["section_start", "on_demand"],
+      "claim_note": "A reflective lens, not a clinical measure; there is no wrong amount of granularity."
     }
   ]
 }

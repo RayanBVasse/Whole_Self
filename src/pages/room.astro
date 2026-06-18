@@ -1,24 +1,20 @@
 ---
 /**
- * /room — the per-user reading-room with Selene.
+ * /room — the per-user reading-room with Selene (STI).
  *
- * Reader-room-style app surface (modeled on the LL subscriber reader room):
- * own header (room-only dark/light toggle · dashboard · log out), left
- * sidebar (account, room state, disabled Generate-report, support + legal,
- * session), and the chat column where the scripted, deterministic STI intake
- * runs — 19 items one at a time with a provenance/educational note after each
- * answer, then the narrative, then the engine-computed result. The same room
- * will host the other dimensions, the full interaction, and report generation.
+ * 19-item Likert questionnaire (CORE + VARIETY + SELFREG) with per-item
+ * provenance notes, then the solitude-narrative elicitation (Wall 1 gated),
+ * then deterministic engine results (score / cross-validation / follow-ups).
+ * When PUBLIC_WSAI_LLM=1 and WSAI_LLM_ENABLED=true the room upgrades to the
+ * LLM journey: Selene's adaptive follow-ups → bounded reflection → open chat.
  *
- * No LLM and no free-text reaches a generative model here, so per the dev
- * plan the server-side crisis gate is not yet required (mandatory when the v2
- * LLM Selene arrives). The sidebar's standing support link is the
- * always-available floor. Results are not yet persisted — saving + resume +
- * consent arrive with migration 002 / Milestone 5.
+ * Two safety walls: /api/sti/gate (Wall 1, always-on, including the scripted
+ * narrative path) and the server-side refusal filter (Wall 2, LLM path only).
+ * Persistence: Supabase with per-user RLS; consent-gated, resumable, and
+ * user-deletable. Session notes in the sidebar reflect actual saving state.
  *
  * Gated client-side: redirect to /login if there is no session. All UI logic
- * lives in src/lib/sti/roomUi.ts (shared with the temporary demo harness so
- * verification exercises the identical code).
+ * lives in src/lib/sti/roomUi.ts.
  */
 import RoomLayout from '../layouts/RoomLayout.astro';
 import RoomShell from '../components/RoomShell.astro';

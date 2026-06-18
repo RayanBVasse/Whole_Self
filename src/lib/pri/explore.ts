@@ -13,12 +13,45 @@ export interface PriExploreTopic {
   references: string[];
   elicitation_followup: string;
   captures: string;
+  /** For section_start entries only: one-line hook shown as a mandatory interstitial. */
+  short?: string;
+  /** For section_start entries only: claim boundary shown below the hook. */
+  claim_note?: string;
+  researchers?: string[];
+  /** e.g. ["phase:emotional_granularity"] or ["module:PRI"] */
+  attach_to?: string[];
+  /** "on_demand" = panel chip; "section_start" = mandatory interstitial before section items. */
+  trigger?: string[];
 }
 
 export const PRI_EXPLORE_TOPICS: PriExploreTopic[] = (rawKb as { topics: PriExploreTopic[] }).topics;
 
 export function getPriTopic(id: string): PriExploreTopic | undefined {
   return PRI_EXPLORE_TOPICS.find((t) => t.id === id);
+}
+
+/**
+ * Returns the section_start entry for a given section id, if one exists.
+ * Used to show the mandatory interstitial before that section's items.
+ */
+export function getSectionStartEntry(sectionId: string): PriExploreTopic | undefined {
+  return PRI_EXPLORE_TOPICS.find(
+    (t) =>
+      t.trigger?.includes('section_start') &&
+      t.attach_to?.includes(`phase:${sectionId}`),
+  );
+}
+
+/**
+ * Returns all on_demand entries for a given section id.
+ * Includes entries attached to the whole module (attach_to: ["module:PRI"]).
+ */
+export function getOnDemandEntries(sectionId: string): PriExploreTopic[] {
+  return PRI_EXPLORE_TOPICS.filter(
+    (t) =>
+      t.trigger?.includes('on_demand') &&
+      (t.attach_to?.includes(`phase:${sectionId}`) || t.attach_to?.includes('module:PRI')),
+  );
 }
 
 /** Self-portrait storage key for a PRI explore answer. */

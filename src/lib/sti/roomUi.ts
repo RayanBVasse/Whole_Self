@@ -17,7 +17,7 @@
  * Persistence (consent-first), theme, resume and the provenance notes behave
  * identically in both journeys.
  */
-import { CORE_ITEMS, VARIETY_ITEMS, SELFREG_ITEMS, run, bandFor, type Answers, type EngineResult } from './engine';
+import { CORE_ITEMS, VARIETY_ITEMS, SELFREG_ITEMS, run, bandFor, BIG_FIVE_NOTE, type Answers, type EngineResult } from './engine';
 import { PROVENANCE } from './provenance';
 import type { PersistenceAdapter, SessionRow } from './persistence';
 import { EXPLORE_TOPICS, exploreKey, type ExploreTopic } from './explore';
@@ -624,11 +624,21 @@ export function initRoom(opts: RoomOptions): void {
       userSays(text);
       clearDock();
       lastNarrative = text;
-      if (opts.llm && llmAvailable) {
-        void llmJourney(text);
-      } else {
-        showScriptedResults(text);
-      }
+      void (async () => {
+        // Wall 1 — first user free-text in the STI session; must clear before
+        // any analysis is stored or any LLM generation begins.
+        if (opts.gate) {
+          try {
+            const g = await opts.gate(text);
+            if (g.route === 'safety') { safetyPause(g.variant); return; }
+          } catch { /* gate unreachable — proceed deterministically */ }
+        }
+        if (opts.llm && llmAvailable) {
+          void llmJourney(text);
+        } else {
+          showScriptedResults(text);
+        }
+      })();
     });
   }
 
@@ -777,6 +787,7 @@ export function initRoom(opts: RoomOptions): void {
           <p><b>Self-regulation:</b> ${q.selfreg.score}/20 — ${escapeHtml(q.selfreg.label)}.</p>
           <p><b>Cross-check:</b> ${escapeHtml(xv.result)}.</p>
         </div>
+        <p class="note" style="margin-top:0.6rem"><b>Big Five context:</b> ${escapeHtml(BIG_FIVE_NOTE)}</p>
       </div>`,
       700,
     );
