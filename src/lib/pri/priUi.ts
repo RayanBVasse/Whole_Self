@@ -29,6 +29,7 @@ import {
   scorePri,
   scoreSection,
   priBoundedSummary,
+  shouldShowRuminationSafeguard,
   GLOBAL_CLAIM_BOUNDARY,
   BIG_FIVE_NOTE,
   type PriAnswers,
@@ -859,12 +860,7 @@ export function initPriRoom(opts: PriRoomOptions): void {
     }
 
     // Wall 3 — rumination safeguard (PRI only, §B safety spec)
-    // Deterministic: never says "you are ruminating"; uses normalized reflection_facets.
-    const rf = result.reflection_facets as { self_reflection: number; insight: number } | undefined;
-    if (rf && (
-      (rf.self_reflection >= 0.75 && rf.insight <= 0.375) ||
-      (rf.self_reflection - rf.insight >= 0.375)
-    )) {
+    if (shouldShowRuminationSafeguard(result.reflection_facets)) {
       const w3topic = getPriTopic('pri_ex_06');
       if (w3topic) {
         exploredTopics.add('pri_ex_06');

@@ -290,6 +290,18 @@ export function scorePri(answers: PriAnswers): PriResult {
   };
 }
 
+/**
+ * Wall 3 — rumination safeguard trigger (§B safety spec).
+ * Deterministic from reflection_facets. Two conditions either fires it:
+ *   - High self-reflection + low insight (≥0.75 / ≤0.375)
+ *   - Gap between them (self_reflection − insight ≥ 0.375)
+ */
+export function shouldShowRuminationSafeguard(rf: ReflectionFacetScores | undefined | null): boolean {
+  if (!rf) return false;
+  return (rf.self_reflection >= 0.75 && rf.insight <= 0.375)
+    || (rf.self_reflection - rf.insight >= 0.375);
+}
+
 /** Bounded plain-language summary for the report (LLM never sees scores). */
 export function priBoundedSummary(
   result: PriResult,
