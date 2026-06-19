@@ -106,9 +106,6 @@ const SAFETY_LINES: Record<string, string> = {
     "What you're describing is worth talking through with someone trained to help. Here's a gentle place to start.",
 };
 
-const CONVERSE_FALLBACK =
-  "Let's stay with you for a moment. What feels most present as you think about your inner life right now?";
-
 // ── Main entry ─────────────────────────────────────────────────────────────
 
 export function initPriRoom(opts: PriRoomOptions): void {
@@ -295,7 +292,10 @@ export function initPriRoom(opts: PriRoomOptions): void {
   let sessionId: string | null = null;
   let saving = false;
   let paused = false;
-  let conversation: Array<{ role: 'user' | 'selene'; text: string }> = [];
+  // Pre-report bounded chat state (§A safety spec)
+  let preReportTurns = 0;
+  let preReportHistory: Array<{ role: 'user' | 'selene'; text: string }> = [];
+  let reflectedMessageShown = false;
   const exploredTopics = new Set<string>();
   const interludedBoundaries = new Set<number | string>();
   let profilingConsent: boolean | null = null;
@@ -432,8 +432,9 @@ export function initPriRoom(opts: PriRoomOptions): void {
         ? 'earlier'
         : when.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
       setProgress('Complete', `Reflection saved · ${dateText}`);
+      lockIntake();
       void selene(
-        `<p>Welcome back. Your Inner Life reflection from <b>${esc(dateText)}</b> is saved.</p><p>Would you like to see it again, or retake? Retaking adds a new entry — your record of how your inner life sits with you over time.</p>`,
+        `<p>Welcome back. Your Inner Life reflection from <b>${esc(dateText)}</b> is saved.</p>`,
       );
       clearDock();
       dockButton('Show my reflection', () => {
@@ -441,11 +442,6 @@ export function initPriRoom(opts: PriRoomOptions): void {
         clearDock();
         renderStored(last);
       });
-      dockButton('Retake', () => {
-        userSays('Retake');
-        clearDock();
-        void startIntake(false);
-      }, true);
       return;
     }
 
@@ -505,6 +501,10 @@ export function initPriRoom(opts: PriRoomOptions): void {
     dockEl.appendChild(dash);
   }
 
+  function lockIntake() {
+    if (restartBtn) restartBtn.style.display = 'none';
+  }
+
   // ── Intake ─────────────────────────────────────────────────────────────
   async function startIntake(viaRestart: boolean) {
     removeKeyHandler();
@@ -512,7 +512,9 @@ export function initPriRoom(opts: PriRoomOptions): void {
     idx = 0;
     sessionId = null;
     paused = false;
-    conversation = [];
+    preReportTurns = 0;
+    preReportHistory = [];
+    reflectedMessageShown = false;
     priResult = null;
     arcResult = null;
     divergeReflection = null;
@@ -826,7 +828,7 @@ export function initPriRoom(opts: PriRoomOptions): void {
     }
 
     off();
-    showResults();
+    preReportChat(() => showResults());
   }
 
   // ── Results ────────────────────────────────────────────────────────────
@@ -854,6 +856,26 @@ export function initPriRoom(opts: PriRoomOptions): void {
 
     for (const para of summary.split('\n\n')) {
       void selene(`<p>${esc(para)}</p>`, 420);
+    }
+
+    // Wall 3 — rumination safeguard (PRI only, §B safety spec)
+    // Deterministic: never says "you are ruminating"; uses normalized reflection_facets.
+    const rf = result.reflection_facets as { self_reflection: number; insight: number } | undefined;
+    if (rf && (
+      (rf.self_reflection >= 0.75 && rf.insight <= 0.375) ||
+      (rf.self_reflection - rf.insight >= 0.375)
+    )) {
+      const w3topic = getPriTopic('pri_ex_06');
+      if (w3topic) {
+        exploredTopics.add('pri_ex_06');
+        void selene(
+          `<p class="note">Deep reflection can sometimes tip from insight into rumination — returning to the same questions without arriving somewhere new. The note below is worth having.</p>` +
+          `<p><b>${esc(w3topic.title)}</b></p><p>${esc(w3topic.paragraph)}</p>` +
+          `<p class="note">${esc(w3topic.references.join(' · '))}</p>` +
+          `<p><a href="/support">If any of this feels heavy, support is here →</a></p>`,
+          500,
+        );
+      }
     }
 
     if (opts.persist && saving && sessionId) {
@@ -928,18 +950,89 @@ export function initPriRoom(opts: PriRoomOptions): void {
     if (paused) return;
     enableExplore();
     clearDock();
-    if (opts.llm && llmAvailable) {
-      dockButton('Talk with Selene', () => {
-        clearDock();
-        openChat(true);
-      });
-    }
     offerExploreButton();
-    const dash = document.createElement('a');
-    dash.className = 'dock-btn dock-btn--ghost';
-    dash.href = '/dashboard';
-    dash.textContent = 'Back to dashboard';
-    dockEl.appendChild(dash);
+    if (!reflectedMessageShown) {
+      reflectedMessageShown = true;
+      void selene(
+        '<p class="note">Your reflection is saved. To take this module again, contact the platform owner to reset your session — or remove all your data:</p>',
+        280,
+      );
+    }
+    const back = document.createElement('a');
+    back.className = 'dock-btn dock-btn--ghost';
+    back.href = '/dashboard';
+    back.textContent = 'Back to dashboard';
+    dockEl.appendChild(back);
+    const del = document.createElement('a');
+    del.className = 'dock-btn dock-btn--ghost';
+    del.href = `mailto:rayan@living-literature.org?subject=${encodeURIComponent('Account deletion — Whole Self with AI')}`;
+    del.textContent = 'Delete my account';
+    dockEl.appendChild(del);
+  }
+
+  // ── Pre-report bounded chat (§A safety spec) ──────────────────────────
+  const MAX_PRE_TURNS = 3;
+
+  function preReportChat(onDone: () => void) {
+    if (!opts.llm || !llmAvailable || paused) { onDone(); return; }
+    void selene(
+      '<p>Before I put your reflection together — is there anything about your inner life you\'d like to add? You have up to three short turns, or you can skip.</p>',
+      360,
+    );
+    void chain.then(() => promptPreReportTurn(onDone));
+  }
+
+  function promptPreReportTurn(onDone: () => void) {
+    if (preReportTurns >= MAX_PRE_TURNS || paused) { onDone(); return; }
+    clearDock();
+    const ta = document.createElement('textarea');
+    ta.className = 'narrative-input';
+    ta.rows = 3;
+    ta.placeholder = 'Add anything you\'d like…';
+    ta.maxLength = 1500;
+    dockEl.appendChild(ta);
+    const send = dockButton('Add to reflection', () => {
+      const msg = ta.value.trim();
+      if (!msg) { ta.focus(); return; }
+      send.disabled = true;
+      ta.disabled = true;
+      userSays(msg);
+      void handlePreReportTurn(msg, onDone);
+    });
+    ta.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) send.click();
+    });
+    dockButton('Skip', () => { clearDock(); onDone(); }, true);
+  }
+
+  async function handlePreReportTurn(message: string, onDone: () => void) {
+    if (opts.gate) {
+      try {
+        const g = await opts.gate(message);
+        if (g.route === 'safety') { safetyPause(g.variant); return; }
+      } catch { /* gate unreachable */ }
+    }
+    const off = typingOn();
+    let result;
+    try {
+      result = await opts.llm!.converse(message, preReportHistory.slice());
+    } catch (e) {
+      noteLlmDown(e); off(); onDone(); return;
+    }
+    off();
+    if (result.route === 'safety') { safetyPause(result.variant); return; }
+    preReportTurns++;
+    preReportHistory.push({ role: 'user', text: message });
+    preReportHistory.push({ role: 'selene', text: result.text });
+    void seleneStream(result.text, 300);
+    if (preReportTurns >= MAX_PRE_TURNS) {
+      void chain.then(() => {
+        void selene('<p class="note">That\'s helpful context. Let me put your reflection together now.</p>', 280);
+        void chain.then(onDone);
+      });
+    } else {
+      void chain.then(() => promptPreReportTurn(onDone));
+    }
   }
 
   // ── Explore Mode (sidebar and post-completion) ─────────────────────────
@@ -1017,58 +1110,4 @@ export function initPriRoom(opts: PriRoomOptions): void {
     return profilingConsent!;
   }
 
-  // ── Open conversation ──────────────────────────────────────────────────
-  function openChat(first: boolean) {
-    if (first) {
-      void selene(
-        '<p>You can talk with me now — about anything that came up, anything you want to sit with, or just wherever you want to go.</p>',
-        350,
-      );
-    }
-    clearDock();
-    const ta = document.createElement('textarea');
-    ta.className = 'narrative-input';
-    ta.rows = 3;
-    ta.placeholder = 'Write anything…';
-    dockEl.appendChild(ta);
-    const send = dockButton('Send', () => {
-      const msg = ta.value.trim();
-      if (!msg) { ta.focus(); return; }
-      ta.value = '';
-      send.disabled = true;
-      userSays(msg);
-      void converseTurn(msg);
-    });
-    ta.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) send.click();
-    });
-  }
-
-  async function converseTurn(message: string) {
-    if (!opts.llm || !llmAvailable || paused) {
-      void selene(`<p>${esc(CONVERSE_FALLBACK)}</p>`);
-      openChat(false);
-      return;
-    }
-    const off = typingOn();
-    let result;
-    try {
-      result = await opts.llm.converse(message, conversation);
-    } catch (e) {
-      noteLlmDown(e);
-      off();
-      void selene(`<p>${esc(CONVERSE_FALLBACK)}</p>`);
-      openChat(false);
-      return;
-    }
-    off();
-    if (result.route === 'safety') {
-      safetyPause(result.variant);
-      return;
-    }
-    conversation.push({ role: 'user', text: message });
-    conversation.push({ role: 'selene', text: result.text });
-    void seleneStream(result.text, 300);
-    void chain.then(() => openChat(false));
-  }
 }

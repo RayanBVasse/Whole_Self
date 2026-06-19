@@ -17,7 +17,7 @@ export const prerender = false;
 import type { APIRoute } from 'astro';
 import { converseFlow, type ConverseTurn } from '../../../lib/sti/selene';
 import { GATE_VERSION } from '../../../lib/safety/crisisGate';
-import { CONVERSE_SYSTEM } from '../../../lib/selene/prompts';
+import { PRE_CHAT_STI_SYSTEM } from '../../../lib/selene/prompts';
 import { createAnthropicLlm, promptHash, SELENE_MODEL } from '../../../lib/server/llm';
 import {
   authenticate,
@@ -65,6 +65,7 @@ export const POST: APIRoute = async ({ request }) => {
   if (typeof body.message !== 'string' || !body.message.trim()) {
     return json(400, { error: 'message_required' });
   }
+  if (body.message.length > 1500) return json(400, { error: 'input_too_long' });
   const history: ConverseTurn[] = Array.isArray(body.history)
     ? body.history
         .filter(
@@ -85,7 +86,7 @@ export const POST: APIRoute = async ({ request }) => {
 
   let result;
   try {
-    result = await converseFlow(body.message, history, facts, llm);
+    result = await converseFlow(body.message, history, facts, llm, PRE_CHAT_STI_SYSTEM, 160);
   } catch {
     return json(500, { error: 'converse_error' });
   }
@@ -101,7 +102,7 @@ export const POST: APIRoute = async ({ request }) => {
     role: 'selene',
     text: result.text,
     model: SELENE_MODEL,
-    promptHash: promptHash(CONVERSE_SYSTEM),
+    promptHash: promptHash(PRE_CHAT_STI_SYSTEM),
     filtered: result.filtered,
   });
   return json(200, { route: 'clear', text: result.text, source: result.source });

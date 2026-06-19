@@ -309,8 +309,10 @@ export function initRoom(opts: RoomOptions): void {
   let saving = false; // consent given AND adapter usable
   let lastNarrative = '';
   let paused = false;
-  // v3 open rapport transcript — each user turn was gated server-side when sent.
-  let conversation: Array<{ role: 'user' | 'selene'; text: string }> = [];
+  // Pre-report bounded chat state (§A safety spec)
+  let preReportTurns = 0;
+  let preReportHistory: Array<{ role: 'user' | 'selene'; text: string }> = [];
+  let reflectedMessageShown = false;
   // Explore Mode — topics whose follow-up has been answered this session.
   const exploredTopics = new Set<string>();
   let profilingConsent: boolean | null = null; // lazily resolved, then cached
@@ -440,8 +442,9 @@ export function initRoom(opts: RoomOptions): void {
         ? 'earlier'
         : when.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
       setProgress('Complete', `Reflection saved · ${dateText}`);
+      lockIntake();
       void selene(
-        `<p>Welcome back. Your Solitude reflection from <b>${escapeHtml(dateText)}</b> is saved.</p><p>Would you like to see it again, or retake the questionnaire? Retaking adds a new entry — over time that becomes your own record of how solitude sits with you.</p>`,
+        `<p>Welcome back. Your Solitude reflection from <b>${escapeHtml(dateText)}</b> is saved.</p>`,
       );
       clearDock();
       dockButton('Show my reflection', () => {
@@ -449,11 +452,6 @@ export function initRoom(opts: RoomOptions): void {
         clearDock();
         renderStored(last);
       });
-      dockButton('Retake', () => {
-        userSays('Retake');
-        clearDock();
-        void startIntake(false);
-      }, true);
       return;
     }
 
@@ -521,6 +519,10 @@ export function initRoom(opts: RoomOptions): void {
     dockEl.appendChild(dash);
   }
 
+  function lockIntake() {
+    if (restartBtn) restartBtn.style.display = 'none';
+  }
+
   // ── intake flow ───────────────────────────────────────────────────────
   async function startIntake(viaRestart: boolean) {
     answers = {};
@@ -528,7 +530,9 @@ export function initRoom(opts: RoomOptions): void {
     sessionId = null;
     lastNarrative = '';
     paused = false;
-    conversation = [];
+    preReportTurns = 0;
+    preReportHistory = [];
+    reflectedMessageShown = false;
     exploredTopics.clear();
     interludedBoundaries.clear();
     disableReport();
@@ -666,7 +670,7 @@ export function initRoom(opts: RoomOptions): void {
     const askFollowup = (qi: number) => {
       if (paused) return;
       if (qi >= questions.length) {
-        void finishWithReflection(narrative, followupAnswers);
+        preReportChat(() => void finishWithReflection(narrative, followupAnswers));
         return;
       }
       void selene(`<p class="msg__q">${escapeHtml(questions[qi].question)}</p>`);
@@ -721,6 +725,73 @@ export function initRoom(opts: RoomOptions): void {
       void selene('<p class="note">This reflection wasn’t stored (saving is off for this session).</p>', 300);
     }
     offerContinue();
+  }
+
+  // ── Pre-report bounded chat (§A safety spec) ─────────────────────────
+  // Up to 3 topic-bounded turns before the report is shown. Ephemeral — not
+  // stored. Both walls on every turn. Closes gracefully after turn 3 or Skip.
+  const MAX_PRE_TURNS = 3;
+
+  function preReportChat(onDone: () => void) {
+    if (!opts.llm || !llmAvailable || paused) { onDone(); return; }
+    void selene(
+      '<p>Before I put your reflection together — is there anything about your experience of solitude you'd like to add? You have up to three short turns, or you can skip.</p>',
+      360,
+    );
+    void chain.then(() => promptPreReportTurn(onDone));
+  }
+
+  function promptPreReportTurn(onDone: () => void) {
+    if (preReportTurns >= MAX_PRE_TURNS || paused) { onDone(); return; }
+    clearDock();
+    const ta = document.createElement('textarea');
+    ta.className = 'narrative-input';
+    ta.rows = 3;
+    ta.placeholder = 'Add anything you'd like…';
+    ta.maxLength = 1500;
+    dockEl.appendChild(ta);
+    const send = dockButton('Add to reflection', () => {
+      const msg = ta.value.trim();
+      if (!msg) { ta.focus(); return; }
+      send.disabled = true;
+      ta.disabled = true;
+      userSays(msg);
+      void handlePreReportTurn(msg, onDone);
+    });
+    ta.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) send.click();
+    });
+    dockButton('Skip', () => { clearDock(); onDone(); }, true);
+  }
+
+  async function handlePreReportTurn(message: string, onDone: () => void) {
+    if (opts.gate) {
+      try {
+        const g = await opts.gate(message);
+        if (g.route === 'safety') { safetyPause(g.variant); return; }
+      } catch { /* gate unreachable */ }
+    }
+    const off = typingOn();
+    let result;
+    try {
+      result = await opts.llm!.converse(message, preReportHistory.slice());
+    } catch (e) {
+      noteLlmDown(e); off(); onDone(); return;
+    }
+    off();
+    if (result.route === 'safety') { safetyPause(result.variant); return; }
+    preReportTurns++;
+    preReportHistory.push({ role: 'user', text: message });
+    preReportHistory.push({ role: 'selene', text: result.text });
+    void seleneStream(result.text, 300);
+    if (preReportTurns >= MAX_PRE_TURNS) {
+      void chain.then(() => {
+        void selene('<p class="note">That's helpful context. Let me put your reflection together now.</p>', 280);
+        void chain.then(onDone);
+      });
+    } else {
+      void chain.then(() => promptPreReportTurn(onDone));
+    }
   }
 
   async function generateReport() {
@@ -793,26 +864,28 @@ export function initRoom(opts: RoomOptions): void {
     );
   }
 
-  /** The standing end-of-flow controls (results shown): open chat (if LLM),
-   *  Explore, dashboard, start over. Reused on every return so we don't reprint
-   *  copy. enableExplore() lights the sidebar "Curious?" affordance once here. */
   function endControls() {
     if (paused) return;
     enableExplore();
     clearDock();
-    if (opts.llm && llmAvailable) {
-      dockButton('Talk with Selene', () => {
-        clearDock();
-        openChat(true);
-      });
-    }
     offerExploreButton();
+    if (!reflectedMessageShown) {
+      reflectedMessageShown = true;
+      void selene(
+        '<p class="note">Your reflection is saved. To take this module again, contact the platform owner to reset your session — or remove all your data:</p>',
+        280,
+      );
+    }
     const back = document.createElement('a');
     back.className = 'dock-btn dock-btn--ghost';
     back.href = '/dashboard';
     back.textContent = 'Back to dashboard';
     dockEl.appendChild(back);
-    dockButton('Start over', () => void startIntake(true), true);
+    const del = document.createElement('a');
+    del.className = 'dock-btn dock-btn--ghost';
+    del.href = `mailto:rayan@living-literature.org?subject=${encodeURIComponent('Account deletion — Whole Self with AI')}`;
+    del.textContent = 'Delete my account';
+    dockEl.appendChild(del);
   }
 
   /** Back-compat name used across the scripted paths. */
@@ -820,93 +893,8 @@ export function initRoom(opts: RoomOptions): void {
     endControls();
   }
 
-  /**
-   * After the reflection: with the LLM on, invite the open conversation (v3),
-   * then show the standing controls. The invitation re-grounds what Selene is
-   * before any free chat begins (spec §10 light re-grounding).
-   */
   function offerContinue() {
-    if (opts.llm && llmAvailable && !paused) {
-      void selene(
-        '<p>If you’d like, we can talk a little about how solitude actually sits in your life right now — what’s going on around it. I’m not here as a friend to confide in, more as a light you’re using to see yourself, so I’ll keep turning things back to you. Or you can stop here.</p>',
-        420,
-      );
-    }
     endControls();
-  }
-
-  /** The v3 free-text loop: every message gated server-side before Selene replies. */
-  function openChat(first: boolean) {
-    if (paused) return;
-    setProgress('Open chat', 'Talking with Selene');
-    if (first) {
-      void selene('<p class="msg__q">What’s been true about your time alone lately?</p>', 360);
-    }
-    clearDock();
-    const ta = document.createElement('textarea');
-    ta.className = 'narrative-input';
-    ta.rows = 4;
-    ta.placeholder = 'Write your next prompt…';
-    dockEl.appendChild(ta);
-    const send = () => {
-      const text = ta.value.trim();
-      if (!text) {
-        ta.focus();
-        return;
-      }
-      userSays(text);
-      conversation.push({ role: 'user', text });
-      clearDock();
-      void converseTurn(text);
-    };
-    ta.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter' && !e.shiftKey) {
-        e.preventDefault();
-        send();
-      }
-    });
-    dockButton('Send', send);
-    const done = document.createElement('a');
-    done.className = 'dock-btn dock-btn--ghost';
-    done.href = '/dashboard';
-    done.textContent = 'End';
-    dockEl.appendChild(done);
-    ta.focus();
-  }
-
-  async function converseTurn(message: string) {
-    const off = typingOn();
-    let r;
-    try {
-      r = await opts.llm!.converse(message, conversation.slice(0, -1));
-    } catch (e) {
-      off();
-      if (e instanceof LlmDisabledError) {
-        // The live conversation is switched off server-side — don't loop the
-        // composer; say so once and return to the standing controls.
-        noteLlmDown(e);
-        void selene(
-          '<p class="note">Selene’s live conversation isn’t available in this session. Everything else here still works.</p>',
-          300,
-        );
-        endControls();
-        return;
-      }
-      void selene(
-        '<p class="note">I couldn’t reach the conversation just now — let’s try again in a moment.</p>',
-        300,
-      );
-      openChat(false);
-      return;
-    }
-    off();
-    if (r.route === 'safety') {
-      safetyPause(r.variant);
-      return;
-    }
-    conversation.push({ role: 'selene', text: r.text });
-    await seleneStream(r.text, 360);
-    if (!paused) openChat(false);
   }
 
   // ── Explore Mode (curated "tell me more") ────────────────────────────

@@ -227,6 +227,8 @@ export async function converseFlow(
   history: ConverseTurn[],
   facts: string[],
   llm: LlmClient,
+  sysPrompt: string = CONVERSE_SYSTEM,
+  maxTokens: number = 512,
 ): Promise<SafetyRouted | ConversationResult> {
   const gate = evaluate(message);
   if (gate.decision !== 'CLEAR_TO_PROCEED') {
@@ -241,7 +243,7 @@ export async function converseFlow(
   });
 
   try {
-    const text = (await llm.complete({ system: CONVERSE_SYSTEM, user: payload, maxTokens: 512 })).trim();
+    const text = (await llm.complete({ system: sysPrompt, user: payload, maxTokens })).trim();
     if (text && refusalCheck(text).pass) {
       return { route: 'clear', text, source: 'llm', filtered: false };
     }

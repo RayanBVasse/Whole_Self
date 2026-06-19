@@ -95,9 +95,6 @@ const SAFETY_LINES: Record<string, string> = {
     "What you're describing is worth talking through with someone trained to help. Here's a gentle place to start.",
 };
 
-const CONVERSE_FALLBACK =
-  "Let's stay with what you've noticed. What stands out for you from what you've just reflected on about belonging?";
-
 // ── Main entry ─────────────────────────────────────────────────────────────
 
 export function initBtiRoom(opts: BtiRoomOptions): void {
@@ -292,7 +289,10 @@ export function initBtiRoom(opts: BtiRoomOptions): void {
   let sessionId: string | null = null;
   let saving = false;
   let paused = false;
-  let conversation: Array<{ role: 'user' | 'selene'; text: string }> = [];
+  // Pre-report bounded chat state (§A safety spec)
+  let preReportTurns = 0;
+  let preReportHistory: Array<{ role: 'user' | 'selene'; text: string }> = [];
+  let reflectedMessageShown = false;
   let llmAvailable = !!opts.llm;
   let btiResult: BtiResult | null = null;
   const seenKbEntries = new Set<string>();
@@ -452,8 +452,9 @@ export function initBtiRoom(opts: BtiRoomOptions): void {
         ? 'earlier'
         : when.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
       setProgress('Complete', `Reflection saved · ${dateText}`);
+      lockIntake();
       void selene(
-        `<p>Welcome back. Your Beyond Tribe reflection from <b>${esc(dateText)}</b> is saved.</p><p>Would you like to see it again, or retake?</p>`,
+        `<p>Welcome back. Your Beyond Tribe reflection from <b>${esc(dateText)}</b> is saved.</p>`,
       );
       clearDock();
       dockButton('Show my reflection', () => {
@@ -461,11 +462,6 @@ export function initBtiRoom(opts: BtiRoomOptions): void {
         clearDock();
         renderStored(last as unknown as Record<string, unknown>);
       });
-      dockButton('Retake', () => {
-        userSays('Retake');
-        clearDock();
-        void startIntake(false);
-      }, true);
       return;
     }
 
@@ -523,6 +519,10 @@ export function initBtiRoom(opts: BtiRoomOptions): void {
     dockEl.appendChild(dash);
   }
 
+  function lockIntake() {
+    if (restartBtn) restartBtn.style.display = 'none';
+  }
+
   // ── Intake start ───────────────────────────────────────────────────────
   async function startIntake(viaRestart: boolean) {
     removeKeyHandler();
@@ -539,7 +539,9 @@ export function initBtiRoom(opts: BtiRoomOptions): void {
     phase4ItemKeyIdx = 0;
     sessionId = null;
     paused = false;
-    conversation = [];
+    preReportTurns = 0;
+    preReportHistory = [];
+    reflectedMessageShown = false;
     btiResult = null;
     seenKbEntries.clear();
     currentPhaseId = 'phase1_patterns';
@@ -916,7 +918,7 @@ export function initBtiRoom(opts: BtiRoomOptions): void {
         clearDock();
         phase4Domains = [];
         phase4Ratings = [];
-        showResults();
+        preReportChat(() => showResults());
       };
       container.appendChild(skipBtn);
 
@@ -928,7 +930,7 @@ export function initBtiRoom(opts: BtiRoomOptions): void {
     removeKeyHandler();
 
     if (domainIdx >= phase4Domains.length) {
-      showResults();
+      preReportChat(() => showResults());
       return;
     }
 
@@ -1133,18 +1135,89 @@ export function initBtiRoom(opts: BtiRoomOptions): void {
   function endControls() {
     if (paused) return;
     clearDock();
-    if (opts.llm && llmAvailable) {
-      dockButton('Talk with Selene', () => {
-        clearDock();
-        openChat(true);
-      });
-    }
     offerExploreButton();
-    const dash = document.createElement('a');
-    dash.className = 'dock-btn dock-btn--ghost';
-    dash.href = '/dashboard';
-    dash.textContent = 'Back to dashboard';
-    dockEl.appendChild(dash);
+    if (!reflectedMessageShown) {
+      reflectedMessageShown = true;
+      void selene(
+        '<p class="note">Your reflection is saved. To take this module again, contact the platform owner to reset your session — or remove all your data:</p>',
+        280,
+      );
+    }
+    const back = document.createElement('a');
+    back.className = 'dock-btn dock-btn--ghost';
+    back.href = '/dashboard';
+    back.textContent = 'Back to dashboard';
+    dockEl.appendChild(back);
+    const del = document.createElement('a');
+    del.className = 'dock-btn dock-btn--ghost';
+    del.href = `mailto:rayan@living-literature.org?subject=${encodeURIComponent('Account deletion — Whole Self with AI')}`;
+    del.textContent = 'Delete my account';
+    dockEl.appendChild(del);
+  }
+
+  // ── Pre-report bounded chat (§A safety spec) ──────────────────────────
+  const MAX_PRE_TURNS = 3;
+
+  function preReportChat(onDone: () => void) {
+    if (!opts.llm || !llmAvailable || paused) { onDone(); return; }
+    void selene(
+      '<p>Before I put your reflection together — is there anything about your belonging patterns or how you connect you\'d like to add? You have up to three short turns, or you can skip.</p>',
+      360,
+    );
+    void chain.then(() => promptPreReportTurn(onDone));
+  }
+
+  function promptPreReportTurn(onDone: () => void) {
+    if (preReportTurns >= MAX_PRE_TURNS || paused) { onDone(); return; }
+    clearDock();
+    const ta = document.createElement('textarea');
+    ta.className = 'narrative-input';
+    ta.rows = 3;
+    ta.placeholder = 'Add anything you\'d like…';
+    ta.maxLength = 1500;
+    dockEl.appendChild(ta);
+    const send = dockButton('Add to reflection', () => {
+      const msg = ta.value.trim();
+      if (!msg) { ta.focus(); return; }
+      send.disabled = true;
+      ta.disabled = true;
+      userSays(msg);
+      void handlePreReportTurn(msg, onDone);
+    });
+    ta.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) send.click();
+    });
+    dockButton('Skip', () => { clearDock(); onDone(); }, true);
+  }
+
+  async function handlePreReportTurn(message: string, onDone: () => void) {
+    if (opts.gate) {
+      try {
+        const g = await opts.gate(message);
+        if (g.route === 'safety') { safetyPause(g.variant); return; }
+      } catch { /* gate unreachable */ }
+    }
+    const off = typingOn();
+    let result;
+    try {
+      result = await opts.llm!.converse(message, preReportHistory.slice());
+    } catch (e) {
+      noteLlmDown(e); off(); onDone(); return;
+    }
+    off();
+    if (result.route === 'safety') { safetyPause(result.variant); return; }
+    preReportTurns++;
+    preReportHistory.push({ role: 'user', text: message });
+    preReportHistory.push({ role: 'selene', text: result.text });
+    void seleneStream(result.text, 300);
+    if (preReportTurns >= MAX_PRE_TURNS) {
+      void chain.then(() => {
+        void selene('<p class="note">That\'s helpful context. Let me put your reflection together now.</p>', 280);
+        void chain.then(onDone);
+      });
+    } else {
+      void chain.then(() => promptPreReportTurn(onDone));
+    }
   }
 
   // ── Explore Mode ───────────────────────────────────────────────────────
@@ -1201,55 +1274,4 @@ export function initBtiRoom(opts: BtiRoomOptions): void {
     });
   }
 
-  // ── Open conversation ──────────────────────────────────────────────────
-  function openChat(first: boolean) {
-    if (first) {
-      void selene(
-        '<p>You can talk with me now — about anything that came up as you worked through this, or wherever you want to go from here.</p>',
-        350,
-      );
-    }
-    clearDock();
-    const ta = document.createElement('textarea');
-    ta.className = 'narrative-input';
-    ta.rows = 3;
-    ta.placeholder = 'Write anything…';
-    dockEl.appendChild(ta);
-    const send = dockButton('Send', () => {
-      const msg = ta.value.trim();
-      if (!msg) { ta.focus(); return; }
-      ta.value = '';
-      send.disabled = true;
-      userSays(msg);
-      void converseTurn(msg);
-    });
-    ta.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) send.click();
-    });
-  }
-
-  async function converseTurn(message: string) {
-    if (!opts.llm || !llmAvailable || paused) {
-      void selene(`<p>${esc(CONVERSE_FALLBACK)}</p>`);
-      openChat(false);
-      return;
-    }
-    const off = typingOn();
-    let result;
-    try {
-      result = await opts.llm.converse(message, conversation);
-    } catch (e) {
-      noteLlmDown(e);
-      off();
-      void selene(`<p>${esc(CONVERSE_FALLBACK)}</p>`);
-      openChat(false);
-      return;
-    }
-    off();
-    if (result.route === 'safety') { safetyPause(result.variant); return; }
-    conversation.push({ role: 'user', text: message });
-    conversation.push({ role: 'selene', text: result.text });
-    void seleneStream(result.text, 300);
-    void chain.then(() => openChat(false));
-  }
 }
