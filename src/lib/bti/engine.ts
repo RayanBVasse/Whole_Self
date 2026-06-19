@@ -295,9 +295,9 @@ const DIM_META: Record<Dimension, { label: string; gift: string; cost: string }>
     cost: 'these bonds are rarer and take longer to form; they can\'t be rushed',
   },
   autonomous: {
-    label: 'Sigma (Autonomous)',
-    gift: 'freedom, steadiness, and a clear sense of self independent of group membership',
-    cost: 'can tip toward isolation; others may read unavailability as indifference',
+    label: 'Autonomous',
+    gift: 'freedom, steadiness, and a clear sense of self independent of group membership — a chosen, self-determined way of relating',
+    cost: 'can tip toward isolation; others may read selectivity as indifference',
   },
 };
 

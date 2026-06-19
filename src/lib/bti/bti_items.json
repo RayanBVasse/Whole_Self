@@ -2,8 +2,8 @@
   "module": "BTI",
   "module_title": "Beyond Tribe (BTI)",
   "version": "v2-author-items",
-  "tier": "author's instrument (Bonding Tribes Index, BBT); exploratory, not externally validated",
-  "source_note": "Items are the author's own, verbatim from the Bonding Tribes Index in 'Belonging Beyond the Tribe' (Vasse). No licensing issue (author IP). The ATTACHMENT SECURITY block (book items 33-42) is DELIBERATELY EXCLUDED for the app — it carries clinical anxiety/avoidance/earned-security indicators and would push the tool into diagnostic territory.",
+  "tier": "author-proposed framework; exploratory, literature-anchored, not externally validated",
+  "source_note": "Items are the author's own original statements (author IP); no third-party instrument is reproduced. The four-pattern framework is the author's organising proposal, anchored in established literatures (see phase1_patterns.provenance.grounding), NOT presented as a validated instrument and not tied to any single book or product. The ATTACHMENT SECURITY block (former book items 33-42) is DELIBERATELY EXCLUDED for the app — it carries clinical anxiety/avoidance/earned-security indicators that would push the tool into diagnostic territory.",
   "open_questions_for_author": [
     "Core item 17 (Organic) is positively worded yet your sheet marks it '[reverse scored]'. Looks like a mismark — confirm intended direction.",
     "Core reverse-keying is very light (only item 17). Optional: add a few reverse items to reduce yes-saying bias — but that alters your instrument, your call.",
@@ -22,7 +22,7 @@
   },
   "assessment_modes": {
     "quick": "Phase 1 only (32 items) — core bonding pattern.",
-    "complete": "Phases 1-3 (32+12+10=54) — pattern + mechanisms + capacity. (Book's 64-item Complete minus the excluded 10-item attachment block.)"
+    "complete": "Phases 1-3 (32+12+10=54) — pattern + mechanisms + capacity. (Attachment security block deliberately excluded.)"
   },
   "framing": "STRICTLY EVENHANDED. The four patterns are leanings, not types; none is better, healthier, or more mature; there is NO developmental arc toward autonomy in the app. Report continuous leanings per dimension; never assign a type; recognition, not diagnosis; no clinical language.",
   "global_claim_boundary": "Exploratory reflective lenses on how you belong. Not a validated scale, not a personality type, not a diagnosis, not a judgement. People show different patterns in different parts of life and across time.",
@@ -32,16 +32,22 @@
     "title": "Core bonding patterns",
     "intro": "Rate each statement 1–5. You'll lean toward more than one — that's expected.",
     "provenance": {
-      "framework": "The Belonging Spectrum — Fusion, Transactional, Organic, Autonomous (Sigma)",
-      "source": "Vasse, Belonging Beyond the Tribe; Bonding Tribes Index",
-      "status": "author's instrument; exploratory",
-      "claim_boundary": "exploratory leanings on four belonging patterns — not a type, not a diagnosis"
+      "framework": "The Belonging Spectrum — Fusion, Transactional, Organic, Autonomous",
+      "source": "Author-proposed organising framework, assembled from established literatures across social psychology, sociology, and anthropology (see grounding). Not a validated instrument; not tied to any single book.",
+      "status": "author-proposed; exploratory; literature-anchored",
+      "claim_boundary": "exploratory leanings on four belonging patterns — not a type, not a diagnosis; none is healthier or more mature than another",
+      "grounding": {
+        "fusion": "Identity fusion (Swann et al., 2012); need to belong (Baumeister & Leary, 1995).",
+        "transactional": "Social exchange (Blau, 1964); exchange relationships (Clark & Mills, 1979); Gesellschaft / instrumental ties (Tönnies, 1887).",
+        "organic": "Gemeinschaft / natural-will community bonds (Tönnies, 1887); communal relationships (Clark & Mills, 1979); self-verification/authenticity in relationships.",
+        "autonomous": "Dispositional autonomy & self-determined solitude, distinct from introversion and avoidance (Nguyen, Weinstein & Ryan, 2022; Nguyen, Ryan & Deci, 2018); self-reliance tradition (Emerson, 1841); personal autonomy as a valued, actively-maintained stance in egalitarian societies (Gray, 2009; Thomson et al., 2025)."
+      }
     },
     "dimensions": {
       "fusion": "Fusion Tendency (1-8)",
       "transactional": "Transactional Orientation (9-16)",
       "organic": "Organic Capacity (17-24)",
-      "autonomous": "Sigma Autonomy (25-32)"
+      "autonomous": "Autonomous (25-32)"
     },
     "items": [
       {
@@ -249,7 +255,7 @@
     },
     "provenance": {
       "construct": "Bonding mechanisms (channels of connection)",
-      "source": "Vasse, Belonging Beyond the Tribe",
+      "source": "Author-proposed (channels of connection); descriptive map, no validated instrument.",
       "status": "exploratory; descriptive (no good/bad)",
       "claim_boundary": "a descriptive map of how you connect — no channel is superior"
     },
@@ -321,7 +327,7 @@
     "intro": "Not which pattern you are, but how much connection your system can hold. Rate 1–5. Descriptive only.",
     "provenance": {
       "construct": "Relational capacity — bandwidth/depth, dyadic vs group, autonomy & recovery",
-      "source": "Vasse, Belonging Beyond the Tribe (attachment layer excluded)",
+      "source": "Author-proposed (relational capacity); attachment layer deliberately excluded; descriptive, not validated.",
       "status": "exploratory; descriptive self-report",
       "claim_boundary": "a descriptive picture of your relational bandwidth — not a limit imposed on you"
     },
@@ -380,7 +386,7 @@
   },
   "phase4_domains_optional": {
     "title": "Belonging across your life (optional)",
-    "note": "App addition, not from the book's instrument. Light per-domain reflection. Skippable.",
+    "note": "App addition. Light per-domain reflection. Skippable.",
     "domains": {
       "min": 0,
       "max": 5,

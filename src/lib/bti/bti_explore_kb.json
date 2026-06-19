@@ -14,7 +14,7 @@
       "paragraph": "Most talk about connection assumes more is always better and less is loneliness. Lived experience is more varied: some bonds free you, others ask you to disappear into them. This module maps belonging as a spectrum of patterns rather than a single good, so you can see which kinds you actually live.",
       "short": "We treat connection as simply 'more is better' — but some belonging nourishes and some quietly constrains.",
       "references": [
-        "Vasse, Belonging Beyond the Tribe"
+        "Author-proposed framework, anchored in belonging/exchange/autonomy literatures (Swann et al., 2012; Clark & Mills, 1979; Tönnies, 1887; Nguyen, Weinstein & Ryan, 2022)"
       ],
       "elicitation_followup": "Think of a group you belong to — does it feel more like it frees you or holds you?",
       "captures": "BTI: belonging tone (nourishing/constraining)",
@@ -55,10 +55,10 @@
     {
       "id": "bti-four-patterns",
       "title": "Four patterns of belonging",
-      "paragraph": "The Belonging Spectrum describes four patterns: Fusion (identity merges with the group — deep togetherness, but the self can get lost), Transactional (belonging earned by contribution — reliable and clear, but conditional), Organic (recognised without merging or performing — close yet self-retaining, though such bonds are rarer), and Autonomous/Sigma (connection chosen rather than needed — free and steady, but can tip into isolation). Most people live different patterns in different parts of life.",
+      "paragraph": "The Belonging Spectrum describes four patterns: Fusion (identity merges with the group — deep togetherness, but the self can get lost), Transactional (belonging earned by contribution — reliable and clear, but conditional), Organic (recognised without merging or performing — close yet self-retaining, though such bonds are rarer), and Autonomous (connection chosen rather than needed — free and steady, but can tip into isolation). Most people live different patterns in different parts of life.",
       "short": "Fusion, Transactional, Organic, Autonomous — four ways belonging shapes identity, each with gifts and costs.",
       "references": [
-        "Vasse, Belonging Beyond the Tribe"
+        "Author-proposed framework, anchored in belonging/exchange/autonomy literatures (Swann et al., 2012; Clark & Mills, 1979; Tönnies, 1887; Nguyen, Weinstein & Ryan, 2022)"
       ],
       "elicitation_followup": "Do you belong differently with family than at work — how?",
       "captures": "BTI: pattern variation across domains",
@@ -79,7 +79,7 @@
       "paragraph": "Beyond pattern, people differ in capacity: how deep connections can go, how many you can hold at once, and how much emotional intensity you can sustain. These vary independently — you might go very deep with a few, or stay broad but light. Exceeding a limit shows up as relationships starting to feel like obligation or burden.",
       "short": "Depth, breadth, and intensity are separate dials — and most of us only find our limits by overshooting them.",
       "references": [
-        "Vasse, Belonging Beyond the Tribe (capacity layer)"
+        "Author-proposed (relational-capacity layer); descriptive, not validated"
       ],
       "elicitation_followup": "How many close relationships can you really hold before it starts to feel like too much?",
       "captures": "BTI: relational capacity (depth/breadth/intensity)",
@@ -100,7 +100,7 @@
       "paragraph": "The patterns are behavioural adaptations shaped by culture, situation, and choice, and most people move through several across contexts and across a lifetime. The aim is recognition — naming what you're living — not diagnosis, and certainly not sorting you into one of four boxes.",
       "short": "These patterns describe relational structures you move through — not a label stamped on you.",
       "references": [
-        "Vasse, Belonging Beyond the Tribe"
+        "Author-proposed framework, anchored in belonging/exchange/autonomy literatures (Swann et al., 2012; Clark & Mills, 1979; Tönnies, 1887; Nguyen, Weinstein & Ryan, 2022)"
       ],
       "elicitation_followup": "If you lean toward one pattern, does it feel like a choice, or just how it's always been?",
       "captures": "BTI: framing reminder — leanings, not types",
