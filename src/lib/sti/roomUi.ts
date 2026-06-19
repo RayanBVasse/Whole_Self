@@ -735,7 +735,7 @@ export function initRoom(opts: RoomOptions): void {
   function preReportChat(onDone: () => void) {
     if (!opts.llm || !llmAvailable || paused) { onDone(); return; }
     void selene(
-      '<p>Before I put your reflection together — is there anything about your experience of solitude you'd like to add? You have up to three short turns, or you can skip.</p>',
+      "<p>Before I put your reflection together — is there anything about your experience of solitude you'd like to add? You have up to three short turns, or you can skip.</p>",
       360,
     );
     void chain.then(() => promptPreReportTurn(onDone));
@@ -747,7 +747,7 @@ export function initRoom(opts: RoomOptions): void {
     const ta = document.createElement('textarea');
     ta.className = 'narrative-input';
     ta.rows = 3;
-    ta.placeholder = 'Add anything you'd like…';
+    ta.placeholder = "Add anything you'd like…";
     ta.maxLength = 1500;
     dockEl.appendChild(ta);
     const send = dockButton('Add to reflection', () => {
@@ -786,7 +786,7 @@ export function initRoom(opts: RoomOptions): void {
     void seleneStream(result.text, 300);
     if (preReportTurns >= MAX_PRE_TURNS) {
       void chain.then(() => {
-        void selene('<p class="note">That's helpful context. Let me put your reflection together now.</p>', 280);
+        void selene('<p class="note">That\'s helpful context. Let me put your reflection together now.</p>', 280);
         void chain.then(onDone);
       });
     } else {
