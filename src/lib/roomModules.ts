@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Room module palette definitions — WSAI "Twilight" theme.
  * Each of the five indices gets its own frame + canvas token set.
  *
@@ -73,7 +73,7 @@ export const ROOM_MODULES: Record<ModuleKey, ModuleDef> = {
   },
 
   BTI: {
-    name: 'Belonging', full: 'Beyond Tribe Index',
+    name: 'Belonging', full: 'Beyond Tribes Index',
     frame: {
       bg: '#2C2018', surface: '#261A12', surface2: '#33241B', border: '#4A3526',
       text: '#F0E8DF', soft: '#CEC0B0', faint: '#A08870',

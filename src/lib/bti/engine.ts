@@ -1,5 +1,5 @@
-/**
- * BTI (Beyond Tribe) scoring engine — deterministic, no LLM.
+﻿/**
+ * BTI (Beyond Tribes) scoring engine — deterministic, no LLM.
  *
  * Phase 1 · Core bonding patterns (32 items, 8 per dimension)
  *   Dimensions: fusion, transactional, organic, autonomous
@@ -389,7 +389,7 @@ export function btiBoundedSummary(result: BtiResult): string {
   const lines: string[] = [];
 
   lines.push(
-    'This is your Beyond Tribe (BTI) reflection — exploratory lenses on how you belong. These are leanings, not a type, and no pattern is better than another.',
+    'This is your Beyond Tribes (BTI) reflection — exploratory lenses on how you belong. These are leanings, not a type, and no pattern is better than another.',
   );
 
   // Phase 1: four pattern leanings

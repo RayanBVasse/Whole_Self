@@ -1,5 +1,5 @@
-/**
- * POST /api/bti/gate — Wall 1 crisis gate for the Beyond Tribe (BTI) module.
+﻿/**
+ * POST /api/bti/gate — Wall 1 crisis gate for the Beyond Tribes (BTI) module.
  *
  * Called for all Selene message text in the open conversation.
  * BTI has no free-text custom labels (Phase 4 domains are fixed), so Wall 1

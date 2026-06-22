@@ -1,5 +1,5 @@
-/**
- * btiUi — all dynamic behaviour for the Beyond Tribe (BTI) reading-room.
+﻿/**
+ * btiUi — all dynamic behaviour for the Beyond Tribes (BTI) reading-room.
  *
  * Flow:
  *   Module intro → Mode choice (Quick=Phase 1 / Complete=Phases 1-3)
@@ -370,7 +370,7 @@ export function initBtiRoom(opts: BtiRoomOptions): void {
         phase;
 
       void selene(
-        `<p>Welcome back. You were partway through the Beyond Tribe module — <b>${atPhase}</b>.</p><p>Continue where you left off, or start fresh?</p>`,
+        `<p>Welcome back. You were partway through the Beyond Tribes module — <b>${atPhase}</b>.</p><p>Continue where you left off, or start fresh?</p>`,
       );
       clearDock();
       dockButton('Continue', () => {
@@ -439,7 +439,7 @@ export function initBtiRoom(opts: BtiRoomOptions): void {
       setProgress('Complete', `Reflection saved · ${dateText}`);
       lockIntake();
       void selene(
-        `<p>Welcome back. Your Beyond Tribe reflection from <b>${esc(dateText)}</b> is saved.</p>`,
+        `<p>Welcome back. Your Beyond Tribes reflection from <b>${esc(dateText)}</b> is saved.</p>`,
       );
       clearDock();
       dockButton('Show my reflection', () => {
@@ -459,7 +459,7 @@ export function initBtiRoom(opts: BtiRoomOptions): void {
 
     void selene(
       `<div class="report">
-        <p class="report__band">Beyond Tribe (BTI)</p>
+        <p class="report__band">Beyond Tribes (BTI)</p>
         ${notTypes ? `<p class="note" style="margin-bottom:0.6rem">${esc(notTypes.short)}</p>` : ''}
         <div class="report__sub">
           <p class="report__section-head"><b>Belonging patterns</b></p>
@@ -1084,7 +1084,7 @@ export function initBtiRoom(opts: BtiRoomOptions): void {
 
     void selene(
       `<div class="report">
-        <p class="report__band">Beyond Tribe (BTI) — ${mode === 'complete' ? 'Complete' : 'Quick'}</p>
+        <p class="report__band">Beyond Tribes (BTI) — ${mode === 'complete' ? 'Complete' : 'Quick'}</p>
         ${notTypes ? `<p class="note" style="margin-bottom:0.6rem">${esc(notTypes.short)}</p>` : ''}
         <div class="report__sub">
           <p class="report__section-head"><b>Belonging patterns</b></p>

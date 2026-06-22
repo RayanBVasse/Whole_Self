@@ -1,5 +1,5 @@
-/**
- * POST /api/bti/converse — Selene's open conversation for the Beyond Tribe (BTI) module.
+﻿/**
+ * POST /api/bti/converse — Selene's open conversation for the Beyond Tribes (BTI) module.
  *
  * Same wall wiring as /api/cci/converse and /api/pfi/converse —
  * Wall 1 on every message before any generation, CONVERSE_SYSTEM covers Bonding/BTI,

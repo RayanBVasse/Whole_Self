@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Whole Self with AI</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@300;400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,300;0,6..72,400;0,6..72,500;1,6..72,300;1,6..72,400;1,6..72,500&family=Spline+Sans+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* ── TOKENS ──────────────────────────────── */
+:root {
+  --bg:      #2B3242;
+  --bg-alt:  #252C3A;
+  --bg-node: #333B4D;
+  --ink:     #E9EAF1;
+  --muted:   #969DB0;
+  --line:    #3F475A;
+  --accent:  #E3AB5C;
+  --glow:    rgba(227,171,92,.26);
+}
+
+/* ── RESET ───────────────────────────────── */
+*,*::before,*::after { box-sizing: border-box; margin: 0; }
+html { scroll-behavior: smooth; }
+body { background: var(--bg); color: var(--ink);
+  font-family: 'Hanken Grotesk', sans-serif;
+  -webkit-font-smoothing: antialiased; }
+a { color: var(--accent); text-decoration: none; }
+p { text-wrap: pretty; }
+
+/* ── LAYOUT ──────────────────────────────── */
+.wrap { max-width: 1320px; margin: 0 auto; padding: 0 60px; }
+
+/* ── NAV ─────────────────────────────────── */
+.nav-bar { border-bottom: 1px solid var(--line); background: var(--bg);
+  position: sticky; top: 0; z-index: 100; }
+.nav-row { display: flex; align-items: center; justify-content: space-between;
+  height: 64px; gap: 24px; }
+.nav-brand { display: flex; align-items: baseline; gap: 13px; flex-shrink: 0; }
+.nav-name { font-family: 'Newsreader', serif; font-style: italic; font-weight: 500;
+  font-size: 20px; color: var(--ink); }
+.nav-tag { font-family: 'Spline Sans Mono', monospace; font-size: 10px;
+  letter-spacing: .22em; color: var(--muted); }
+.nav-links { display: flex; align-items: center; }
+.nav-links a { font-family: 'Spline Sans Mono', monospace; font-size: 10.5px;
+  letter-spacing: .1em; color: var(--muted); padding: 0 18px;
+  white-space: nowrap; transition: color .18s; }
+.nav-links a:hover { color: var(--ink); }
+.nav-signin { font-family: 'Spline Sans Mono', monospace; font-size: 10.5px;
+  letter-spacing: .1em; color: var(--accent); padding-left: 24px;
+  border-left: 1px solid var(--line); flex-shrink: 0; white-space: nowrap; }
+
+/* ── HERO ────────────────────────────────── */
+.hero { padding: 90px 0 82px; }
+.hero-grid { display: grid; grid-template-columns: 1.08fr .92fr;
+  gap: 72px; align-items: start; }
+.hero-eyebrow { font-family: 'Spline Sans Mono', monospace; font-size: 11px;
+  letter-spacing: .24em; color: var(--muted); margin-bottom: 26px; }
+.hero-h1 { font-family: 'Newsreader', serif; font-weight: 300; font-size: 78px;
+  line-height: 1.02; letter-spacing: -.015em; margin-bottom: 24px; }
+.hero-h1 em { font-style: italic; color: var(--accent); }
+.hero-lead { font-size: 18px; line-height: 1.6; color: var(--ink); opacity: .74;
+  max-width: 30em; margin-bottom: 36px; font-weight: 300; }
+.hero-cta { display: flex; gap: 14px; flex-wrap: wrap; }
+
+/* ── BUTTONS ─────────────────────────────── */
+.btn { display: inline-flex; align-items: center; height: 52px; padding: 0 24px;
+  font-family: 'Spline Sans Mono', monospace; font-size: 10.5px;
+  letter-spacing: .1em; cursor: pointer; white-space: nowrap;
+  transition: opacity .18s; }
+.btn:hover { opacity: .82; }
+.btn-p { background: var(--accent); color: #2B3242; font-weight: 600; }
+.btn-s { background: transparent; color: var(--ink); border: 1px solid var(--line); }
+
+/* ── DIAGRAM ─────────────────────────────── */
+.diagram-wrap { }
+.diagram-box { position: relative; max-width: 430px; margin: 0 auto 30px; aspect-ratio: 1; }
+.diagram-glow { position: absolute; left: 50%; top: 50%; width: 54%; height: 54%;
+  transform: translate(-50%,-50%);
+  background: radial-gradient(circle, var(--glow) 0%, transparent 68%);
+  filter: blur(16px); pointer-events: none; }
+.diagram-box svg { position: relative; z-index: 1; width: 100%; height: 100%; display: block; }
+.nl { position: absolute; transform: translate(-50%,-50%); text-align: center;
+  z-index: 2; pointer-events: none; }
+.nl .nc { font-family: 'Newsreader', serif; font-weight: 500; font-size: 15px;
+  color: var(--ink); line-height: 1; }
+.nl .nn { font-family: 'Spline Sans Mono', monospace; font-size: 8px;
+  letter-spacing: .06em; color: var(--muted); margin-top: 3px;
+  line-height: 1.3; }
+.cl { position: absolute; left: 50%; top: 50%; transform: translate(-50%,-50%);
+  text-align: center; z-index: 2; pointer-events: none; }
+.cl .cc { font-family: 'Newsreader', serif; font-style: italic; font-weight: 500;
+  font-size: 20px; color: #2B3242; line-height: 1; }
+.cl .cn { font-family: 'Spline Sans Mono', monospace; font-size: 7.5px;
+  letter-spacing: .14em; color: rgba(43,50,66,.78); margin-top: 3px; }
+
+/* ── CLAIMS ──────────────────────────────── */
+.claims { border-left: 1px solid var(--line); padding-left: 22px; }
+.claim { font-family: 'Newsreader', serif; font-style: italic; font-size: 20px;
+  color: var(--accent); padding: 14px 0; border-bottom: 1px solid var(--line);
+  line-height: 1.2; }
+.claim:first-child { padding-top: 4px; }
+.claim-desc { font-size: 14px; line-height: 1.64; color: var(--muted);
+  margin-top: 18px; font-weight: 300; }
+
+/* ── SECTIONS ────────────────────────────── */
+.sec { border-top: 1px solid var(--line); }
+.sec.alt { background: var(--bg-alt); }
+.sec-row { display: grid; grid-template-columns: 196px 1fr;
+  gap: 60px; padding: 72px 0 78px; }
+.sec-lbl { font-family: 'Spline Sans Mono', monospace; font-size: 10.5px;
+  letter-spacing: .2em; color: var(--muted); padding-top: 16px; }
+.sec-h2 { font-family: 'Newsreader', serif; font-weight: 300; font-size: 52px;
+  line-height: 1.07; letter-spacing: -.01em; margin-bottom: 24px; }
+.sec-h2 em { font-style: italic; color: var(--accent); }
+.sec-h2.xl { font-size: 58px; }
+.sec-body { font-size: 16.5px; line-height: 1.66; color: var(--ink);
+  opacity: .72; max-width: 56ch; font-weight: 300; }
+
+/* ── §02 INDEX CARDS ─────────────────────── */
+.index-grid { display: grid; grid-template-columns: repeat(3,1fr); padding-bottom: 80px; }
+.icard { border-top: 2px solid var(--line); padding: 28px 28px 28px 0;
+  display: flex; flex-direction: column; }
+.icard:not(:nth-child(3n+1)) { padding-left: 28px; border-left: 1px solid var(--line); }
+.icard.pri { background: rgba(227,171,92,.065); border-top-color: rgba(227,171,92,.42); }
+.itag { font-family: 'Spline Sans Mono', monospace; font-size: 10px;
+  letter-spacing: .14em; color: var(--accent); margin-bottom: 14px; }
+.ih { font-family: 'Newsreader', serif; font-style: italic; font-size: 22px;
+  color: var(--ink); margin-bottom: 13px; line-height: 1.2; }
+.icard.pri .ih { color: var(--accent); }
+.ib { font-size: 14px; line-height: 1.6; color: var(--ink); opacity: .68;
+  flex: 1; font-weight: 300; }
+.isrc { font-family: 'Spline Sans Mono', monospace; font-size: 9.5px;
+  line-height: 1.75; color: var(--muted); border-top: 1px solid var(--line);
+  padding-top: 13px; margin-top: 18px; }
+
+/* ── §03 STEPS ───────────────────────────── */
+.steps-grid { display: grid; grid-template-columns: repeat(3,1fr);
+  border-top: 1px solid var(--line); padding-bottom: 80px; }
+.step { padding: 28px 28px 28px 0; }
+.step:not(:nth-child(3n+1)) { padding-left: 28px; border-left: 1px solid var(--line); }
+.step-num { display: flex; gap: 8px; align-items: flex-start; margin-bottom: 18px; }
+.sna { font-family: 'Spline Sans Mono', monospace; font-size: 12px;
+  color: var(--accent); line-height: 1.4; }
+.snb { font-family: 'Spline Sans Mono', monospace; font-size: 12px;
+  color: var(--muted); line-height: 1.4; }
+.step-h { font-family: 'Newsreader', serif; font-style: italic; font-size: 22px;
+  color: var(--ink); margin-bottom: 12px; line-height: 1.25; }
+.step-b { font-size: 14px; line-height: 1.6; color: var(--ink);
+  opacity: .66; font-weight: 300; }
+
+/* ── §04 DIFFERS ─────────────────────────── */
+.differ-list { border-top: 1px solid var(--line); margin-top: 36px; }
+.differ { display: flex; align-items: baseline; gap: 18px;
+  padding: 20px 0; border-bottom: 1px solid var(--line);
+  font-size: 16.5px; line-height: 1.52; color: var(--ink); opacity: .84; }
+.darr { color: var(--accent); flex-shrink: 0; font-size: 16px; }
+
+/* ── BETA ────────────────────────────────── */
+.beta { padding: 80px 0; }
+.beta-h2 { font-family: 'Newsreader', serif; font-weight: 300; font-size: 52px;
+  line-height: 1.07; letter-spacing: -.01em; margin-bottom: 20px; max-width: 18em; }
+.beta-body { font-size: 16.5px; line-height: 1.66; color: var(--ink);
+  opacity: .72; max-width: 52ch; margin-bottom: 36px; font-weight: 300; }
+.beta-cta { display: flex; gap: 14px; flex-wrap: wrap; }
+
+/* ── FOOTER ──────────────────────────────── */
+footer { background: var(--bg-alt); border-top: 1px solid var(--line);
+  padding: 64px 0 52px; }
+.footer-grid { display: grid; grid-template-columns: 1.6fr 1fr 1.5fr 1fr 1fr; gap: 48px; }
+.fwm { font-family: 'Newsreader', serif; font-style: italic; font-size: 20px;
+  color: var(--ink); margin-bottom: 14px; }
+.fblurb { font-size: 13.5px; line-height: 1.64; color: var(--muted); }
+.fblurb a { color: var(--accent); }
+.fh { font-family: 'Spline Sans Mono', monospace; font-size: 10px;
+  letter-spacing: .2em; color: var(--muted); margin-bottom: 20px; display: block; }
+.flinks { list-style: none; padding: 0; display: flex; flex-direction: column; gap: 11px; }
+.flinks a { font-size: 14px; color: var(--ink); opacity: .76; transition: opacity .18s; }
+.flinks a:hover { opacity: 1; }
+.fsup { font-size: 13px; line-height: 1.64; color: var(--muted); margin-bottom: 14px; }
+.fsup-link { font-size: 14px; color: var(--accent); }
+
+/* ── DISCLAIMER BAR ──────────────────────── */
+.disclaimer { background: #1C2130; border-top: 1px solid var(--line);
+  padding: 17px 60px; display: flex; align-items: center; gap: 10px;
+  flex-wrap: wrap; font-size: 12.5px; color: var(--muted); line-height: 1.5; }
+.disclaimer strong { color: var(--ink); font-weight: 400; }
+.disclaimer a { color: var(--accent); }
+</style>
+<template id="__bundler_thumbnail" data-bg-color="#2B3242">
+  <svg viewBox="0 0 1200 800" xmlns="http://www.w3.org/2000/svg">
+    <!-- bg -->
+    <rect width="1200" height="800" fill="#2B3242"/>
+    <!-- radial glow -->
+    <radialGradient id="gl" cx="65%" cy="42%" r="28%">
+      <stop offset="0%" stop-color="#E3AB5C" stop-opacity="0.35"/>
+      <stop offset="100%" stop-color="#E3AB5C" stop-opacity="0"/>
+    </radialGradient>
+    <rect width="1200" height="800" fill="url(#gl)"/>
+    <!-- diagram rings -->
+    <circle cx="780" cy="340" r="196" fill="none" stroke="rgba(255,255,255,.10)" stroke-width="1.5"/>
+    <circle cx="780" cy="340" r="138" fill="none" stroke="rgba(255,255,255,.08)" stroke-width="1"/>
+    <circle cx="780" cy="340" r="82"  fill="none" stroke="rgba(255,255,255,.07)" stroke-width="1"/>
+    <!-- spokes -->
+    <line x1="780" y1="340" x2="780" y2="144" stroke="rgba(255,255,255,.14)" stroke-width="1" stroke-dasharray="3 6"/>
+    <line x1="780" y1="340" x2="966" y2="279" stroke="rgba(255,255,255,.14)" stroke-width="1" stroke-dasharray="3 6"/>
+    <line x1="780" y1="340" x2="895" y2="499" stroke="rgba(255,255,255,.14)" stroke-width="1" stroke-dasharray="3 6"/>
+    <line x1="780" y1="340" x2="665" y2="499" stroke="rgba(255,255,255,.14)" stroke-width="1" stroke-dasharray="3 6"/>
+    <!-- nodes -->
+    <circle cx="780" cy="144" r="34" fill="#333B4D" stroke="rgba(255,255,255,.22)" stroke-width="1.5"/>
+    <circle cx="966" cy="279" r="34" fill="#333B4D" stroke="rgba(255,255,255,.22)" stroke-width="1.5"/>
+    <circle cx="895" cy="499" r="34" fill="#333B4D" stroke="rgba(255,255,255,.22)" stroke-width="1.5"/>
+    <circle cx="665" cy="499" r="34" fill="#333B4D" stroke="rgba(255,255,255,.22)" stroke-width="1.5"/>
+    <!-- PRI core -->
+    <circle cx="780" cy="340" r="62" fill="#E3AB5C"/>
+    <!-- nav bar hint -->
+    <rect x="0" y="0" width="1200" height="52" fill="#252C3A"/>
+    <rect x="0" y="51" width="1200" height="1" fill="#3F475A"/>
+    <!-- headline hint -->
+    <rect x="80" y="160" width="420" height="18" rx="3" fill="rgba(233,234,241,.18)"/>
+    <rect x="80" y="195" width="360" height="56" rx="4" fill="rgba(233,234,241,.12)"/>
+    <rect x="80" y="262" width="280" height="56" rx="4" fill="rgba(233,234,241,.12)"/>
+    <rect x="80" y="336" width="180" height="14" rx="3" fill="rgba(233,234,241,.12)"/>
+    <rect x="80" y="380" width="520" height="13" rx="3" fill="rgba(233,234,241,.08)"/>
+    <rect x="80" y="401" width="460" height="13" rx="3" fill="rgba(233,234,241,.08)"/>
+    <rect x="80" y="440" width="148" height="40" rx="0" fill="#E3AB5C"/>
+    <rect x="242" y="440" width="130" height="40" rx="0" fill="none" stroke="#3F475A" stroke-width="1.5"/>
+  </svg>
+</template>
+</head>
+<body>
+
+<!-- ══ NAV ══════════════════════════════════════════ -->
+<nav class="nav-bar">
+  <div class="wrap">
+    <div class="nav-row">
+      <div class="nav-brand">
+        <span class="nav-name">Whole Self with AI</span>
+        <span class="nav-tag">LIVING LITERATURE</span>
+      </div>
+      <div class="nav-links">
+        <a href="#">THE FIVE INDICES</a>
+        <a href="#">HOW IT WORKS</a>
+        <a href="#">WHY IT DIFFERS</a>
+        <a href="#">METHOD &amp; SOURCES</a>
+      </div>
+      <a href="#" class="nav-signin">SIGN IN FREE →</a>
+    </div>
+  </div>
+</nav>
+
+<!-- ══ HERO ══════════════════════════════════════════ -->
+<div class="wrap">
+  <div class="hero">
+    <div class="hero-grid">
+
+      <!-- Left: copy -->
+      <div>
+        <div class="hero-eyebrow">A LIVING LITERATURE PLATFORM · EST. 2026</div>
+        <h1 class="hero-h1">Your <em>whole self</em>,<br>measured in one place.</h1>
+        <p class="hero-lead">Fifteen years of scattered psychometric work, integrated into one elicited-intake instrument with bounded AI interpretation.</p>
+        <div class="hero-cta">
+          <a href="#" class="btn btn-p">REQUEST EARLY ACCESS →</a>
+          <a href="#" class="btn btn-s">HOW IT WORKS</a>
+        </div>
+      </div>
+
+      <!-- Right: radial diagram + claims -->
+      <div class="diagram-wrap">
+        <div class="diagram-box">
+          <div class="diagram-glow"></div>
+          <svg viewBox="0 0 560 560" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <radialGradient id="cg" cx="50%" cy="50%" r="50%">
+                <stop offset="0%" stop-color="#E3AB5C" stop-opacity="0.38"/>
+                <stop offset="100%" stop-color="#E3AB5C" stop-opacity="0"/>
+              </radialGradient>
+            </defs>
+            <!-- soft inner glow -->
+            <circle cx="280" cy="280" r="160" fill="url(#cg)"/>
+            <!-- rings -->
+            <circle cx="280" cy="280" r="196" fill="none" stroke="rgba(255,255,255,.09)" stroke-width="1"/>
+            <circle cx="280" cy="280" r="138" fill="none" stroke="rgba(255,255,255,.07)" stroke-width="1"/>
+            <circle cx="280" cy="280" r="82"  fill="none" stroke="rgba(255,255,255,.07)" stroke-width="1"/>
+            <!-- spokes (dashed) -->
+            <!-- STI −90°: 280,84 -->
+            <line x1="280" y1="280" x2="280" y2="84"  stroke="rgba(255,255,255,.14)" stroke-width="1" stroke-dasharray="2 5"/>
+            <!-- PFI −18°: 466,219 -->
+            <line x1="280" y1="280" x2="466" y2="219" stroke="rgba(255,255,255,.14)" stroke-width="1" stroke-dasharray="2 5"/>
+            <!-- BTI 54°: 395,439 -->
+            <line x1="280" y1="280" x2="395" y2="439" stroke="rgba(255,255,255,.14)" stroke-width="1" stroke-dasharray="2 5"/>
+            <!-- CCI 126°: 165,439 -->
+            <line x1="280" y1="280" x2="165" y2="439" stroke="rgba(255,255,255,.14)" stroke-width="1" stroke-dasharray="2 5"/>
+            <!-- architecture nodes -->
+            <circle cx="280" cy="84"  r="34" fill="var(--bg-node)" stroke="rgba(255,255,255,.22)" stroke-width="1.25"/>
+            <circle cx="466" cy="219" r="34" fill="var(--bg-node)" stroke="rgba(255,255,255,.22)" stroke-width="1.25"/>
+            <circle cx="395" cy="439" r="34" fill="var(--bg-node)" stroke="rgba(255,255,255,.22)" stroke-width="1.25"/>
+            <circle cx="165" cy="439" r="34" fill="var(--bg-node)" stroke="rgba(255,255,255,.22)" stroke-width="1.25"/>
+            <!-- PRI: inner life core -->
+            <circle cx="280" cy="280" r="62"  fill="#E3AB5C"/>
+          </svg>
+          <!-- node labels: positions as % of 560 -->
+          <div class="nl" style="left:50%;top:15%">
+            <div class="nc">STI</div><div class="nn">Solitude Tolerance</div>
+          </div>
+          <div class="nl" style="left:83.2%;top:39.1%">
+            <div class="nc">PFI</div><div class="nn">Persona Fluidity</div>
+          </div>
+          <div class="nl" style="left:70.5%;top:78.4%">
+            <div class="nc">BTI</div><div class="nn">Bonding Tribes</div>
+          </div>
+          <div class="nl" style="left:29.5%;top:78.4%">
+            <div class="nc">CCI</div><div class="nn">Cross-Cultural</div>
+          </div>
+          <div class="cl">
+            <div class="cc">PRI</div><div class="cn">INNER LIFE</div>
+          </div>
+        </div>
+
+        <!-- No-claims, matching current site right col -->
+        <div class="claims">
+          <div class="claim">No expert validator needed</div>
+          <div class="claim">No clinical license required</div>
+          <div class="claim">No black-box AI scoring</div>
+          <p class="claim-desc">Grounded in already-validated, peer-reviewed literature — not a new test demanding fresh validation, and not a clinician in disguise.</p>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- ══ §01 THE CLAIM ════════════════════════════════ -->
+<div class="sec alt">
+  <div class="wrap">
+    <div class="sec-row">
+      <div class="sec-lbl">§ 01 THE CLAIM</div>
+      <div>
+        <h2 class="sec-h2 xl">The literature is <em>scattered.</em> Your self isn't.</h2>
+        <p class="sec-body">Solitude, persona, bonding, culture, inner richness — each has a mature research literature and its own validated scales, scored in different labs, in different decades, never together. Whole Self with AI synthesises that work into a single architecture: five umbrella indices, each aggregating established instruments into one accessible score and an interpretive structure you can actually read.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ §02 THE FIVE INDICES ══════════════════════════ -->
+<div class="sec">
+  <div class="wrap">
+    <div class="sec-row" style="padding-bottom:40px;">
+      <div class="sec-lbl">§ 02 THE FIVE INDICES</div>
+      <div>
+        <h2 class="sec-h2">Four read the <em>architecture</em> of the self. One reads its <em>inner life.</em></h2>
+      </div>
+    </div>
+    <div class="index-grid">
+      <div class="icard">
+        <div class="itag">STI · SELF-ARCHITECTURE</div>
+        <h3 class="ih">Solitude Tolerance Index</h3>
+        <p class="ib">The capacity to be alone — chosen versus imposed solitude, the settings that suit you, and whether you use time alone for emotional repair or merely endure it.</p>
+        <div class="isrc">Storr · Winnicott · Long &amp; Averill · Nguyen, Ryan &amp; Deci</div>
+      </div>
+      <div class="icard">
+        <div class="itag">PFI · SELF-ARCHITECTURE</div>
+        <h3 class="ih">Persona Fluidity Index</h3>
+        <p class="ib">How the self shifts across contexts — which roles feel authentic and which feel costumed, where you sit on the identity diffusion–achievement spectrum, and your protean capacity to hold many voices without dissolving.</p>
+        <div class="isrc">Goffman · Markus &amp; Nurius · Hermans · Marcia · Lifton</div>
+      </div>
+      <div class="icard">
+        <div class="itag">BTI · SELF-ARCHITECTURE</div>
+        <h3 class="ih">Bonding Tribes Index</h3>
+        <p class="ib">Attachment and belonging — fusion, transactional, organic, and autonomy patterns mapped onto the established adult-attachment styles, with a secure-base and inclusion-of-other reading.</p>
+        <div class="isrc">Bowlby · Ainsworth · Hazan &amp; Shaver · Mikulincer &amp; Shaver</div>
+      </div>
+      <div class="icard">
+        <div class="itag">CCI · SELF-ARCHITECTURE</div>
+        <h3 class="ih">Cross-Cultural Index</h3>
+        <p class="ib">Bicultural identity integration, cultural frame-switching, and sociocultural adaptation — adapted directly from published cross-cultural instruments.</p>
+        <div class="isrc">Benet-Martínez &amp; Haritatos · Searle &amp; Ward · Hong et al.</div>
+      </div>
+      <div class="icard pri">
+        <div class="itag">PRI · INNER LIFE</div>
+        <h3 class="ih">Psychological Richness Index</h3>
+        <p class="ib">Four inner-life sub-scales in one composite — psychological richness, narrative identity, curiosity, and self-reflection &amp; insight — scored individually and as a whole.</p>
+        <div class="isrc">Oishi · McLean / NISE · Kashdan (5DCR) · Grant (SRIS)</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ §03 HOW IT WORKS ══════════════════════════════ -->
+<div class="sec alt">
+  <div class="wrap">
+    <div class="sec-row" style="padding-bottom:32px;">
+      <div class="sec-lbl">§ 03 HOW IT WORKS</div>
+      <div>
+        <h2 class="sec-h2">Self-report, checked against your <em>own words.</em></h2>
+        <p class="sec-body">The cross-validation layer is what makes the instrument honest: where what you report and how you narrate diverge, the platform shows you the tension rather than smoothing it over.</p>
+      </div>
+    </div>
+    <div class="steps-grid">
+      <div class="step">
+        <div class="step-num">
+          <span class="sna">01</span>
+          <div><span class="snb">01</span><br><span class="snb">/</span></div>
+        </div>
+        <h4 class="step-h">Elicited intake</h4>
+        <p class="step-b">Established, peer-reviewed questionnaires under five umbrella indices. Likert items, staggered across sessions, resumable — no clinical appointment, no waiting room.</p>
+      </div>
+      <div class="step">
+        <div class="step-num">
+          <span class="sna">02</span>
+          <div><span class="snb">02</span><br><span class="snb">/</span></div>
+        </div>
+        <h4 class="step-h">Narrative in your own words</h4>
+        <p class="step-b">Optional reflective prompts capture how you actually talk about your life — the naturalistic text the scores can be checked against.</p>
+      </div>
+      <div class="step">
+        <div class="step-num">
+          <span class="sna">03</span>
+          <div><span class="snb">03</span><br><span class="snb">/</span></div>
+        </div>
+        <h4 class="step-h">Cross-validation</h4>
+        <p class="step-b">Your self-report scores are compared, deterministically, against text features from your narrative. Where the two diverge by more than a standard deviation, the platform surfaces it as an interesting tension — no AI judgement involved.</p>
+      </div>
+      <div class="step">
+        <div class="step-num">
+          <span class="sna">04</span>
+          <div><span class="snb">04</span><br><span class="snb">/</span></div>
+        </div>
+        <h4 class="step-h">Bounded AI interpretation</h4>
+        <p class="step-b">A schema-constrained model synthesises your structured scores — never the raw text — into a short, personalised summary. It is prohibited from speculating beyond what the scores support.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ §04 WHY IT DIFFERS ════════════════════════════ -->
+<div class="sec">
+  <div class="wrap">
+    <div class="sec-row">
+      <div class="sec-lbl">§ 04 WHY IT DIFFERS</div>
+      <div>
+        <h2 class="sec-h2">A white square the field hasn't <em>shipped.</em></h2>
+        <p class="sec-body">Plenty of work bridges parts of this — NISE for narrative identity, PERMA for flourishing, the Dialogical Self for multiplicity, attachment for bonding. None brings the whole architecture together. What no existing tool does:</p>
+        <div class="differ-list">
+          <div class="differ"><span class="darr">→</span><span>Combines multiple peer-reviewed instruments under one accessible architecture.</span></div>
+          <div class="differ"><span class="darr">→</span><span>Pairs self-report with analysis of your own elicited narrative.</span></div>
+          <div class="differ"><span class="darr">→</span><span>Cross-validates self-report scores against your naturalistic text.</span></div>
+          <div class="differ"><span class="darr">→</span><span>Applies bounded AI interpretation — synthesis of structured scores, not LLM-as-judge.</span></div>
+          <div class="differ"><span class="darr">→</span><span>Tracks every dimension longitudinally in a single instrument.</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ BETA CTA ══════════════════════════════════════ -->
+<div class="sec alt">
+  <div class="wrap">
+    <div class="beta">
+      <h2 class="beta-h2">Built openly, launching as a closed beta.</h2>
+      <p class="beta-body">Whole Self with AI is in active development. The first release walks you through the five indices, returns your scores and interpretive bands, and adds the elicited cross-validation that makes it novel. If you'd like to be among the first to try it, get in touch.</p>
+      <div class="beta-cta">
+        <a href="#" class="btn btn-p">REQUEST EARLY ACCESS →</a>
+        <a href="#" class="btn btn-s">ABOUT LIVING LITERATURE</a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ FOOTER ════════════════════════════════════════ -->
+<footer>
+  <div class="wrap">
+    <div class="footer-grid">
+      <div>
+        <div class="fwm">Whole Self with AI</div>
+        <p class="fblurb">Fifteen years of scattered psychometric work, integrated into one elicited-intake instrument with bounded AI interpretation. A platform of <a href="#">Living Literature</a>.</p>
+      </div>
+      <div>
+        <span class="fh">THE PLATFORM</span>
+        <ul class="flinks">
+          <li><a href="#">The five indices</a></li>
+          <li><a href="#">How it works</a></li>
+          <li><a href="#">Why it differs</a></li>
+          <li><a href="#">Method &amp; sources</a></li>
+          <li><a href="#">Sign in free</a></li>
+        </ul>
+      </div>
+      <div>
+        <span class="fh">SUPPORT</span>
+        <p class="fsup">Whole Self with AI is a reflective tool grounded in published psychology — not therapy, diagnosis, medical advice, or a crisis service. If you're struggling or in crisis, please reach a real person.</p>
+        <a href="#" class="fsup-link">Find support →</a>
+      </div>
+      <div>
+        <span class="fh">LEGAL</span>
+        <ul class="flinks">
+          <li><a href="#">Disclaimer</a></li>
+          <li><a href="#">Terms &amp; Conditions</a></li>
+          <li><a href="#">Privacy Policy</a></li>
+        </ul>
+      </div>
+      <div>
+        <span class="fh">RESOURCES</span>
+        <ul class="flinks">
+          <li><a href="#">Living Literature</a></li>
+          <li><a href="#">Global Narrative Atlas</a></li>
+          <li><a href="#">Contact</a></li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</footer>
+
+<!-- ══ DISCLAIMER BAR ════════════════════════════════ -->
+<div class="disclaimer">
+  Whole Self is a reflective tool — not therapy, diagnosis, or crisis care.&nbsp;
+  <strong>If you're struggling, reach a real person → <a href="#">Find support</a></strong>
+</div>
+
+</body>
+</html>

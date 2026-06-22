@@ -1,6 +1,6 @@
-{
+﻿{
   "module": "BTI",
-  "module_title": "Beyond Tribe (BTI)",
+  "module_title": "Beyond Tribes (BTI)",
   "version": "v2-author-items",
   "tier": "author-proposed framework; exploratory, literature-anchored, not externally validated",
   "source_note": "Items are the author's own original statements (author IP); no third-party instrument is reproduced. The four-pattern framework is the author's organising proposal, anchored in established literatures (see phase1_patterns.provenance.grounding), NOT presented as a validated instrument and not tied to any single book or product. The ATTACHMENT SECURITY block (former book items 33-42) is DELIBERATELY EXCLUDED for the app — it carries clinical anxiety/avoidance/earned-security indicators that would push the tool into diagnostic territory.",
@@ -27,7 +27,7 @@
   "framing": "STRICTLY EVENHANDED. The four patterns are leanings, not types; none is better, healthier, or more mature; there is NO developmental arc toward autonomy in the app. Report continuous leanings per dimension; never assign a type; recognition, not diagnosis; no clinical language.",
   "global_claim_boundary": "Exploratory reflective lenses on how you belong. Not a validated scale, not a personality type, not a diagnosis, not a judgement. People show different patterns in different parts of life and across time.",
   "disclaimer": "All four patterns have their own strengths and costs. There are no right answers and no better way to belong.",
-  "intro": "This module — Beyond Tribe — looks at how you belong: four patterns of connection (each with its own gifts and costs), the ways you actually bond, and how much relational capacity you have. Rate how true each statement feels. Nothing here is a type or a verdict.",
+  "intro": "This module — Beyond Tribes — looks at how you belong: four patterns of connection (each with its own gifts and costs), the ways you actually bond, and how much relational capacity you have. Rate how true each statement feels. Nothing here is a type or a verdict.",
   "phase1_patterns": {
     "title": "Core bonding patterns",
     "intro": "Rate each statement 1–5. You'll lean toward more than one — that's expected.",

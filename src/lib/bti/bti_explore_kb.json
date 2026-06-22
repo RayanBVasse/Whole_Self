@@ -1,7 +1,7 @@
-{
+﻿{
   "_meta": {
     "deliverable": "BTI Explore Mode knowledge base (curated content fixture)",
-    "purpose": "Vetted topics Selene draws on for user-initiated 'tell me more' in the Beyond Tribe dimension.",
+    "purpose": "Vetted topics Selene draws on for user-initiated 'tell me more' in the Beyond Tribes dimension.",
     "status": "v0.1 DRAFT — paragraphs are accurate paraphrases from knowledge of the literature; references are drafts. VERIFY every reference and claim against the primary source before public launch.",
     "rails": "The LLM RETRIEVES these topics — it must not generate the paragraph or invent references. It may only lightly phrase a transition sentence around the fixed content.",
     "fields": "id · title · paragraph · short · references (real) · elicitation_followup (neutral personal Q) · captures (what the answer informs) · attach_to · trigger · claim_note"
