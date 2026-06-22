@@ -84,8 +84,6 @@ export interface BtiRoomOptions {
 
 // ── Constants ──────────────────────────────────────────────────────────────
 
-const THEME_KEY = 'wsai-bti-theme';
-
 const SAFETY_LINES: Record<string, string> = {
   crisis:
     "It sounds like you may be carrying something very heavy right now. You don't have to do that alone — and you deserve support from a person, today.",
@@ -102,7 +100,6 @@ export function initBtiRoom(opts: BtiRoomOptions): void {
   const shell = $('room-shell');
   const convoEl = $('convo');
   const dockEl = $('dock');
-  const themeBtn = $('rm-theme') as HTMLButtonElement;
   const logoutBtn = $('rm-logout') as HTMLButtonElement;
   const emailEl = $('side-email');
   const progressEl = $('side-progress');
@@ -114,18 +111,6 @@ export function initBtiRoom(opts: BtiRoomOptions): void {
 
   emailEl.textContent = opts.email;
 
-  // ── Theme ──────────────────────────────────────────────────────────────
-  function applyTheme(theme: 'light' | 'dark') {
-    shell.dataset.theme = theme;
-    themeBtn.textContent = theme === 'light' ? 'Switch to dark' : 'Switch to light';
-    try { localStorage.setItem(THEME_KEY, theme); } catch { /* ignore */ }
-  }
-  let savedTheme: string | null = null;
-  try { savedTheme = localStorage.getItem(THEME_KEY); } catch { /* ignore */ }
-  applyTheme(savedTheme === 'dark' ? 'dark' : 'light');
-  themeBtn.addEventListener('click', () =>
-    applyTheme(shell.dataset.theme === 'dark' ? 'light' : 'dark'),
-  );
   logoutBtn.addEventListener('click', () => void opts.onLogout());
   restartBtn.addEventListener('click', () => void startIntake(true));
 

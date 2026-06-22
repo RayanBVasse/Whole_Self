@@ -77,8 +77,6 @@ export interface CciRoomOptions {
 
 // ── Constants ─────────────────────────────────────────────────────────────
 
-const THEME_KEY = 'wsai-cci-theme';
-
 const LIKERT: Array<[number, string]> = [
   [1, 'Strongly disagree'],
   [2, 'Disagree'],
@@ -103,7 +101,6 @@ export function initCciRoom(opts: CciRoomOptions): void {
   const shell = $('room-shell');
   const convoEl = $('convo');
   const dockEl = $('dock');
-  const themeBtn = $('rm-theme') as HTMLButtonElement;
   const logoutBtn = $('rm-logout') as HTMLButtonElement;
   const emailEl = $('side-email');
   const progressEl = $('side-progress');
@@ -115,18 +112,6 @@ export function initCciRoom(opts: CciRoomOptions): void {
 
   emailEl.textContent = opts.email;
 
-  // ── Theme ──────────────────────────────────────────────────────────────
-  function applyTheme(theme: 'light' | 'dark') {
-    shell.dataset.theme = theme;
-    themeBtn.textContent = theme === 'light' ? 'Switch to dark' : 'Switch to light';
-    try { localStorage.setItem(THEME_KEY, theme); } catch { /* ignore */ }
-  }
-  let savedTheme: string | null = null;
-  try { savedTheme = localStorage.getItem(THEME_KEY); } catch { /* ignore */ }
-  applyTheme(savedTheme === 'dark' ? 'dark' : 'light');
-  themeBtn.addEventListener('click', () =>
-    applyTheme(shell.dataset.theme === 'dark' ? 'light' : 'dark'),
-  );
   logoutBtn.addEventListener('click', () => void opts.onLogout());
   restartBtn.addEventListener('click', () => void startIntake(true));
 

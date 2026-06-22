@@ -73,7 +73,6 @@ export interface RoomOptions {
   fast?: boolean;
 }
 
-const THEME_KEY = 'wsai-room-theme';
 
 const SAFETY_LINES: Record<string, string> = {
   crisis:
@@ -89,7 +88,6 @@ export function initRoom(opts: RoomOptions): void {
   const shell = $('room-shell');
   const convoEl = $('convo');
   const dockEl = $('dock');
-  const themeBtn = $('rm-theme') as HTMLButtonElement;
   const logoutBtn = $('rm-logout') as HTMLButtonElement;
   const emailEl = $('side-email');
   const progressEl = $('side-progress');
@@ -108,27 +106,6 @@ export function initRoom(opts: RoomOptions): void {
         onClose: endControls,
       });
   }
-
-  // ── theme (room-only, persisted) ──────────────────────────────────────
-  function applyTheme(theme: 'light' | 'dark') {
-    shell.dataset.theme = theme;
-    themeBtn.textContent = theme === 'light' ? 'Switch to dark' : 'Switch to light';
-    try {
-      localStorage.setItem(THEME_KEY, theme);
-    } catch {
-      /* private mode etc. — theme just won't persist */
-    }
-  }
-  let savedTheme: string | null = null;
-  try {
-    savedTheme = localStorage.getItem(THEME_KEY);
-  } catch {
-    /* ignore */
-  }
-  applyTheme(savedTheme === 'dark' ? 'dark' : 'light');
-  themeBtn.addEventListener('click', () =>
-    applyTheme(shell.dataset.theme === 'dark' ? 'light' : 'dark'),
-  );
 
   logoutBtn.addEventListener('click', () => void opts.onLogout());
   restartBtn.addEventListener('click', () => void startIntake(true));
@@ -579,9 +556,22 @@ export function initRoom(opts: RoomOptions): void {
     }
   }
 
+  function showPostQOrientation() {
+    if (!opts.llm) { askNarrative(); return; }
+    void selene(
+      "<p>That's the last of the statements — thank you for staying with them. Before your Solitude reflection wraps, there are two short things, both in your own words this time rather than ratings.</p>",
+      400,
+    );
+    void selene(
+      "<p>First I'll ask a few follow-up questions — usually three or four — shaped by what you've just told me, so they're a little different for everyone; a sentence or two each is plenty. Then, if you'd like, we can talk freely for up to three turns about anything in this that struck you — a chance to get a feel for this space, and for me, before the other dimensions open up. I'll stay with the topic of solitude, I won't give advice or act as a therapist, and nothing here is shared with anyone. You can skip any of it. When we're done, your Solitude mini-report will be ready.</p>",
+      640,
+    );
+    void chain.then(() => askNarrative());
+  }
+
   function askItem() {
     if (idx >= ITEMS.length) {
-      askNarrative();
+      showPostQOrientation();
       return;
     }
 

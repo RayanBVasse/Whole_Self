@@ -28,6 +28,10 @@ import CciShell from '../../components/CciShell.astro';
 </RoomLayout>
 
 <script>
+  import '../../scripts/applyRoomTheme';
+</script>
+
+<script>
   import { getSupabaseBrowser, adoptTokensFromUrl } from '../../lib/supabaseBrowser';
   import { initCciRoom, LlmDisabledError, type CciLlm, type RoomGate } from '../../lib/cci/cciUi';
   import { createCciPersistence } from '../../lib/cci/persistence';

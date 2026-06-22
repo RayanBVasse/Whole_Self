@@ -32,6 +32,10 @@ import RoomShell from '../components/RoomShell.astro';
 </RoomLayout>
 
 <script>
+  import '../scripts/applyRoomTheme';
+</script>
+
+<script>
   import { getSupabaseBrowser, adoptTokensFromUrl } from '../lib/supabaseBrowser';
   import { initRoom, LlmDisabledError, type RoomLlm, type RoomGate } from '../lib/sti/roomUi';
   import { createSupabasePersistence } from '../lib/sti/persistence';

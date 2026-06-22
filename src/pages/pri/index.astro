@@ -29,6 +29,10 @@ import PriShell from '../../components/PriShell.astro';
 </RoomLayout>
 
 <script>
+  import '../../scripts/applyRoomTheme';
+</script>
+
+<script>
   import { getSupabaseBrowser, adoptTokensFromUrl } from '../../lib/supabaseBrowser';
   import { initPriRoom, LlmDisabledError, type PriLlm, type RoomGate, type RoomNarrativeFlow } from '../../lib/pri/priUi';
   import { createPriPersistence } from '../../lib/pri/persistence';

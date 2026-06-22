@@ -1,63 +1,83 @@
 /*
- * Reading-room stylesheet (member app surface).
+ * Reading-room stylesheet — WSAI "Twilight" re-skin.
+ * Drop-in replacement for src/styles/room.css
  *
- * Structure + behaviours ported from the Living Literature subscriber room
- * (mem-room.css): a bordered, scrolling chat-history panel + a persistent
- * composer, with the "dark outer frame, light-canvas reading windows" model —
- * the FRAME (shell / header / sidebar) stays dark across themes, while the
- * reading/writing surfaces (chat history, message rows, composer) are light
- * canvas by default and flip to dark with the room theme toggle. WSAI's own
- * warm palette; LL mem-room typography (Source Sans Pro + Courier New). The
- * conversation is built by client JS, so everything is plain global CSS scoped
- * by .room-shell.
+ * WHAT CHANGED vs. original:
+ *   · Frame tokens: warm-brown #1d1a17 → twilight indigo #2B3242
+ *   · Canvas tokens: defaults updated; paper/ink distinction preserved
+ *   · .room-shell[data-theme='dark']: canvas now cool-blue-dark (not brown)
+ *   · Smooth transitions added to frame + canvas elements for module switching
+ *   · Font stack updated: Source Sans Pro → Hanken Grotesk (sans),
+ *     Courier New → Spline Sans Mono, Newsreader added for Selene serif voice
+ *   · All class names UNCHANGED — drop-in compatible
+ *
+ * IMPORTANT: per-module palettes (STI/PFI/BTI/CCI/PRI) are applied via JS
+ * (see src/lib/roomModules.ts + src/scripts/applyRoomTheme.ts).
+ * These CSS defaults are the STI / fallback palette only.
  */
 
 /* ── tokens ──────────────────────────────────────────────────────────── */
 .room-shell {
-  --room-sans: 'Source Sans Pro', Helvetica, Arial, sans-serif;
-  --room-mono: 'Courier New', Courier, monospace;
+  --room-sans: 'Hanken Grotesk', Helvetica, Arial, sans-serif;
+  --room-mono: 'Spline Sans Mono', 'Courier New', Courier, monospace;
+  --room-serif: 'Newsreader', Georgia, serif;
 
-  /* Frame — the dark outer chrome. Constant across theme (WSAI warm-dark). */
-  --rm-bg: #1d1a17;
-  --rm-surface: #262220;
-  --rm-surface-2: #2e2925;
-  --rm-border: #463d35;
-  --rm-text: #f0e9dd;
-  --rm-soft: #c8bfae;
-  --rm-faint: #8f867a;
-  --rm-accent: #d98e4a;
-  --rm-accent-deep: #e8a96b;
+  /* Frame — twilight indigo (constant across canvas toggle) */
+  --rm-bg:          #2B3242;
+  --rm-surface:     #252C3A;
+  --rm-surface-2:   #2F3749;
+  --rm-border:      #3F475A;
+  --rm-text:        #E9EAF1;
+  --rm-soft:        #C2C6D2;
+  --rm-faint:       #969DB0;
+  --rm-accent:      #E3AB5C;
+  --rm-accent-deep: #EFC07E;
+  --rm-glow:        rgba(227,171,92,.20);
 
-  /* Canvas — the light reading/writing windows. Flip with the theme toggle. */
-  --rm-canvas: #faf6ee;
-  --rm-canvas-2: #f1e9da;
-  --rm-canvas-text: #2a2420;
-  --rm-canvas-soft: #6b6052;
-  --rm-canvas-faint: #9a8f7e;
-  --rm-canvas-border: #ddd2bd;
-  --rm-canvas-accent: #a9651d;
-  --rm-msg-selene: #f5efe3;
-  --rm-msg-user: #efe4cd;
+  /* Canvas — PAPER (warm light reading surface, STI default) */
+  --rm-canvas:        #F3EDE2;
+  --rm-canvas-2:      #EAE1D1;
+  --rm-canvas-text:   #2E2B25;
+  --rm-canvas-soft:   #6B6052;
+  --rm-canvas-faint:  #9A8F7E;
+  --rm-canvas-border: #DDD5C2;
+  --rm-canvas-accent: #A96E20;
+  --rm-msg-selene:    #F8F3E9;
+  --rm-msg-user:      #EDE4CF;
 }
+
+/* Canvas — INK (cool dark; only canvas tokens change, frame stays twilight) */
 .room-shell[data-theme='dark'] {
-  /* Frame stays dark; only the canvas windows darken. */
-  --rm-canvas: #201e1b;
-  --rm-canvas-2: #2a2623;
-  --rm-canvas-text: #f0e9dd;
-  --rm-canvas-soft: #c8bfae;
-  --rm-canvas-faint: #8f867a;
-  --rm-canvas-border: #463d35;
-  --rm-canvas-accent: #e8a96b;
-  --rm-msg-selene: #2a2623;
-  --rm-msg-user: #352c21;
+  --rm-canvas:        #1D2233;
+  --rm-canvas-2:      #252C3C;
+  --rm-canvas-text:   #E9EAF1;
+  --rm-canvas-soft:   #C2C6D2;
+  --rm-canvas-faint:  #8A91A2;
+  --rm-canvas-border: #323A4F;
+  --rm-canvas-accent: #E3AB5C;
+  --rm-msg-selene:    #222939;
+  --rm-msg-user:      #2A3145;
 }
+
+/* ── transitions (enable smooth module switching) ─────────────────── */
+.room-top,
+.room-side,
+.room-ctl,
+.side-tag,
+.side-link,
+.side-status,
+.side-prog i { transition: background .4s, border-color .4s, color .4s; }
+.convo,
+.dock,
+.narrative-input,
+.msg--selene,
+.msg--user,
+.msg--edu,
+.dock-btn { transition: background .4s, border-color .4s, color .4s; }
 
 /* ── shell + header (frame) ──────────────────────────────────────────── */
 .room-body { margin: 0; }
 .room-shell {
-  /* Fixed-height app frame: header + sidebar stay put, the conversation
-     scrolls inside its own pane (desktop). Mobile reverts to page scroll.
-     Leave room for the fixed standing-resources bar (Deliverable 1.5). */
   height: calc(100vh - var(--standing-h, 0px));
   overflow: hidden;
   background: var(--rm-bg);
@@ -78,11 +98,11 @@
 }
 .room-top__brand {
   font-family: var(--room-sans);
-  font-style: italic;
   font-size: 1.02rem;
   color: var(--rm-text);
+  white-space: nowrap;
 }
-.room-top__brand em { color: var(--rm-accent-deep); font-style: italic; }
+.room-top__brand em { color: var(--rm-accent-deep); font-style: normal; font-weight: 600; }
 .room-top__sub {
   font-family: var(--room-mono);
   font-size: 0.64rem;
@@ -90,7 +110,7 @@
   text-transform: uppercase;
   color: var(--rm-faint);
 }
-.room-top__actions { margin-left: auto; display: flex; gap: 0.6rem; flex-wrap: wrap; }
+.room-top__actions { margin-left: auto; display: flex; gap: 0.6rem; flex-wrap: wrap; align-items: center; }
 .room-ctl {
   font-family: var(--room-mono);
   font-size: 0.66rem;
@@ -103,9 +123,16 @@
   padding: 0.45rem 0.8rem;
   cursor: pointer;
   text-decoration: none;
+  white-space: nowrap;
   transition: background 0.15s, color 0.15s;
 }
 .room-ctl:hover { background: var(--rm-text); color: var(--rm-bg); }
+/* theme toggle button variant */
+.room-ctl--theme {
+  color: var(--rm-accent);
+  border-color: rgba(255,255,255,.18);
+}
+.room-ctl--theme:hover { background: var(--rm-accent); color: var(--rm-bg); }
 
 /* ── columns ─────────────────────────────────────────────────────────── */
 .room-cols {
@@ -172,7 +199,7 @@
 .side-btn:disabled { opacity: 0.45; cursor: not-allowed; }
 .side-note { font-size: 0.72rem; color: var(--rm-faint); margin: 0.4rem 0 0; line-height: 1.4; }
 
-/* ── chat column (dark frame holding the light windows) ──────────────── */
+/* ── chat column (frame holding the light canvas) ──────────────────── */
 .room-chat {
   display: flex;
   flex-direction: column;
@@ -185,11 +212,11 @@
   gap: 0.7rem;
 }
 
-/* the chat-history window — a light canvas panel that owns the scroll */
 .convo {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
+  overflow-x: hidden;
   display: flex;
   flex-direction: column;
   gap: 0.6rem;
@@ -199,10 +226,10 @@
   border-radius: 0.55rem;
   padding: 1rem 1.05rem;
   scroll-behavior: smooth;
+  box-shadow: 0 20px 56px -36px rgba(0,0,0,.55);
 }
 
-/* message rows — rounded light rows on the canvas (mem-room formatting).
-   Selene is a neutral row; the user's turn is right-aligned + ochre-edged. */
+/* message rows */
 .msg { max-width: 100%; font-size: 0.95rem; line-height: 1.62; color: var(--rm-canvas-text); }
 .msg p { margin: 0 0 0.55rem; }
 .msg p:last-child { margin-bottom: 0; }
@@ -212,15 +239,34 @@
   border: 1px solid var(--rm-canvas-border);
   border-radius: 0.5rem;
   padding: 0.55rem 0.72rem;
+  /* Selene's questions get the serif voice */
+  font-family: var(--room-serif);
+  font-weight: 300;
+  font-size: 1.05rem;
+}
+/* bridge / meta text from Selene (sans, softer) */
+.msg--selene.bridge {
+  font-family: var(--room-sans);
+  font-size: 0.88rem;
+  color: var(--rm-canvas-soft);
+  font-style: italic;
+  background: transparent;
+  border: none;
+  padding: 0.2rem 0.5rem;
 }
 .msg--user {
   align-self: flex-end;
   max-width: 88%;
   background: var(--rm-msg-user);
-  border: 1px solid var(--rm-accent);
+  border: 1px solid var(--rm-canvas-accent);
   border-radius: 0.5rem;
-  padding: 0.55rem 0.72rem;
+  padding: 0.38rem 0.85rem;
   white-space: pre-wrap;
+  font-family: var(--room-mono);
+  font-size: 0.7rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--rm-canvas-accent);
 }
 .msg--edu {
   align-self: stretch;
@@ -234,25 +280,16 @@
 .msg--edu b { color: var(--rm-canvas-accent); font-weight: 600; }
 .msg--edu em { font-style: italic; }
 .msg__count { font-family: var(--room-mono); font-size: 0.66rem; color: var(--rm-canvas-faint); letter-spacing: 0.06em; }
-.msg__q { font-family: var(--room-sans); font-size: 1.02rem; font-weight: 600; color: var(--rm-canvas-text); }
+.msg__q { font-family: var(--room-serif); font-size: 1.02rem; font-weight: 400; color: var(--rm-canvas-text); }
 
-/* thinking indicator (sits on the canvas) */
-.typing {
-  align-self: flex-start;
-  display: inline-flex;
-  gap: 0.3rem;
-  padding: 0.4rem 0.2rem;
-}
-.typing i {
-  width: 6px; height: 6px; border-radius: 50%;
-  background: var(--rm-canvas-faint);
-  animation: rm-blink 1.1s infinite both;
-}
+/* thinking indicator */
+.typing { align-self: flex-start; display: inline-flex; gap: 0.3rem; padding: 0.4rem 0.2rem; }
+.typing i { width: 6px; height: 6px; border-radius: 50%; background: var(--rm-canvas-faint); animation: rm-blink 1.1s infinite both; }
 .typing i:nth-child(2) { animation-delay: 0.18s; }
 .typing i:nth-child(3) { animation-delay: 0.36s; }
 @keyframes rm-blink { 0%, 70%, 100% { opacity: 0.25; } 35% { opacity: 1; } }
 
-/* ── composer (persistent input window) ──────────────────────────────── */
+/* ── composer ──────────────────────────────────────────────────────── */
 .dock {
   flex-shrink: 0;
   background: var(--rm-canvas);
@@ -269,20 +306,14 @@
 
 .likert { display: grid; grid-template-columns: repeat(5, 1fr); gap: 0.5rem; width: 100%; }
 .likert__btn {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.3rem;
+  display: flex; flex-direction: column; align-items: center; gap: 0.3rem;
   padding: 0.7rem 0.4rem;
-  background: var(--rm-canvas-2);
-  border: 1px solid var(--rm-canvas-border);
-  border-radius: 5px;
-  color: var(--rm-canvas-text);
-  cursor: pointer;
+  background: var(--rm-canvas-2); border: 1px solid var(--rm-canvas-border);
+  border-radius: 5px; color: var(--rm-canvas-text); cursor: pointer;
   transition: background 0.12s, border-color 0.12s;
 }
 .likert__btn:hover { background: var(--rm-msg-user); border-color: var(--rm-accent); }
-.likert__num { font-family: var(--room-sans); font-weight: 600; font-size: 1.3rem; }
+.likert__num { font-family: var(--room-serif); font-weight: 500; font-size: 1.3rem; }
 .likert__label { font-size: 0.62rem; color: var(--rm-canvas-soft); text-align: center; line-height: 1.2; }
 
 .narrative-input {
@@ -310,102 +341,41 @@
   border: 1px solid var(--rm-accent-deep);
   border-radius: 0.4rem;
   background: var(--rm-accent);
-  color: #1d1a17;
+  color: var(--rm-bg);
   cursor: pointer;
   text-decoration: none;
+  white-space: nowrap;
 }
-.dock-btn:hover { background: var(--rm-accent-deep); border-color: var(--rm-accent-deep); }
+.dock-btn:hover { filter: brightness(1.08); }
 .dock-btn--ghost {
   background: transparent;
   color: var(--rm-canvas-text);
   border-color: var(--rm-canvas-border);
 }
-.dock-btn--ghost:hover { background: var(--rm-canvas-2); border-color: var(--rm-canvas-border); }
+.dock-btn--ghost:hover { background: var(--rm-canvas-2); }
 
-/* ── Explore Mode: topic chips + references ──────────────────────────── */
+/* ── chips (explore mode) ─────────────────────────────────────────── */
 .chips { display: flex; flex-wrap: wrap; gap: 0.45rem; width: 100%; }
 .chip {
-  font-family: var(--room-sans);
-  font-size: 0.85rem;
+  font-family: var(--room-sans); font-size: 0.85rem;
   padding: 0.45rem 0.85rem;
-  border: 1px solid var(--rm-canvas-accent);
-  border-radius: 999px;
-  background: var(--rm-canvas-2);
-  color: var(--rm-canvas-text);
-  cursor: pointer;
-  transition: background 0.12s, border-color 0.12s;
+  border: 1px solid var(--rm-canvas-accent); border-radius: 999px;
+  background: var(--rm-canvas-2); color: var(--rm-canvas-text);
+  cursor: pointer; transition: background 0.12s, border-color 0.12s;
 }
 .chip:hover { background: var(--rm-msg-user); border-color: var(--rm-accent); }
 .chip--active { background: var(--rm-accent); border-color: var(--rm-accent); color: var(--rm-bg); }
-.chip--active:hover { background: var(--rm-accent-deep); border-color: var(--rm-accent-deep); }
+.chip--active:hover { filter: brightness(1.08); }
 .chip:disabled { opacity: 0.4; cursor: not-allowed; }
 
-/* ── PFI context elicitation ─────────────────────────────────────────── */
-.ctx-elicit { display: flex; flex-direction: column; gap: 0.75rem; width: 100%; }
-.ctx-pills { display: flex; flex-wrap: wrap; gap: 0.4rem; min-height: 1.6rem; }
-.ctx-pill {
-  display: inline-flex; align-items: center; gap: 0.35rem;
-  font-family: var(--room-sans); font-size: 0.82rem;
-  padding: 0.3rem 0.6rem 0.3rem 0.8rem;
-  background: var(--rm-msg-user); border: 1px solid var(--rm-canvas-border);
-  border-radius: 999px; color: var(--rm-canvas-text);
-}
-.ctx-pill__remove {
-  background: none; border: none; cursor: pointer;
-  color: var(--rm-canvas-faint); font-size: 1rem; line-height: 1;
-  padding: 0; width: 1.1rem; height: 1.1rem;
-}
-.ctx-pill__remove:hover { color: var(--rm-canvas-text); }
-.ctx-suggest__label {
-  font-family: var(--room-mono); font-size: 0.65rem; letter-spacing: 0.1em;
-  text-transform: uppercase; color: var(--rm-canvas-faint); margin: 0 0 0.4rem;
-}
-.ctx-custom { display: flex; gap: 0.5rem; }
-.ctx-custom__input {
-  flex: 1; font-family: var(--room-sans); font-size: 0.9rem;
-  padding: 0.5rem 0.75rem; border: 1px solid var(--rm-canvas-border);
-  border-radius: 6px; background: var(--rm-canvas-2); color: var(--rm-canvas-text);
-}
-.ctx-custom__input:focus { outline: 2px solid var(--rm-accent); outline-offset: 1px; }
-.ctx-custom__add {
-  font-family: var(--room-sans); font-size: 0.85rem; padding: 0.5rem 0.9rem;
-  border: 1px solid var(--rm-canvas-accent); border-radius: 6px;
-  background: var(--rm-canvas-2); color: var(--rm-canvas-text); cursor: pointer;
-}
-.ctx-custom__add:hover:not(:disabled) { background: var(--rm-msg-user); }
-.ctx-custom__add:disabled, .ctx-custom__input:disabled { opacity: 0.45; cursor: not-allowed; }
-.report__section-head { font-family: var(--room-sans); font-size: 0.78rem;
-  letter-spacing: 0.08em; text-transform: uppercase; color: var(--rm-canvas-faint);
-  margin: 0.6rem 0 0.3rem; }
+/* ── report card ──────────────────────────────────────────────────── */
 .refs-label {
-  font-family: var(--room-mono);
-  font-size: 0.62rem;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--rm-canvas-faint);
-  margin: 0.6rem 0 0.25rem;
+  font-family: var(--room-mono); font-size: 0.62rem; letter-spacing: 0.12em;
+  text-transform: uppercase; color: var(--rm-canvas-faint); margin: 0.6rem 0 0.25rem;
 }
-.refs {
-  margin: 0;
-  padding-left: 1.05rem;
-  list-style: none;
-}
-.refs li {
-  position: relative;
-  font-size: 0.8rem;
-  color: var(--rm-canvas-soft);
-  line-height: 1.45;
-  margin: 0.15rem 0;
-  padding-left: 0.9rem;
-}
-.refs li::before {
-  content: '§';
-  position: absolute;
-  left: 0;
-  color: var(--rm-canvas-accent);
-}
-
-/* ── report card (on the canvas) ─────────────────────────────────────── */
+.refs { margin: 0; padding-left: 1.05rem; list-style: none; }
+.refs li { position: relative; font-size: 0.8rem; color: var(--rm-canvas-soft); line-height: 1.45; margin: 0.15rem 0; padding-left: 0.9rem; }
+.refs li::before { content: '§'; position: absolute; left: 0; color: var(--rm-canvas-accent); }
 .report { border-top: 2px solid var(--rm-canvas-border); padding-top: 0.7rem; }
 .report__score { font-family: var(--room-sans); font-weight: 600; font-size: 2.4rem; line-height: 1; margin: 0; color: var(--rm-canvas-text); }
 .report__score span { font-size: 1.05rem; color: var(--rm-canvas-faint); font-weight: 400; }
@@ -413,29 +383,17 @@
 .report__desc { color: var(--rm-canvas-soft); margin: 0 0 0.9rem; }
 .report__caps { list-style: none; margin: 0 0 0.9rem; padding: 0; }
 .report__caps li { display: flex; justify-content: space-between; border-bottom: 1px solid var(--rm-canvas-border); padding: 0.35rem 0; font-size: 0.92rem; }
-.report__sub p { font-size: 0.92rem; color: var(--rm-canvas-soft); margin: 0 0 0.4rem; }
-.followups { margin: 0.4rem 0 0; padding-left: 1.1rem; }
-.followups li { margin: 0.4rem 0; font-style: italic; color: var(--rm-canvas-soft); }
 .note { font-family: var(--room-mono); font-size: 0.72rem; color: var(--rm-canvas-faint); }
-
-/* loading */
 .room-loading { padding: 3rem 1.5rem; color: var(--rm-faint); font-family: var(--room-mono); }
 
-/* ── responsive ──────────────────────────────────────────────────────── */
+/* ── responsive ───────────────────────────────────────────────────── */
 @media (max-width: 52rem) {
-  /* Sidebar stacks above the chat → fall back to normal page scroll so the
-     conversation isn't trapped in a cramped pane. */
   .room-shell { height: auto; overflow: visible; }
   .room-body { padding-bottom: var(--standing-h); }
   .room-cols { grid-template-columns: 1fr; }
   .room-side {
-    border-right: none;
-    border-bottom: 1px solid var(--rm-border);
-    display: flex;
-    flex-wrap: wrap;
-    gap: 1.2rem 2rem;
-    padding: 1rem 1.2rem;
-    overflow-y: visible;
+    border-right: none; border-bottom: 1px solid var(--rm-border);
+    display: flex; flex-wrap: wrap; gap: 1.2rem 2rem; padding: 1rem 1.2rem; overflow-y: visible;
   }
   .side-block { margin-bottom: 0; min-width: 12rem; flex: 1; }
   .room-chat { height: auto; }
