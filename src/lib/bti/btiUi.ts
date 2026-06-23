@@ -360,6 +360,7 @@ export function initBtiRoom(opts: BtiRoomOptions): void {
       const phase = ref.phase ?? 'mode_choice';
       const mode = ref.mode ?? null;
 
+      const preReportTurnsStored = (ref.pre_report_chat ?? []).filter((t) => t.role === 'user').length;
       const atPhase =
         phase === 'mode_choice' ? 'mode selection' :
         phase === 'phase1' ? `Phase 1, item ${Math.min((ref.phase1_idx ?? 0) + 1, TOTAL_PHASE1)}` :
@@ -367,6 +368,7 @@ export function initBtiRoom(opts: BtiRoomOptions): void {
         phase === 'phase3' ? `Phase 3, item ${Math.min((ref.phase3_idx ?? 0) + 1, TOTAL_PHASE3)}` :
         phase === 'phase4_select' ? 'Phase 4 domain selection' :
         phase === 'phase4_rate' ? 'Phase 4 ratings' :
+        phase === 'pre_report_chat' ? `sharing context before the reflection (${preReportTurnsStored} ${preReportTurnsStored === 1 ? 'turn' : 'turns'})` :
         phase;
 
       void selene(
@@ -421,6 +423,12 @@ export function initBtiRoom(opts: BtiRoomOptions): void {
         } else if (phase === 'phase4_rate') {
           currentPhaseId = 'phase1_patterns';
           askPhase4Rate(phase4DomainIdx, phase4ItemKeyIdx);
+        } else if (phase === 'pre_report_chat') {
+          preReportHistory = [...(ref.pre_report_chat ?? [])];
+          preReportTurns = preReportTurnsStored;
+          setProgress('Conversation', 'In progress');
+          void selene(`<p>Welcome back — continuing our conversation before the reflection.</p>`, 320);
+          void chain.then(() => promptPreReportTurn(() => showResults()));
         }
       });
       dockButton('Start fresh', () => {
@@ -1006,6 +1014,7 @@ export function initBtiRoom(opts: BtiRoomOptions): void {
         phase4_ratings: phase4Ratings.map((r) => ({ ...r })),
         phase4_domain_idx: phase4DomainIdx,
         phase4_item_key_idx: phase4ItemKeyIdx,
+        ...(preReportHistory.length ? { pre_report_chat: [...preReportHistory] } : {}),
       };
       void opts.persist.saveProgress(sessionId, ref);
     }
@@ -1194,6 +1203,7 @@ export function initBtiRoom(opts: BtiRoomOptions): void {
     preReportTurns++;
     preReportHistory.push({ role: 'user', text: message });
     preReportHistory.push({ role: 'selene', text: result.text });
+    persistProgress('pre_report_chat');
     void seleneStream(result.text, 300);
     if (preReportTurns >= MAX_PRE_TURNS) {
       void chain.then(() => {

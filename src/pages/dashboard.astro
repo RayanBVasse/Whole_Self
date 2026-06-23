@@ -267,10 +267,14 @@ const dimensions: Dim[] = [
         if (error || !row) return;
         const el = document.querySelector('[data-dim="STI"] .dim-status span');
         if (!el) return;
-        if (row.status === 'intake_in_progress' && row.resume_ref) {
+        if (row.status === 'intake_in_progress' && row.resume_ref?.mini_report_triggered) {
+          el.textContent = 'Complete';
+        } else if (row.status === 'intake_in_progress' && row.resume_ref) {
           const at = Math.min((row.resume_ref.idx ?? 0) + 1, 19);
           el.textContent = `In progress — statement ${at} of 19`;
-        } else if (row.status === 'reflected' || row.status === 'intake_complete') {
+        } else if (row.status === 'intake_complete') {
+          el.textContent = 'Complete';
+        } else if (row.status === 'reflected') {
           const when = new Date(row.last_active_at);
           const date = isNaN(when.getTime())
             ? ''

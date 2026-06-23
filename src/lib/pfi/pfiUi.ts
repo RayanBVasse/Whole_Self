@@ -324,11 +324,14 @@ export function initPfiRoom(opts: PfiRoomOptions): void {
     if (last && last.status === 'intake_in_progress' && last.resume_ref) {
       const ref = last.resume_ref as PfiResumeRef;
       const phase = ref.phase ?? 'phase1';
+      const preReportTurnsStored = (ref.pre_report_chat ?? []).filter((t) => t.role === 'user').length;
       const atPhase = phase === 'phase1'
         ? `Phase 1, statement ${Math.min((ref.phase1_idx ?? 0) + 1, TOTAL_PHASE1)}`
         : phase === 'context_elicit'
           ? 'context selection'
-          : `rating your ${ref.contexts?.length ?? 0} settings`;
+          : phase === 'pre_report_chat'
+            ? `sharing context before the reflection (${preReportTurnsStored} ${preReportTurnsStored === 1 ? 'turn' : 'turns'})`
+            : `rating your ${ref.contexts?.length ?? 0} settings`;
 
       void selene(
         `<p>Welcome back. You were partway through the Persona module — <b>${atPhase}</b>.</p><p>Continue where you left off, or start fresh?</p>`,
@@ -361,6 +364,12 @@ export function initPfiRoom(opts: PfiRoomOptions): void {
           askItem();
         } else if (phase === 'context_elicit') {
           askContextElicit(true);
+        } else if (phase === 'pre_report_chat') {
+          preReportHistory = [...(ref.pre_report_chat ?? [])];
+          preReportTurns = preReportTurnsStored;
+          setProgress('Conversation', 'In progress');
+          void selene(`<p>Welcome back — continuing our conversation before the reflection.</p>`, 320);
+          void chain.then(() => promptPreReportTurn(() => showResults()));
         } else {
           askContextRate(contextIdx, itemKeyIdx);
         }
@@ -874,6 +883,7 @@ export function initPfiRoom(opts: PfiRoomOptions): void {
         contexts: contexts.map((c) => ({ ...c })),
         context_idx: contextIdx,
         item_key_idx: itemKeyIdx,
+        ...(preReportHistory.length ? { pre_report_chat: [...preReportHistory] } : {}),
       };
       void opts.persist.saveProgress(sessionId, ref);
     }
@@ -1042,6 +1052,7 @@ export function initPfiRoom(opts: PfiRoomOptions): void {
     preReportTurns++;
     preReportHistory.push({ role: 'user', text: message });
     preReportHistory.push({ role: 'selene', text: result.text });
+    persistProgress('pre_report_chat');
     void seleneStream(result.text, 300);
     if (preReportTurns >= MAX_PRE_TURNS) {
       void chain.then(() => {

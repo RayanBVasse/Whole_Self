@@ -18,6 +18,10 @@ export interface PriResumeRef {
   block: 'A' | 'B' | 'C' | 'D' | 'E' | 'mcadams';
   /** McAdams answers collected so far (key → text). */
   mcadams: Record<string, string>;
+  /** Section 3 reflection narrative, saved after Wall 1 clears. */
+  reflection_narrative?: string;
+  /** Pre-report bounded chat turns (user + selene alternating). */
+  pre_report_chat?: Array<{ role: 'user' | 'selene'; text: string }>;
 }
 
 export interface PriSessionRow {
@@ -49,7 +53,17 @@ export interface PriPersistenceAdapter {
   setConsent(value: boolean): Promise<void>;
   getLatestSession(): Promise<PriSessionRow | null>;
   startSession(): Promise<string | null>;
-  saveProgress(sessionId: string, answers: PriAnswers, idx: number, block: PriResumeRef['block'], mcadams: Record<string, string>): Promise<void>;
+  saveProgress(
+    sessionId: string,
+    answers: PriAnswers,
+    idx: number,
+    block: PriResumeRef['block'],
+    mcadams: Record<string, string>,
+    extra?: {
+      reflection_narrative?: string;
+      pre_report_chat?: Array<{ role: 'user' | 'selene'; text: string }>;
+    },
+  ): Promise<void>;
   complete(
     sessionId: string,
     result: PriResult,
@@ -132,12 +146,12 @@ export function createPriPersistence(
         return (data as { id: string }).id;
       }),
 
-    saveProgress: (sessionId, answers, idx, block, mcadams) =>
+    saveProgress: (sessionId, answers, idx, block, mcadams, extra) =>
       guard(undefined, async () => {
         const { error } = await supabase
           .from('pri_sessions')
           .update({
-            resume_ref: { idx, answers, block, mcadams },
+            resume_ref: { idx, answers, block, mcadams, ...extra },
             status: 'intake_in_progress',
             last_active_at: new Date().toISOString(),
           })

@@ -15,6 +15,7 @@ export type BtiPhase =
   | 'phase3'
   | 'phase4_select'
   | 'phase4_rate'
+  | 'pre_report_chat'
   | 'complete';
 
 export type BtiSessionStatus = 'intake_in_progress' | 'reflected';
@@ -32,6 +33,7 @@ export interface BtiResumeRef {
   phase4_ratings: Array<{ domain: string; nourishing?: number; constraining?: number }>;
   phase4_domain_idx: number;
   phase4_item_key_idx: number;
+  pre_report_chat?: Array<{ role: 'user' | 'selene'; text: string }>;
 }
 
 export interface BtiSessionRow {

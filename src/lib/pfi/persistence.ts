@@ -9,7 +9,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { PfiAnswers, PfiContextEntry, PfiResult } from './engine';
 
-export type PfiPhase = 'phase1' | 'context_elicit' | 'context_rate' | 'complete';
+export type PfiPhase = 'phase1' | 'context_elicit' | 'context_rate' | 'pre_report_chat' | 'complete';
 export type PfiSessionStatus = 'intake_in_progress' | 'reflected';
 
 export interface PfiResumeRef {
@@ -19,6 +19,7 @@ export interface PfiResumeRef {
   contexts: PfiContextEntry[];
   context_idx: number;
   item_key_idx: number;
+  pre_report_chat?: Array<{ role: 'user' | 'selene'; text: string }>;
 }
 
 export interface PfiSessionRow {

@@ -15,11 +15,29 @@ import type { Answers, EngineResult } from './engine';
 
 export type SessionStatus = 'intake_in_progress' | 'intake_complete' | 'reflected' | 'active_chat';
 
+export interface StiResumeRef {
+  idx: number;
+  answers: Answers;
+  /** Set once the user moves past the Likert items into free-text phases. */
+  phase?: 'narrative' | 'followups' | 'pre_report_chat';
+  /** The opening narrative, saved after Wall 1 clears. */
+  narrative?: string;
+  /** LLM-generated follow-up questions (question strings). */
+  followup_questions?: string[];
+  /** User answers to those follow-ups, in order. */
+  followup_answers?: string[];
+  /** Pre-report bounded chat turns (user + selene alternating). */
+  pre_report_chat?: Array<{ role: 'user' | 'selene'; text: string }>;
+  /** Set when the user triggers the mini-report (or completes all follow-ups).
+   *  Survives page reload so the session stays locked even before completeMini runs. */
+  mini_report_triggered?: boolean;
+}
+
 export interface SessionRow {
   id: string;
   status: SessionStatus;
   last_active_at: string;
-  resume_ref: { idx: number; answers: Answers } | null;
+  resume_ref: StiResumeRef | null;
   composite: number | null;
   band: string | null;
   capacities: Record<string, number> | null;
@@ -38,8 +56,16 @@ export interface PersistenceAdapter {
   getLatestSession(): Promise<SessionRow | null>;
   /** Create a new run; returns its id (null on failure). */
   startSession(): Promise<string | null>;
-  saveProgress(sessionId: string, answers: Answers, idx: number): Promise<void>;
+  saveProgress(
+    sessionId: string,
+    answers: Answers,
+    idx: number,
+    extra?: Omit<StiResumeRef, 'idx' | 'answers'>,
+  ): Promise<void>;
   complete(sessionId: string, answers: Answers, result: EngineResult, narrative: string): Promise<void>;
+  /** Lock the session as mini-report complete: sets status → intake_complete,
+   *  clears resume_ref, stores scores + LLM prose in bounded_summary. */
+  completeMini(sessionId: string, result: EngineResult, miniReportText: string): Promise<void>;
 }
 
 const SESSION_COLUMNS =
@@ -115,12 +141,12 @@ export function createSupabasePersistence(
         return (data as { id: string }).id;
       }),
 
-    saveProgress: (sessionId, answers, idx) =>
+    saveProgress: (sessionId, answers, idx, extra) =>
       guard(undefined, async () => {
         const { error } = await supabase
           .from('sti_sessions')
           .update({
-            resume_ref: { idx, answers },
+            resume_ref: { idx, answers, ...extra },
             status: 'intake_in_progress',
             last_active_at: new Date().toISOString(),
           })
@@ -158,6 +184,29 @@ export function createSupabasePersistence(
           text: narrative,
         });
         if (narr.error) throw narr.error;
+      }),
+
+    completeMini: (sessionId, result, miniReportText) =>
+      guard(undefined, async () => {
+        const q = result.questionnaire;
+        const { error } = await supabase
+          .from('sti_sessions')
+          .update({
+            status: 'intake_complete',
+            last_active_at: new Date().toISOString(),
+            resume_ref: null,
+            composite: q.composite,
+            band: q.band,
+            capacities: q.capacities,
+            variety: q.variety,
+            selfreg: q.selfreg,
+            cross_validation: result.cross_validation,
+            bounded_summary: miniReportText,
+            followups: result.followups,
+          })
+          .eq('id', sessionId)
+          .eq('user_id', userId);
+        if (error) throw error;
       }),
   };
 }

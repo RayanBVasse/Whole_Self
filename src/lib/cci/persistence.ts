@@ -12,6 +12,7 @@ export interface CciResumeRef {
   answers: CciAnswers;
   gate_answer: CciGateAnswer | null;
   section_id: string;
+  pre_report_chat?: Array<{ role: 'user' | 'selene'; text: string }>;
 }
 
 export interface CciSessionRow {
@@ -38,6 +39,7 @@ export interface CciPersistenceAdapter {
     idx: number,
     sectionId: string,
     gateAnswer: CciGateAnswer | null,
+    preReportChat?: Array<{ role: 'user' | 'selene'; text: string }>,
   ): Promise<void>;
   complete(
     sessionId: string,
@@ -116,12 +118,15 @@ export function createCciPersistence(
         return (data as { id: string }).id;
       }),
 
-    saveProgress: (sessionId, answers, idx, sectionId, gateAnswer) =>
+    saveProgress: (sessionId, answers, idx, sectionId, gateAnswer, preReportChat) =>
       guard(undefined, async () => {
         const { error } = await supabase
           .from('cci_sessions')
           .update({
-            resume_ref: { idx, answers, gate_answer: gateAnswer, section_id: sectionId },
+            resume_ref: {
+              idx, answers, gate_answer: gateAnswer, section_id: sectionId,
+              ...(preReportChat?.length ? { pre_report_chat: preReportChat } : {}),
+            },
             gate_answer: gateAnswer,
             status: 'intake_in_progress',
             last_active_at: new Date().toISOString(),

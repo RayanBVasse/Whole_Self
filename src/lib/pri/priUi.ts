@@ -291,6 +291,7 @@ export function initPriRoom(opts: PriRoomOptions): void {
   let divergeReflection: { divergence: boolean; flags: string[]; lexicon_hits: Record<string, number>; note: string } | null = null;
   let divergeNarrative: { divergence: boolean; flags: string[]; lexicon_hits: Record<string, number>; note: string } | null = null;
   const mcadamsTexts: Record<string, string> = {};
+  let priReflectionNarrative = '';
 
   const noteLlmDown = (e: unknown) => {
     if (e instanceof LlmDisabledError) llmAvailable = false;
@@ -381,8 +382,22 @@ export function initPriRoom(opts: PriRoomOptions): void {
     if (last && last.status === 'intake_in_progress' && last.resume_ref) {
       const ref = last.resume_ref as PriResumeRef;
       const at = Math.min(Math.max(ref.idx, 0), TOTAL_ITEMS);
+      const isMcAdams = ref.block === 'mcadams';
+      const mcadamsDone = Object.keys(ref.mcadams ?? {}).length;
+      const isPreChat = (ref.pre_report_chat?.length ?? 0) > 0;
+
+      let whereText: string;
+      if (isPreChat) {
+        const turns = (ref.pre_report_chat ?? []).filter((t) => t.role === 'user').length;
+        whereText = `sharing context before the reflection (${turns} ${turns === 1 ? 'turn' : 'turns'})`;
+      } else if (isMcAdams) {
+        whereText = `life-story prompts (${mcadamsDone} of ${MCADAMS_PROMPTS.length} answered)`;
+      } else {
+        whereText = `statement ${Math.min(at + 1, TOTAL_ITEMS)} of ${TOTAL_ITEMS}`;
+      }
+
       void selene(
-        `<p>Welcome back. You were partway through Inner Life — <b>statement ${Math.min(at + 1, TOTAL_ITEMS)} of ${TOTAL_ITEMS}</b>.</p><p>Continue where you left off, or start fresh?</p>`,
+        `<p>Welcome back. You were partway through Inner Life — <b>${whereText}</b>.</p><p>Continue where you left off, or start fresh?</p>`,
       );
       clearDock();
       dockButton('Continue', () => {
@@ -392,17 +407,36 @@ export function initPriRoom(opts: PriRoomOptions): void {
         answers = { ...(ref.answers ?? {}) };
         Object.assign(mcadamsTexts, ref.mcadams ?? {});
         idx = at;
+        if (ref.reflection_narrative) priReflectionNarrative = ref.reflection_narrative;
         // Mark boundaries up to this point as already interluded
         for (const b of SECTION_BOUNDARY_IDXS) {
           if (b <= idx) interludedBoundaries.add(b);
         }
-        if (idx >= SECTION_START[SEC_NARRATIVE])             interludedBoundaries.add('cd_narrative');
-        if (idx >= SECTION_START[SEC_EMOTIONAL_GRANULARITY]) interludedBoundaries.add('de_eg');
-        setProgress(
-          idx < TOTAL_ITEMS ? `Statement ${idx + 1} of ${TOTAL_ITEMS}` : 'Narrative prompts',
-          'In progress',
-        );
-        askItem();
+        if (idx >= SECTION_START[SEC_NARRATIVE] || isMcAdams)             interludedBoundaries.add('cd_narrative');
+        if (idx >= SECTION_START[SEC_EMOTIONAL_GRANULARITY] || isMcAdams) interludedBoundaries.add('de_eg');
+
+        if (isPreChat) {
+          preReportHistory = [...(ref.pre_report_chat ?? [])];
+          preReportTurns = preReportHistory.filter((t) => t.role === 'user').length;
+          setProgress('Conversation', 'In progress');
+          void selene(`<p>Welcome back — continuing our conversation before the reflection.</p>`, 320);
+          // Silently re-run narrative arc analysis (non-blocking; showResults handles null gracefully)
+          const texts = MCADAMS_PROMPTS.map((p) => mcadamsTexts[p.key]).filter(Boolean);
+          if (opts.narrativeFlow && texts.length >= 2) {
+            void opts.narrativeFlow.arc(texts).then((r) => { arcResult = r; }).catch(() => {});
+          }
+          void chain.then(() => promptPreReportTurn(() => showResults()));
+        } else if (isMcAdams) {
+          setProgress('Narrative prompts', 'In progress');
+          void selene(`<p>Welcome back — continuing with the life-story prompts.</p>`, 320);
+          void chain.then(() => collectMcAdams(MCADAMS_PROMPTS, mcadamsDone));
+        } else {
+          setProgress(
+            idx < TOTAL_ITEMS ? `Statement ${idx + 1} of ${TOTAL_ITEMS}` : 'Narrative prompts',
+            'In progress',
+          );
+          askItem();
+        }
       });
       dockButton('Start fresh', () => {
         userSays('Start fresh');
@@ -506,6 +540,7 @@ export function initPriRoom(opts: PriRoomOptions): void {
     divergeReflection = null;
     divergeNarrative = null;
     Object.keys(mcadamsTexts).forEach((k) => delete mcadamsTexts[k]);
+    priReflectionNarrative = '';
     exploredTopics.clear();
     interludedBoundaries.clear();
     convoEl.innerHTML = '';
@@ -539,7 +574,10 @@ export function initPriRoom(opts: PriRoomOptions): void {
   function persistProgress() {
     if (saving && opts.persist && sessionId) {
       const block = blockFor(idx);
-      void opts.persist.saveProgress(sessionId, answers, idx, block, { ...mcadamsTexts });
+      const extra: Parameters<typeof opts.persist.saveProgress>[5] = {};
+      if (priReflectionNarrative) extra.reflection_narrative = priReflectionNarrative;
+      if (preReportHistory.length) extra.pre_report_chat = [...preReportHistory];
+      void opts.persist.saveProgress(sessionId, answers, idx, block, { ...mcadamsTexts }, Object.keys(extra).length ? extra : undefined);
     }
   }
 
@@ -699,6 +737,8 @@ export function initPriRoom(opts: PriRoomOptions): void {
             if (g.route === 'safety') { safetyPause(g.variant); return; }
           } catch { /* gate unreachable — continue */ }
         }
+        priReflectionNarrative = text;
+        persistProgress();
 
         // Channel 2: /diverge for self_reflection dimension
         if (opts.narrativeFlow) {
@@ -1005,6 +1045,7 @@ export function initPriRoom(opts: PriRoomOptions): void {
     preReportTurns++;
     preReportHistory.push({ role: 'user', text: message });
     preReportHistory.push({ role: 'selene', text: result.text });
+    persistProgress();
     void seleneStream(result.text, 300);
     if (preReportTurns >= MAX_PRE_TURNS) {
       void chain.then(() => {

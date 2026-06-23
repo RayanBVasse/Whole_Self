@@ -19,7 +19,7 @@
  */
 import { CORE_ITEMS, VARIETY_ITEMS, SELFREG_ITEMS, run, bandFor, BIG_FIVE_NOTE, type Answers, type EngineResult } from './engine';
 import { PROVENANCE } from './provenance';
-import type { PersistenceAdapter, SessionRow } from './persistence';
+import type { PersistenceAdapter, SessionRow, StiResumeRef } from './persistence';
 import { EXPLORE_TOPICS, exploreKey, type ExploreTopic } from './explore';
 
 export type LlmSafety = { route: 'safety'; variant: string | null };
@@ -253,6 +253,35 @@ export function initRoom(opts: RoomOptions): void {
     });
   }
 
+  /** Follow-up question dock: textarea + "Share with Selene" + optional "Next Q" + "Mini-STI report". */
+  function dockFollowupInput(
+    qi: number,
+    totalQ: number,
+    onAnswer: (text: string) => void,
+    onSkip: () => void,
+    onMiniReport: () => void,
+  ) {
+    clearDock();
+    const ta = document.createElement('textarea');
+    ta.className = 'narrative-input';
+    ta.rows = 4;
+    ta.placeholder = 'In your own words…';
+    ta.maxLength = 2000;
+    dockEl.appendChild(ta);
+    const shareBtn = dockButton('Share with Selene', () => {
+      const text = ta.value.trim();
+      if (!text) { ta.focus(); return; }
+      onAnswer(text);
+    });
+    ta.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) shareBtn.click();
+    });
+    if (qi < totalQ - 1) {
+      dockButton('Next Q', onSkip, true);
+    }
+    dockButton('Mini-STI report', onMiniReport, true);
+  }
+
   // ── intake state ──────────────────────────────────────────────────────
   const ITEMS = [
     ...CORE_ITEMS.map((i) => ({ id: i.id, text: i.text })),
@@ -286,10 +315,16 @@ export function initRoom(opts: RoomOptions): void {
   let saving = false; // consent given AND adapter usable
   let lastNarrative = '';
   let paused = false;
+  // Accumulates free-text phase data that extends resume_ref beyond Likert state.
+  let resumeData: Omit<StiResumeRef, 'idx' | 'answers'> = {};
   // Pre-report bounded chat state (§A safety spec)
   let preReportTurns = 0;
   let preReportHistory: Array<{ role: 'user' | 'selene'; text: string }> = [];
   let reflectedMessageShown = false;
+  // Mini-report: cached result after background generation; pending flag when
+  // user taps "View" before generation has finished.
+  let miniReportCache: { engine: EngineResult; text: string } | null = null;
+  let miniReportViewPending = false;
   // Explore Mode — topics whose follow-up has been answered this session.
   const exploredTopics = new Set<string>();
   let profilingConsent: boolean | null = null; // lazily resolved, then cached
@@ -388,22 +423,71 @@ export function initRoom(opts: RoomOptions): void {
     }
 
     if (last && last.status === 'intake_in_progress' && last.resume_ref) {
-      const at = Math.min(Math.max(last.resume_ref.idx, 0), ITEMS.length);
+      const ref = last.resume_ref;
+      const phase = ref.phase;
+      const at = Math.min(Math.max(ref.idx, 0), ITEMS.length);
+
+      let whereText: string;
+      if (!phase || at < ITEMS.length) {
+        whereText = `statement ${Math.min(at + 1, ITEMS.length)} of ${ITEMS.length}`;
+      } else if (phase === 'narrative') {
+        whereText = 'sharing about a time you spent alone';
+      } else if (phase === 'followups') {
+        const done = ref.followup_answers?.length ?? 0;
+        const total = ref.followup_questions?.length ?? 3;
+        whereText = `follow-up questions (${done} of ${total} answered)`;
+      } else {
+        const turns = (ref.pre_report_chat ?? []).filter((t) => t.role === 'user').length;
+        whereText = `adding context before the reflection (${turns} ${turns === 1 ? 'turn' : 'turns'})`;
+      }
+
       void selene(
-        `<p>Welcome back. You were partway through Solitude — <b>statement ${Math.min(at + 1, ITEMS.length)} of ${ITEMS.length}</b>.</p><p>Continue where you left off, or start fresh?</p>`,
+        `<p>Welcome back. You were partway through Solitude — <b>${whereText}</b>.</p><p>Continue where you left off, or start fresh?</p>`,
       );
       clearDock();
       dockButton('Continue', () => {
         userSays('Continue');
         clearDock();
         sessionId = last.id;
-        answers = { ...(last.resume_ref?.answers ?? {}) };
+        answers = { ...(ref.answers ?? {}) };
         idx = at;
-        setProgress(
-          idx < ITEMS.length ? `Statement ${idx + 1} of ${ITEMS.length}` : 'Narrative',
-          'In progress',
-        );
-        askItem();
+        // Restore free-text state from the ref
+        const { idx: _i, answers: _a, ...freeText } = ref;
+        resumeData = freeText;
+        if (ref.narrative) lastNarrative = ref.narrative;
+
+        if (!phase || idx < ITEMS.length) {
+          setProgress(
+            idx < ITEMS.length ? `Statement ${idx + 1} of ${ITEMS.length}` : 'Narrative',
+            'In progress',
+          );
+          askItem();
+        } else if (phase === 'narrative') {
+          setProgress('Narrative', 'In progress');
+          void selene(`<p>Your reflection was saved — picking up where we left off.</p>`, 320);
+          void chain.then(() => {
+            if (opts.llm && llmAvailable) {
+              void llmJourney(lastNarrative);
+            } else {
+              showScriptedResults(lastNarrative);
+            }
+          });
+        } else if (phase === 'followups') {
+          setProgress('Follow-up questions', 'In progress');
+          if (opts.llm && llmAvailable) {
+            resumeFollowups(ref);
+          } else {
+            showScriptedResults(lastNarrative);
+          }
+        } else {
+          // pre_report_chat
+          preReportHistory = [...(ref.pre_report_chat ?? [])];
+          preReportTurns = preReportHistory.filter((t) => t.role === 'user').length;
+          const followupAnswers = ref.followup_answers ?? [];
+          setProgress('Conversation', 'In progress');
+          void selene(`<p>Welcome back — continuing our conversation before the reflection.</p>`, 320);
+          void chain.then(() => promptPreReportTurn(() => void finishWithReflection(lastNarrative, followupAnswers)));
+        }
       });
       dockButton('Start fresh', () => {
         userSays('Start fresh');
@@ -413,7 +497,83 @@ export function initRoom(opts: RoomOptions): void {
       return;
     }
 
-    if (last && (last.status === 'reflected' || last.status === 'intake_complete')) {
+    // Mini-report triggered but page reloaded before completeMini finished.
+    if (last && last.status === 'intake_in_progress' && last.resume_ref?.mini_report_triggered) {
+      const ref = last.resume_ref;
+      sessionId = last.id;
+      answers = { ...(ref.answers ?? {}) };
+      if (ref.narrative) lastNarrative = ref.narrative;
+      const { idx: _i, answers: _a, ...freeText } = ref;
+      resumeData = freeText;
+      lockIntake();
+      setProgress('Complete', 'STI complete');
+      void selene('<p>Welcome back. Your Solitude exploration is complete — regenerating your mini-report.</p>', 320);
+      void chain.then(() => {
+        clearDock();
+        const viewBtn = dockButton('View mini-report', () => {
+          if (miniReportCache) {
+            showMiniReport();
+          } else {
+            miniReportViewPending = true;
+            viewBtn.textContent = 'Preparing…';
+            viewBtn.disabled = true;
+          }
+        });
+        const pfi = document.createElement('a');
+        pfi.className = 'dock-btn dock-btn--ghost';
+        pfi.href = '/pfi';
+        pfi.textContent = 'Start PFI exploration';
+        dockEl.appendChild(pfi);
+        const back = document.createElement('a');
+        back.className = 'dock-btn dock-btn--ghost';
+        back.href = '/dashboard';
+        back.textContent = 'Back to dashboard';
+        dockEl.appendChild(back);
+      });
+      const narrative = lastNarrative;
+      void (async () => {
+        let engineResult: EngineResult;
+        try { engineResult = run(answers, narrative); } catch { return; }
+        let reportText = engineResult.bounded_summary;
+        if (opts.llm && llmAvailable) {
+          try {
+            const r = await opts.llm.report(answers, narrative);
+            if (r.route !== 'safety') reportText = r.text;
+          } catch (e) { noteLlmDown(e); }
+        }
+        miniReportCache = { engine: engineResult, text: reportText };
+        if (saving && opts.persist && sessionId) {
+          await opts.persist.completeMini(sessionId, engineResult, reportText);
+        }
+        if (miniReportViewPending) { miniReportViewPending = false; showMiniReport(); }
+      })();
+      return;
+    }
+
+    if (last && last.status === 'intake_complete') {
+      lockIntake();
+      setProgress('Complete', 'STI complete');
+      void selene('<p>Welcome back. Your Solitude exploration is complete.</p>');
+      clearDock();
+      dockButton('View mini-report', () => {
+        userSays('View mini-report');
+        clearDock();
+        renderStored(last);
+      });
+      const pfi = document.createElement('a');
+      pfi.className = 'dock-btn dock-btn--ghost';
+      pfi.href = '/pfi';
+      pfi.textContent = 'Start PFI exploration';
+      dockEl.appendChild(pfi);
+      const back = document.createElement('a');
+      back.className = 'dock-btn dock-btn--ghost';
+      back.href = '/dashboard';
+      back.textContent = 'Back to dashboard';
+      dockEl.appendChild(back);
+      return;
+    }
+
+    if (last && last.status === 'reflected') {
       const when = new Date(last.last_active_at);
       const dateText = isNaN(when.getTime())
         ? 'earlier'
@@ -507,6 +667,9 @@ export function initRoom(opts: RoomOptions): void {
     sessionId = null;
     lastNarrative = '';
     paused = false;
+    resumeData = {};
+    miniReportCache = null;
+    miniReportViewPending = false;
     preReportTurns = 0;
     preReportHistory = [];
     reflectedMessageShown = false;
@@ -539,7 +702,10 @@ export function initRoom(opts: RoomOptions): void {
 
   function persistProgress() {
     if (saving && opts.persist && sessionId) {
-      void opts.persist.saveProgress(sessionId, answers, idx);
+      void opts.persist.saveProgress(
+        sessionId, answers, idx,
+        Object.keys(resumeData).length ? resumeData : undefined,
+      );
     }
   }
 
@@ -563,7 +729,7 @@ export function initRoom(opts: RoomOptions): void {
       400,
     );
     void selene(
-      "<p>First I'll ask a few follow-up questions — usually three or four — shaped by what you've just told me, so they're a little different for everyone; a sentence or two each is plenty. Then, if you'd like, we can talk freely for up to three turns about anything in this that struck you — a chance to get a feel for this space, and for me, before the other dimensions open up. I'll stay with the topic of solitude, I won't give advice or act as a therapist, and nothing here is shared with anyone. You can skip any of it. When we're done, your Solitude mini-report will be ready.</p>",
+      "<p>First I'll ask a few follow-up questions — usually three — shaped by what you've just told me, so they're a little different for everyone; a sentence or two each is plenty. You can skip any of them, or stop early for a mini-report. When we're done, your Solitude mini-report will be ready.</p>",
       640,
     );
     void chain.then(() => askNarrative());
@@ -627,6 +793,8 @@ export function initRoom(opts: RoomOptions): void {
             if (g.route === 'safety') { safetyPause(g.variant); return; }
           } catch { /* gate unreachable — proceed deterministically */ }
         }
+        resumeData = { phase: 'narrative', narrative: text };
+        persistProgress();
         if (opts.llm && llmAvailable) {
           void llmJourney(text);
         } else {
@@ -656,34 +824,192 @@ export function initRoom(opts: RoomOptions): void {
 
     const questions = fu.followups.slice(0, 3);
     const followupAnswers: string[] = [];
+    resumeData = { phase: 'followups', narrative, followup_questions: questions.map((q) => q.question), followup_answers: [] };
+    persistProgress();
 
     const askFollowup = (qi: number) => {
       if (paused) return;
       if (qi >= questions.length) {
-        preReportChat(() => void finishWithReflection(narrative, followupAnswers));
+        triggerMiniReport(narrative, followupAnswers);
         return;
       }
       void selene(`<p class="msg__q">${escapeHtml(questions[qi].question)}</p>`);
-      dockTextarea('In your own words…', 'Share with Selene', (text) => {
-        userSays(text);
-        clearDock();
-        void (async () => {
-          // Wall 1 on every free-text turn before Selene proceeds.
-          try {
-            const g = await opts.llm!.gate(text);
-            if (g.route === 'safety') {
-              safetyPause(g.variant);
-              return;
-            }
-          } catch {
-            /* gate endpoint unreachable → fail useful: continue deterministically */
-          }
-          followupAnswers.push(text);
-          askFollowup(qi + 1);
-        })();
-      });
+      void chain.then(() =>
+        dockFollowupInput(
+          qi,
+          questions.length,
+          (text) => {
+            userSays(text);
+            clearDock();
+            void (async () => {
+              try {
+                const g = await opts.llm!.gate(text);
+                if (g.route === 'safety') { safetyPause(g.variant); return; }
+              } catch { /* gate unreachable → continue */ }
+              followupAnswers.push(text);
+              resumeData = { ...resumeData, followup_answers: [...followupAnswers] };
+              persistProgress();
+              askFollowup(qi + 1);
+            })();
+          },
+          () => { clearDock(); askFollowup(qi + 1); },
+          () => { triggerMiniReport(narrative, followupAnswers); },
+        )
+      );
     };
     askFollowup(0);
+  }
+
+  /** Instantly render the narrative + all answered Q&As into the convo (no typing delay). */
+  function replayFollowupHistory(ref: StiResumeRef) {
+    if (ref.narrative) {
+      appendNow('msg msg--selene', '<p>Thank you. Now, in your own words: tell me about a recent time you spent alone — what it was like, what you did, and how you felt while it was happening. A few sentences is plenty.</p>');
+      appendNow('msg msg--user', escapeHtml(ref.narrative));
+    }
+    const qs = ref.followup_questions ?? [];
+    const as = ref.followup_answers ?? [];
+    for (let i = 0; i < as.length; i++) {
+      if (qs[i]) appendNow('msg msg--selene', `<p class="msg__q">${escapeHtml(qs[i])}</p>`);
+      appendNow('msg msg--user', escapeHtml(as[i]));
+    }
+  }
+
+  function resumeFollowups(ref: StiResumeRef) {
+    const questions = (ref.followup_questions ?? []).map((q) => ({ question: q }));
+    const followupAnswers = [...(ref.followup_answers ?? [])];
+    const startAt = followupAnswers.length;
+    const narrative = ref.narrative ?? lastNarrative;
+
+    replayFollowupHistory(ref);
+    if (startAt > 0 && startAt < questions.length) {
+      void selene('<p>Welcome back — continuing where we left off.</p>', 320);
+    }
+
+    const askFollowup = (qi: number) => {
+      if (paused) return;
+      if (qi >= questions.length) {
+        triggerMiniReport(narrative, followupAnswers);
+        return;
+      }
+      void selene(`<p class="msg__q">${escapeHtml(questions[qi].question)}</p>`);
+      void chain.then(() =>
+        dockFollowupInput(
+          qi,
+          questions.length,
+          (text) => {
+            userSays(text);
+            clearDock();
+            void (async () => {
+              try {
+                const g = await opts.llm!.gate(text);
+                if (g.route === 'safety') { safetyPause(g.variant); return; }
+              } catch { /* gate unreachable */ }
+              followupAnswers.push(text);
+              resumeData = { ...resumeData, followup_answers: [...followupAnswers] };
+              persistProgress();
+              askFollowup(qi + 1);
+            })();
+          },
+          () => { clearDock(); askFollowup(qi + 1); },
+          () => { triggerMiniReport(narrative, followupAnswers); },
+        )
+      );
+    };
+
+    void chain.then(() => askFollowup(startAt));
+  }
+
+  /** Lock STI, start background mini-report generation, show nav dock. */
+  function triggerMiniReport(narrative: string, followupAnswers: string[]) {
+    clearDock();
+    lockIntake();
+    setProgress('Complete', 'STI complete');
+
+    // Persist the lock flag immediately so a page reload sees the locked state.
+    resumeData = { ...resumeData, mini_report_triggered: true };
+    persistProgress();
+
+    let engineResult: EngineResult;
+    try {
+      engineResult = run(answers, narrative);
+    } catch {
+      void selene('<p>Something went wrong scoring the exploration. Your answers are saved — you can start PFI from the dashboard.</p>', 320);
+      void chain.then(() => {
+        clearDock();
+        const back = document.createElement('a');
+        back.className = 'dock-btn dock-btn--ghost';
+        back.href = '/dashboard';
+        back.textContent = 'Back to dashboard';
+        dockEl.appendChild(back);
+      });
+      return;
+    }
+
+    void selene('<p>Your Solitude exploration is complete — thank you. Your mini-report is being prepared in the background.</p>', 320);
+
+    void chain.then(() => {
+      clearDock();
+      const viewBtn = dockButton('View mini-report', () => {
+        if (miniReportCache) {
+          showMiniReport();
+        } else {
+          miniReportViewPending = true;
+          viewBtn.textContent = 'Preparing…';
+          viewBtn.disabled = true;
+        }
+      });
+      const pfi = document.createElement('a');
+      pfi.className = 'dock-btn dock-btn--ghost';
+      pfi.href = '/pfi';
+      pfi.textContent = 'Start PFI exploration';
+      dockEl.appendChild(pfi);
+      const back = document.createElement('a');
+      back.className = 'dock-btn dock-btn--ghost';
+      back.href = '/dashboard';
+      back.textContent = 'Back to dashboard';
+      dockEl.appendChild(back);
+    });
+
+    // Background: generate LLM prose, then call completeMini to persist.
+    void (async () => {
+      let reportText = engineResult.bounded_summary;
+      if (opts.llm && llmAvailable) {
+        try {
+          const r = await opts.llm.report(answers, narrative);
+          if (r.route !== 'safety') reportText = r.text;
+        } catch (e) {
+          noteLlmDown(e);
+        }
+      }
+      miniReportCache = { engine: engineResult, text: reportText };
+      if (saving && opts.persist && sessionId) {
+        await opts.persist.completeMini(sessionId, engineResult, reportText);
+      }
+      if (miniReportViewPending) {
+        miniReportViewPending = false;
+        showMiniReport();
+      }
+    })();
+  }
+
+  /** Render the cached mini-report score card + prose and update the dock. */
+  function showMiniReport() {
+    if (!miniReportCache) return;
+    renderReportCard(miniReportCache.engine);
+    void selene(renderProse(miniReportCache.text), 600);
+    void chain.then(() => {
+      clearDock();
+      const pfi = document.createElement('a');
+      pfi.className = 'dock-btn';
+      pfi.href = '/pfi';
+      pfi.textContent = 'Start PFI exploration';
+      dockEl.appendChild(pfi);
+      const back = document.createElement('a');
+      back.className = 'dock-btn dock-btn--ghost';
+      back.href = '/dashboard';
+      back.textContent = 'Back to dashboard';
+      dockEl.appendChild(back);
+    });
   }
 
   async function finishWithReflection(narrative: string, followupAnswers: string[]) {
@@ -773,6 +1099,8 @@ export function initRoom(opts: RoomOptions): void {
     preReportTurns++;
     preReportHistory.push({ role: 'user', text: message });
     preReportHistory.push({ role: 'selene', text: result.text });
+    resumeData = { ...resumeData, phase: 'pre_report_chat', pre_report_chat: [...preReportHistory] };
+    persistProgress();
     void seleneStream(result.text, 300);
     if (preReportTurns >= MAX_PRE_TURNS) {
       void chain.then(() => {

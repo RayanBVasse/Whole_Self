@@ -338,8 +338,14 @@ export function initCciRoom(opts: CciRoomOptions): void {
       activeItems = resolveItems(gateAnswer);
       totalItems = activeItems.length;
       const at = Math.min(Math.max(ref.idx, 0), totalItems);
+      const isPreChat = (ref.pre_report_chat?.length ?? 0) > 0 && at >= totalItems;
+      const preReportTurnsStored = (ref.pre_report_chat ?? []).filter((t) => t.role === 'user').length;
+      const whereText = isPreChat
+        ? `sharing context before the reflection (${preReportTurnsStored} ${preReportTurnsStored === 1 ? 'turn' : 'turns'})`
+        : `statement ${Math.min(at + 1, totalItems)} of ${totalItems}`;
+
       void selene(
-        `<p>Welcome back. You were partway through Cross-Cultural Orientation — <b>statement ${Math.min(at + 1, totalItems)} of ${totalItems}</b>.</p><p>Continue where you left off, or start fresh?</p>`,
+        `<p>Welcome back. You were partway through Cross-Cultural Orientation — <b>${whereText}</b>.</p><p>Continue where you left off, or start fresh?</p>`,
       );
       clearDock();
       dockButton('Continue', () => {
@@ -351,9 +357,18 @@ export function initCciRoom(opts: CciRoomOptions): void {
         currentSectionId = ref.section_id ?? SEC_CULTURAL;
         // Mark section 1 boundary as already passed if resuming in section 2
         if (idx >= SEC2_START_IDX) seenKbEntries.add(`section_break:${SEC_CULTURAL}`);
-        setProgress(`Statement ${idx + 1} of ${totalItems}`, 'In progress');
-        enableExplore(currentSectionId);
-        askItem();
+
+        if (isPreChat) {
+          preReportHistory = [...(ref.pre_report_chat ?? [])];
+          preReportTurns = preReportTurnsStored;
+          setProgress('Conversation', 'In progress');
+          void selene(`<p>Welcome back — continuing our conversation before the reflection.</p>`, 320);
+          void chain.then(() => promptPreReportTurn(() => showResults()));
+        } else {
+          setProgress(`Statement ${idx + 1} of ${totalItems}`, 'In progress');
+          enableExplore(currentSectionId);
+          askItem();
+        }
       });
       dockButton('Start fresh', () => {
         userSays('Start fresh');
@@ -527,7 +542,8 @@ export function initCciRoom(opts: CciRoomOptions): void {
 
   function persistProgress() {
     if (saving && opts.persist && sessionId) {
-      void opts.persist.saveProgress(sessionId, answers, idx, currentSectionId, gateAnswer);
+      void opts.persist.saveProgress(sessionId, answers, idx, currentSectionId, gateAnswer,
+        preReportHistory.length ? [...preReportHistory] : undefined);
     }
   }
 
@@ -827,6 +843,7 @@ export function initCciRoom(opts: CciRoomOptions): void {
     preReportTurns++;
     preReportHistory.push({ role: 'user', text: message });
     preReportHistory.push({ role: 'selene', text: result.text });
+    persistProgress();
     void seleneStream(result.text, 300);
     if (preReportTurns >= MAX_PRE_TURNS) {
       void chain.then(() => {
