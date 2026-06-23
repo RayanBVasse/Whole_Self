@@ -485,7 +485,16 @@ export function initRoom(opts: RoomOptions): void {
           preReportTurns = preReportHistory.filter((t) => t.role === 'user').length;
           const followupAnswers = ref.followup_answers ?? [];
           setProgress('Conversation', 'In progress');
-          void selene(`<p>Welcome back — continuing our conversation before the reflection.</p>`, 320);
+          // Replay follow-up Q/As before the pre-report chat resumes.
+          replayFollowupHistory(ref);
+          for (const turn of preReportHistory) {
+            if (turn.role === 'selene') {
+              appendNow('msg msg--selene', `<p>${escapeHtml(turn.text)}</p>`);
+            } else {
+              appendNow('msg msg--user', escapeHtml(turn.text));
+            }
+          }
+          void selene(`<p>Welcome back — continuing where we left off.</p>`, 320);
           void chain.then(() => promptPreReportTurn(() => void finishWithReflection(lastNarrative, followupAnswers)));
         }
       });
