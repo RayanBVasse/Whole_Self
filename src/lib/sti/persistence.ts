@@ -31,6 +31,9 @@ export interface StiResumeRef {
   /** Set when the user triggers the mini-report (or completes all follow-ups).
    *  Survives page reload so the session stays locked even before completeMini runs. */
   mini_report_triggered?: boolean;
+  /** LLM prose saved alongside the trigger flag so a reload reuses the same text
+   *  rather than re-calling the LLM and producing a different report. */
+  mini_report_text?: string;
 }
 
 export interface SessionRow {
