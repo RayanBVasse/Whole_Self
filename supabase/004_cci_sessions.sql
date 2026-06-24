@@ -70,3 +70,7 @@ COMMENT ON COLUMN wsai.cci_sessions.section1_facets IS
   'Cultural Self-Orientation per-facet normalised means (0–1): { independent, interdependent, vertical_orientation, harmony_face }.';
 COMMENT ON COLUMN wsai.cci_sessions.section2_facets IS
   'Multicultural Navigation per-facet normalised means (0–1): { heritage_maintenance, host_engagement, bicultural_integration, frame_switching, belonging }. NULL if gate=no.';
+
+-- Permissions (explicit grant needed — GRANT ON ALL TABLES in 001 only covers tables existing at that time)
+GRANT SELECT, INSERT, UPDATE, DELETE ON wsai.cci_sessions TO authenticated;
+GRANT ALL ON wsai.cci_sessions TO service_role;

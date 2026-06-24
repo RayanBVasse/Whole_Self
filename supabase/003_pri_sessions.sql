@@ -86,3 +86,7 @@ COMMENT ON COLUMN wsai.pri_sessions.diverge_reflection IS
   'Cross-validation flags for Block C narrative vs SRIS self-report score, from narrative-flow /diverge.';
 COMMENT ON COLUMN wsai.pri_sessions.diverge_narrative IS
   'Cross-validation flags for McAdams narrative vs NISE score, from narrative-flow /diverge.';
+
+-- Permissions (explicit grant needed — GRANT ON ALL TABLES in 001 only covers tables existing at that time)
+GRANT SELECT, INSERT, UPDATE, DELETE ON wsai.pri_sessions TO authenticated;
+GRANT ALL ON wsai.pri_sessions TO service_role;

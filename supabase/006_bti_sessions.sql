@@ -41,3 +41,7 @@ CREATE POLICY bti_sessions_owner ON wsai.bti_sessions
 -- Fast lookup: latest session per user
 CREATE INDEX IF NOT EXISTS bti_sessions_user_active
   ON wsai.bti_sessions (user_id, last_active_at DESC);
+
+-- Permissions (explicit grant needed — GRANT ON ALL TABLES in 001 only covers tables existing at that time)
+GRANT SELECT, INSERT, UPDATE, DELETE ON wsai.bti_sessions TO authenticated;
+GRANT ALL ON wsai.bti_sessions TO service_role;

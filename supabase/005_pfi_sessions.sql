@@ -72,3 +72,7 @@ COMMENT ON COLUMN wsai.pfi_sessions.pfi_indices IS
   'Context-grid indices: persona_variability (SD), mean_felt_self, mean_editing, mean_effort, felt_self_range, most_me_context, least_me_context, context_count.';
 COMMENT ON COLUMN wsai.pfi_sessions.contexts IS
   'User-supplied context labels and per-context ratings. Stored verbatim — deletable by the user.';
+
+-- Permissions (explicit grant needed — GRANT ON ALL TABLES in 001 only covers tables existing at that time)
+GRANT SELECT, INSERT, UPDATE, DELETE ON wsai.pfi_sessions TO authenticated;
+GRANT ALL ON wsai.pfi_sessions TO service_role;
