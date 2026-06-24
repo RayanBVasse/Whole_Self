@@ -418,6 +418,10 @@ export function initPfiRoom(opts: PfiRoomOptions): void {
     const f1 = (row.phase1_facets as Record<string, number>) ?? {};
     const ix = (row.pfi_indices as Record<string, unknown>) ?? {};
 
+    const prose = row.bounded_summary
+      ? `<div class="report__prose">${(row.bounded_summary as string).split(/\n{2,}/).map((p) => `<p>${esc(p)}</p>`).join('')}</div>`
+      : '';
+
     void selene(
       `<div class="report">
         <p class="report__band">Persona (PFI)</p>
@@ -431,14 +435,10 @@ export function initPfiRoom(opts: PfiRoomOptions): void {
           ${ix.least_me_context ? `<p>Least yourself in: <b>${esc(ix.least_me_context)}</b></p>` : ''}` : ''}
         </div>
         <p class="note">${esc(GLOBAL_CLAIM_BOUNDARY)}</p>
+        ${prose}
       </div>`,
       600,
     );
-    if (row.bounded_summary) {
-      for (const para of (row.bounded_summary as string).split('\n\n')) {
-        void selene(`<p>${esc(para)}</p>`, 420);
-      }
-    }
     offerContinue();
   }
 
@@ -901,6 +901,13 @@ export function initPfiRoom(opts: PfiRoomOptions): void {
   }
 
   // ── Results ────────────────────────────────────────────────────────────
+
+  function buildProseHtml(summary: string, followups: Array<{ question: string }>): string {
+    const paras = summary.split(/\n{2,}/).map((p) => `<p>${esc(p)}</p>`).join('');
+    const fus = followups.map((fu) => `<p class="msg__q" style="margin-top:0.5rem">${esc(fu.question)}</p>`).join('');
+    return paras + fus;
+  }
+
   function showResults() {
     removeKeyHandler();
 
@@ -917,16 +924,9 @@ export function initPfiRoom(opts: PfiRoomOptions): void {
     setProgress('Complete', 'Complete (this session)');
     setBlockNote('Reflection');
 
-    renderReportCard(result);
-
     const summary = pfiBoundedSummary(result);
-    for (const para of summary.split('\n\n')) {
-      void selene(`<p>${esc(para)}</p>`, 420);
-    }
-
-    for (const fu of selectFollowups(result)) {
-      void selene(`<p class="msg__q">${esc(fu.question)}</p>`, 400);
-    }
+    const proseHtml = buildProseHtml(summary, selectFollowups(result));
+    renderReportCard(result, proseHtml);
 
     if (opts.persist && saving && sessionId) {
       void opts.persist.complete(sessionId, result, summary).then(() => {
@@ -945,9 +945,10 @@ export function initPfiRoom(opts: PfiRoomOptions): void {
     offerContinue();
   }
 
-  function renderReportCard(result: PfiResult) {
+  function renderReportCard(result: PfiResult, proseHtml?: string) {
     const { phase1_facets: f1, indices: ix } = result;
     const pct = (n: number) => `${Math.round(n * 100)}%`;
+    const prose = proseHtml ? `<div class="report__prose">${proseHtml}</div>` : '';
 
     void selene(
       `<div class="report">
@@ -965,6 +966,7 @@ export function initPfiRoom(opts: PfiRoomOptions): void {
         </div>
         <p class="note">${esc(GLOBAL_CLAIM_BOUNDARY)}</p>
         <p class="note" style="margin-top:0.6rem"><b>Big Five context:</b> ${esc(BIG_FIVE_NOTE)}</p>
+        ${prose}
       </div>`,
       700,
     );
