@@ -461,7 +461,13 @@ export function initRoom(opts: RoomOptions): void {
             idx < ITEMS.length ? `Statement ${idx + 1} of ${ITEMS.length}` : 'Narrative',
             'In progress',
           );
-          askItem();
+          if (idx < ITEMS.length) {
+            askItem();
+          } else {
+            // All statements answered; skip re-showing orientation on resume.
+            void selene('<p>Welcome back — picking up where you left off.</p>', 320);
+            void chain.then(() => askNarrative());
+          }
         } else if (phase === 'narrative') {
           setProgress('Narrative', 'In progress');
           void selene(`<p>Your reflection was saved — picking up where we left off.</p>`, 320);
@@ -498,11 +504,12 @@ export function initRoom(opts: RoomOptions): void {
           void chain.then(() => promptPreReportTurn(() => void finishWithReflection(lastNarrative, followupAnswers)));
         }
       });
-      dockButton('Start fresh', () => {
+      const freshBtn = dockButton('Start fresh', () => {
         userSays('Start fresh');
         clearDock();
         void startIntake(false);
       }, true);
+      freshBtn.innerHTML = 'Start fresh <i>(not available in free version)</i>';
       return;
     }
 
