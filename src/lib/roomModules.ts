@@ -24,6 +24,8 @@ interface CanvasTokens {
   canvas: string; canvas2: string; canvasText: string;
   canvasSoft: string; canvasFaint: string; canvasBorder: string;
   canvasAccent: string; msgSelene: string; msgUser: string;
+  /** Distinct background for the mini-report card — "document within document". */
+  reportBg?: string;
 }
 interface ModuleDef {
   name: string;
@@ -45,11 +47,13 @@ export const ROOM_MODULES: Record<ModuleKey, ModuleDef> = {
       canvas: '#F3EDE2', canvas2: '#EAE1D1', canvasText: '#2E2B25',
       canvasSoft: '#6B6052', canvasFaint: '#9A8F7E', canvasBorder: '#DDD5C2',
       canvasAccent: '#A96E20', msgSelene: '#F8F3E9', msgUser: '#EDE4CF',
+      reportBg: '#E3D8C5',
     },
     ink: {
       canvas: '#1D2233', canvas2: '#252C3C', canvasText: '#E9EAF1',
       canvasSoft: '#C2C6D2', canvasFaint: '#8A91A2', canvasBorder: '#323A4F',
       canvasAccent: '#E3AB5C', msgSelene: '#222939', msgUser: '#2A3145',
+      reportBg: '#293A54',
     },
   },
 
@@ -64,11 +68,13 @@ export const ROOM_MODULES: Record<ModuleKey, ModuleDef> = {
       canvas: '#F0ECF6', canvas2: '#E6E0EF', canvasText: '#261E35',
       canvasSoft: '#6A5E7A', canvasFaint: '#9A8FAA', canvasBorder: '#D8D0E6',
       canvasAccent: '#8A4AAA', msgSelene: '#F6F2FA', msgUser: '#E6DAEE',
+      reportBg: '#D8D0E8',
     },
     ink: {
       canvas: '#1E1828', canvas2: '#251F30', canvasText: '#EDE8F2',
       canvasSoft: '#C4BAD0', canvasFaint: '#9A8FAA', canvasBorder: '#3A3048',
       canvasAccent: '#C490D8', msgSelene: '#221C30', msgUser: '#2C2440',
+      reportBg: '#2C2442',
     },
   },
 
@@ -83,11 +89,13 @@ export const ROOM_MODULES: Record<ModuleKey, ModuleDef> = {
       canvas: '#F5EDE4', canvas2: '#EDE2D5', canvasText: '#2C1E14',
       canvasSoft: '#7A6050', canvasFaint: '#A08870', canvasBorder: '#DDD0BC',
       canvasAccent: '#B06030', msgSelene: '#FAF3EC', msgUser: '#EEDDCA',
+      reportBg: '#E2D5C0',
     },
     ink: {
       canvas: '#221510', canvas2: '#2A1C14', canvasText: '#F0E8DF',
       canvasSoft: '#CEC0B0', canvasFaint: '#A08870', canvasBorder: '#3E2D20',
       canvasAccent: '#D4834A', msgSelene: '#261812', msgUser: '#301E14',
+      reportBg: '#352618',
     },
   },
 
@@ -102,11 +110,13 @@ export const ROOM_MODULES: Record<ModuleKey, ModuleDef> = {
       canvas: '#EEF2EE', canvas2: '#E4EAE6', canvasText: '#182818',
       canvasSoft: '#587060', canvasFaint: '#88A898', canvasBorder: '#CEDAD4',
       canvasAccent: '#3A8A68', msgSelene: '#F2F7F4', msgUser: '#DCEEE6',
+      reportBg: '#D8E2DB',
     },
     ink: {
       canvas: '#141E1C', canvas2: '#1A2622', canvasText: '#E8F0EC',
       canvasSoft: '#B4C8C0', canvasFaint: '#88A89E', canvasBorder: '#2C3E3A',
       canvasAccent: '#6AB89A', msgSelene: '#18221E', msgUser: '#1E2E28',
+      reportBg: '#1E3530',
     },
   },
 
@@ -121,11 +131,13 @@ export const ROOM_MODULES: Record<ModuleKey, ModuleDef> = {
       canvas: '#F6F2E8', canvas2: '#EEE8D8', canvasText: '#201A0A',
       canvasSoft: '#6A5A40', canvasFaint: '#9A8A70', canvasBorder: '#DED5C0',
       canvasAccent: '#A8780A', msgSelene: '#FAF7EE', msgUser: '#EEE4CE',
+      reportBg: '#E5DEC8',
     },
     ink: {
       canvas: '#161220', canvas2: '#1C1828', canvasText: '#EDECF5',
       canvasSoft: '#C0BAD0', canvasFaint: '#8E88A4', canvasBorder: '#2E2840',
       canvasAccent: '#E8C87A', msgSelene: '#1A1624', msgUser: '#221C30',
+      reportBg: '#242038',
     },
   },
 };
@@ -162,6 +174,7 @@ export function applyRoomModule(
   s.setProperty('--rm-canvas-accent', c.canvasAccent);
   s.setProperty('--rm-msg-selene',    c.msgSelene);
   s.setProperty('--rm-msg-user',      c.msgUser);
+  s.setProperty('--rm-report-bg',     c.reportBg ?? c.canvas2);
 
   // keep data-theme for any CSS-only consumers
   if (surface === 'ink') el.setAttribute('data-theme', 'dark');

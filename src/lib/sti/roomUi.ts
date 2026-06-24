@@ -622,6 +622,14 @@ export function initRoom(opts: RoomOptions): void {
       const v = (row.variety ?? {}) as Record<string, unknown>;
       const sr = (row.selfreg ?? {}) as Record<string, unknown>;
       const xv = (row.cross_validation ?? {}) as Record<string, unknown>;
+      // Build prose section — bounded summary + followup questions in one card.
+      let proseHtml = '';
+      if (row.bounded_summary) proseHtml += renderProse(row.bounded_summary);
+      if (row.followups?.length) {
+        const fu = row.followups.map((f) => `<li>${escapeHtml(f.question)}</li>`).join('');
+        proseHtml += `<p><b>A few things you might sit with:</b></p><ul>${fu}</ul>`;
+      }
+      const prose = proseHtml ? `<div class="report__prose">${proseHtml}</div>` : '';
       void selene(
         `<div class="report">
           <p class="report__score">${row.composite}<span>/50</span></p>
@@ -633,18 +641,10 @@ export function initRoom(opts: RoomOptions): void {
             <p><b>Self-regulation:</b> ${escapeHtml(String(sr.label ?? '—'))}.</p>
             <p><b>Cross-check:</b> ${escapeHtml(String(xv.result ?? '—'))}.</p>
           </div>
+          ${prose}
         </div>`,
         600,
       );
-    }
-    if (row.bounded_summary) {
-      for (const para of row.bounded_summary.split('\n\n')) {
-        void selene(`<p>${escapeHtml(para)}</p>`, 420);
-      }
-    }
-    if (row.followups?.length) {
-      const fu = row.followups.map((f) => `<li>${escapeHtml(f.question)}</li>`).join('');
-      void selene(`<p>A few things you might sit with:</p><ul class="followups">${fu}</ul>`, 420);
     }
     offerContinue();
   }
@@ -1012,11 +1012,10 @@ export function initRoom(opts: RoomOptions): void {
     })();
   }
 
-  /** Render the cached mini-report score card + prose and update the dock. */
+  /** Render the cached mini-report score card + prose in one unbroken card. */
   function showMiniReport() {
     if (!miniReportCache) return;
-    renderReportCard(miniReportCache.engine);
-    void selene(renderProse(miniReportCache.text), 600);
+    renderReportCard(miniReportCache.engine, renderProse(miniReportCache.text));
     void chain.then(() => {
       clearDock();
       const pfi = document.createElement('a');
@@ -1049,8 +1048,7 @@ export function initRoom(opts: RoomOptions): void {
       return;
     }
     setProgress('Complete', 'Complete (this session)');
-    renderReportCard(r.engine);
-    void selene(renderProse(r.text), 600);
+    renderReportCard(r.engine, renderProse(r.text));
     void selene(
       '<p class="note">The numbers above come from the deterministic engine; Selene only phrases them. This is a reflection, not a verdict.</p>',
       350,
@@ -1164,14 +1162,12 @@ export function initRoom(opts: RoomOptions): void {
       return;
     }
     setProgress('Complete', 'Complete (this session)');
-    renderReportCard(result);
-    for (const para of result.bounded_summary.split('\n\n')) {
-      void selene(`<p>${escapeHtml(para)}</p>`, 500);
-    }
+    let proseHtml = renderProse(result.bounded_summary);
     if (result.followups.length) {
       const fu = result.followups.map((f) => `<li>${escapeHtml(f.question)}</li>`).join('');
-      void selene(`<p>A few things you might sit with:</p><ul class="followups">${fu}</ul>`, 500);
+      proseHtml += `<p><b>A few things you might sit with:</b></p><ul>${fu}</ul>`;
     }
+    renderReportCard(result, proseHtml);
     persistComplete(result, narrative);
     if (!saving) {
       void selene('<p class="note">This reflection wasn’t stored (saving is off for this session).</p>', 400);
@@ -1179,27 +1175,32 @@ export function initRoom(opts: RoomOptions): void {
     offerEnd();
   }
 
-  function renderReportCard(result: EngineResult) {
+  /** Build the full report card HTML. Pass proseHtml to include it as a
+   *  continuous prose section below the scores, separated by a rule. */
+  function buildReportCardHtml(result: EngineResult, proseHtml?: string): string {
     const q = result.questionnaire;
     const xv = result.cross_validation;
     const caps = Object.entries(q.capacities)
       .map(([c, s]) => `<li><span>${escapeHtml(c)}</span><b>${s}/10</b></li>`)
       .join('');
-    void selene(
-      `<div class="report">
-        <p class="report__score">${q.composite}<span>/50</span></p>
-        <p class="report__band">${escapeHtml(q.band)}</p>
-        <p class="report__desc">${escapeHtml(q.band_desc)}</p>
-        <ul class="report__caps">${caps}</ul>
-        <div class="report__sub">
-          <p><b>Solitude variety:</b> ${escapeHtml(q.variety.orientation)}, used mainly in a ${escapeHtml(q.variety.dominant_use)} way; affect balance ${q.variety.affect_balance}/5.</p>
-          <p><b>Self-regulation:</b> ${q.selfreg.score}/20 — ${escapeHtml(q.selfreg.label)}.</p>
-          <p><b>Cross-check:</b> ${escapeHtml(xv.result)}.</p>
-        </div>
-        <p class="note" style="margin-top:0.6rem"><b>Big Five context:</b> ${escapeHtml(BIG_FIVE_NOTE)}</p>
-      </div>`,
-      700,
-    );
+    const prose = proseHtml ? `<div class="report__prose">${proseHtml}</div>` : '';
+    return `<div class="report">
+      <p class="report__score">${q.composite}<span>/50</span></p>
+      <p class="report__band">${escapeHtml(q.band)}</p>
+      <p class="report__desc">${escapeHtml(q.band_desc)}</p>
+      <ul class="report__caps">${caps}</ul>
+      <div class="report__sub">
+        <p><b>Solitude variety:</b> ${escapeHtml(q.variety.orientation)}, used mainly in a ${escapeHtml(q.variety.dominant_use)} way; affect balance ${q.variety.affect_balance}/5.</p>
+        <p><b>Self-regulation:</b> ${q.selfreg.score}/20 — ${escapeHtml(q.selfreg.label)}.</p>
+        <p><b>Cross-check:</b> ${escapeHtml(xv.result)}.</p>
+      </div>
+      <p class="note" style="margin-top:0.6rem"><b>Big Five context:</b> ${escapeHtml(BIG_FIVE_NOTE)}</p>
+      ${prose}
+    </div>`;
+  }
+
+  function renderReportCard(result: EngineResult, proseHtml?: string): void {
+    void selene(buildReportCardHtml(result, proseHtml), 700);
   }
 
   function endControls() {
