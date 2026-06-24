@@ -270,6 +270,23 @@ export function initPfiRoom(opts: PfiRoomOptions): void {
   function setSessionNote(text: string) { sessionNoteEl.textContent = text; }
   function setBlockNote(text: string) { if (blockNoteEl) blockNoteEl.textContent = text; }
 
+  function setReflectionNote(text: string) {
+    const el = document.getElementById('side-reflection-note');
+    if (el) el.textContent = text;
+  }
+
+  function addViewReflectionBtn(onView: () => void) {
+    const noteEl = document.getElementById('side-reflection-note');
+    if (!noteEl?.parentElement || noteEl.parentElement.querySelector('#side-view-reflection')) return;
+    const btn = document.createElement('button');
+    btn.id = 'side-view-reflection';
+    btn.className = 'side-btn';
+    btn.style.marginTop = '0.5rem';
+    btn.textContent = 'View mini-reflection ↑';
+    btn.onclick = onView;
+    noteEl.parentElement.appendChild(btn);
+  }
+
   // ── Boot ───────────────────────────────────────────────────────────────
   void boot();
 
@@ -399,6 +416,8 @@ export function initPfiRoom(opts: PfiRoomOptions): void {
         : when.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
       setProgress('Complete', `Reflection saved · ${dateText}`);
       lockIntake();
+      setReflectionNote(`Mini-reflection saved · ${dateText}`);
+      addViewReflectionBtn(() => { userSays('Show my reflection'); clearDock(); renderStored(last); });
       void selene(
         `<p>Welcome back. Your Persona reflection from <b>${esc(dateText)}</b> is saved.</p>`,
       );
@@ -933,6 +952,11 @@ export function initPfiRoom(opts: PfiRoomOptions): void {
         if (opts.persist!.available) {
           setSessionNote('Reflection saved to your account.');
           setProgress('Complete', 'Reflection saved');
+          setReflectionNote('Mini-reflection saved — scroll up to view.');
+          addViewReflectionBtn(() => {
+            const el = convoEl.querySelector('.report');
+            if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          });
         } else {
           setSessionNote("Saving failed — this reflection wasn't stored.");
         }

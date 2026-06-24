@@ -344,6 +344,23 @@ export function initRoom(opts: RoomOptions): void {
     sessionNoteEl.textContent = text;
   }
 
+  function setReflectionNote(text: string) {
+    const el = document.getElementById('side-reflection-note');
+    if (el) el.textContent = text;
+  }
+
+  function addViewReflectionBtn(onView: () => void) {
+    const noteEl = document.getElementById('side-reflection-note');
+    if (!noteEl?.parentElement || noteEl.parentElement.querySelector('#side-view-reflection')) return;
+    const btn = document.createElement('button');
+    btn.id = 'side-view-reflection';
+    btn.className = 'side-btn';
+    btn.style.marginTop = '0.5rem';
+    btn.textContent = 'View mini-reflection ↑';
+    btn.onclick = onView;
+    noteEl.parentElement.appendChild(btn);
+  }
+
   function enableReport() {
     if (!reportBtn || !opts.llm) return;
     reportBtn.disabled = false;
@@ -523,10 +540,12 @@ export function initRoom(opts: RoomOptions): void {
       resumeData = freeText;
       lockIntake();
       setProgress('Complete', 'STI complete');
-      void selene('<p>Welcome back. Your Solitude exploration is complete — regenerating your mini-report.</p>', 320);
+      setReflectionNote('Mini-reflection ready.');
+      addViewReflectionBtn(() => { if (miniReportCache) showMiniReport(); });
+      void selene('<p>Welcome back. Your Solitude exploration is complete — regenerating your mini-reflection.</p>', 320);
       void chain.then(() => {
         clearDock();
-        const viewBtn = dockButton('View mini-report', () => {
+        const viewBtn = dockButton('View mini-reflection', () => {
           if (miniReportCache) {
             showMiniReport();
           } else {
@@ -570,10 +589,12 @@ export function initRoom(opts: RoomOptions): void {
     if (last && last.status === 'intake_complete') {
       lockIntake();
       setProgress('Complete', 'STI complete');
+      setReflectionNote('Mini-reflection ready.');
+      addViewReflectionBtn(() => { userSays('View mini-reflection'); clearDock(); renderStored(last); });
       void selene('<p>Welcome back. Your Solitude exploration is complete.</p>');
       clearDock();
-      dockButton('View mini-report', () => {
-        userSays('View mini-report');
+      dockButton('View mini-reflection', () => {
+        userSays('View mini-reflection');
         clearDock();
         renderStored(last);
       });
@@ -597,6 +618,8 @@ export function initRoom(opts: RoomOptions): void {
         : when.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
       setProgress('Complete', `Reflection saved · ${dateText}`);
       lockIntake();
+      setReflectionNote(`Mini-reflection saved · ${dateText}`);
+      addViewReflectionBtn(() => { userSays('Show my reflection'); clearDock(); renderStored(last); });
       void selene(
         `<p>Welcome back. Your Solitude reflection from <b>${escapeHtml(dateText)}</b> is saved.</p>`,
       );
@@ -746,7 +769,7 @@ export function initRoom(opts: RoomOptions): void {
       400,
     );
     void selene(
-      "<p>First I'll ask a few follow-up questions — usually three — shaped by what you've just told me, so they're a little different for everyone; a sentence or two each is plenty. You can skip any of them, or stop early for a mini-report. When we're done, your Solitude mini-report will be ready.</p>",
+      "<p>First I'll ask a few follow-up questions — usually three — shaped by what you've just told me, so they're a little different for everyone; a sentence or two each is plenty. You can skip any of them, or stop early for a mini-reflection. When we're done, your Solitude mini-reflection will be ready.</p>",
       640,
     );
     void chain.then(() => askNarrative());
@@ -962,11 +985,17 @@ export function initRoom(opts: RoomOptions): void {
       return;
     }
 
-    void selene('<p>Your Solitude exploration is complete — thank you. Your mini-report is being prepared in the background.</p>', 320);
+    setReflectionNote('Mini-reflection ready — scroll up to view.');
+    addViewReflectionBtn(() => {
+      const reportEl = convoEl.querySelector('.report');
+      if (reportEl) reportEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      else if (miniReportCache) showMiniReport();
+    });
+    void selene('<p>Your Solitude exploration is complete — thank you. Your mini-reflection is being prepared in the background.</p>', 320);
 
     void chain.then(() => {
       clearDock();
-      const viewBtn = dockButton('View mini-report', () => {
+      const viewBtn = dockButton('View mini-reflection', () => {
         if (miniReportCache) {
           showMiniReport();
         } else {
@@ -1141,7 +1170,7 @@ export function initRoom(opts: RoomOptions): void {
         safetyPause(r.variant);
         return;
       }
-      void selene(`<p class="msg__count">Your Solitude mini-report</p>${renderProse(r.text)}`, 600);
+      void selene(`<p class="msg__count">Your Solitude mini-reflection</p>${renderProse(r.text)}`, 600);
     } catch (e) {
       noteLlmDown(e);
       off();
