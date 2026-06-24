@@ -284,7 +284,24 @@
 .msg--edu b { color: var(--rm-canvas-accent); font-weight: 600; }
 .msg--edu em { font-style: italic; }
 .msg__count { font-family: var(--room-mono); font-size: 0.66rem; color: var(--rm-canvas-faint); letter-spacing: 0.06em; }
+.msg__counter { margin: 0 0 0.35rem; }
 .msg__q { font-family: var(--room-serif); font-size: 1.02rem; font-weight: 400; color: var(--rm-canvas-text); }
+
+/* Context tag — colored pill used in PFI Phase 2 per-context rating */
+.ctx-tag {
+  display: inline-block;
+  padding: 0.15rem 0.5rem;
+  border-radius: 0.3rem;
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  border: 1px solid currentColor;
+}
+.ctx-item-num {
+  font-size: 0.72rem;
+  color: var(--rm-canvas-soft);
+  margin-left: 0.35rem;
+}
 
 /* thinking indicator */
 .typing { align-self: flex-start; display: inline-flex; gap: 0.3rem; padding: 0.4rem 0.2rem; }

@@ -78,6 +78,15 @@ export interface PfiRoomOptions {
 
 // ── Constants ──────────────────────────────────────────────────────────────
 
+const CTX_PALETTE = [
+  '#B85C42', // terracotta
+  '#3E6EA8', // steel blue
+  '#4A8A5A', // moss green
+  '#845AB8', // purple
+  '#A88A30', // amber
+  '#2E8888', // teal
+];
+
 const SAFETY_LINES: Record<string, string> = {
   crisis:
     "It sounds like you may be carrying something very heavy right now. You don't have to do that alone — and you deserve support from a person, today.",
@@ -803,8 +812,9 @@ export function initPfiRoom(opts: PfiRoomOptions): void {
     contextIdx = ctxIdx;
     itemKeyIdx = keyIdx;
 
+    const ctxColor = CTX_PALETTE[ctxIdx % CTX_PALETTE.length];
     void selene(
-      `<p class="msg__counter">${esc(ctx.label)}</p>` +
+      `<p class="msg__counter"><span class="ctx-tag" style="color:${ctxColor};background:${ctxColor}1A;border-color:${ctxColor}">${esc(ctx.label)}</span><span class="ctx-item-num">${keyIdx + 1} of ${RATING_KEYS.length}</span></p>` +
       `<p class="msg__q">${esc(item.text)}</p>` +
       `<p class="note">1 = ${esc(item.low)} · 5 = ${esc(item.high)}</p>`,
       360,
