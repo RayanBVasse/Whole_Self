@@ -253,6 +253,9 @@ export function initPfiRoom(opts: PfiRoomOptions): void {
   // Pre-report bounded chat state (§A safety spec)
   let preReportTurns = 0;
   let preReportHistory: Array<{ role: 'user' | 'selene'; text: string }> = [];
+  // Post-reflection chat (3 turns after mini-reflection is shown)
+  let postTurns = 0;
+  let postHistory: Array<{ role: 'user' | 'selene'; text: string }> = [];
   let reflectedMessageShown = false;
   let llmAvailable = !!opts.llm;
   let pfiResult: PfiResult | null = null;
@@ -502,6 +505,8 @@ export function initPfiRoom(opts: PfiRoomOptions): void {
     paused = false;
     preReportTurns = 0;
     preReportHistory = [];
+    postTurns = 0;
+    postHistory = [];
     reflectedMessageShown = false;
     pfiResult = null;
     seenKbEntries.clear();
@@ -966,7 +971,7 @@ export function initPfiRoom(opts: PfiRoomOptions): void {
       void selene(`<p class="note">This reflection wasn't stored (saving is off for this session).</p>`, 400);
     }
 
-    offerContinue();
+    void chain.then(() => startPostChat());
   }
 
   function renderReportCard(result: PfiResult, proseHtml?: string) {
@@ -1025,6 +1030,98 @@ export function initPfiRoom(opts: PfiRoomOptions): void {
     }
     const back = document.createElement('a');
     back.className = 'dock-btn dock-btn--ghost';
+    back.href = '/dashboard';
+    back.textContent = 'Back to dashboard';
+    dockEl.appendChild(back);
+    const del = document.createElement('a');
+    del.className = 'dock-btn dock-btn--ghost';
+    del.href = `mailto:rayan@living-literature.org?subject=${encodeURIComponent('Account deletion — Whole Self with AI')}`;
+    del.textContent = 'Delete my account';
+    dockEl.appendChild(del);
+  }
+
+  // ── Post-reflection chat (3 turns after mini-reflection) ──────────────
+  const MAX_POST_TURNS = 3;
+
+  function startPostChat() {
+    if (!opts.llm || !llmAvailable || paused) { endControls(); return; }
+    void selene(
+      "<p>Now that you've seen your Persona reflection — is there anything you'd like to explore about how you show up across different settings? You have up to three turns, or you can head to the dashboard.</p>",
+      360,
+    );
+    void chain.then(() => promptPostTurn());
+  }
+
+  function promptPostTurn() {
+    if (postTurns >= MAX_POST_TURNS || paused) { lockPostChat(); return; }
+    clearDock();
+    offerExploreButton(() => promptPostTurn());
+    const ta = document.createElement('textarea');
+    ta.className = 'narrative-input';
+    ta.rows = 3;
+    ta.placeholder = "What's on your mind…";
+    ta.maxLength = 1500;
+    dockEl.appendChild(ta);
+    const turnsLeft = MAX_POST_TURNS - postTurns;
+    const send = dockButton(`Continue (${turnsLeft} turn${turnsLeft !== 1 ? 's' : ''} left)`, () => {
+      const msg = ta.value.trim();
+      if (!msg) { ta.focus(); return; }
+      send.disabled = true;
+      ta.disabled = true;
+      userSays(msg);
+      void handlePostTurn(msg);
+    });
+    ta.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) send.click();
+    });
+    dockButton('Exit to dashboard', () => { window.location.href = '/dashboard'; }, true);
+  }
+
+  async function handlePostTurn(message: string) {
+    if (opts.gate) {
+      try {
+        const g = await opts.gate(message);
+        if (g.route === 'safety') { safetyPause(g.variant); return; }
+      } catch { /* gate unreachable */ }
+    }
+    const off = typingOn();
+    let result;
+    try {
+      result = await opts.llm!.converse(message, postHistory.slice());
+    } catch (e) {
+      noteLlmDown(e); off(); lockPostChat(); return;
+    }
+    off();
+    if (result.route === 'safety') { safetyPause(result.variant); return; }
+    postTurns++;
+    postHistory.push({ role: 'user', text: message });
+    postHistory.push({ role: 'selene', text: result.text });
+    void seleneStream(result.text, 300);
+    if (postTurns >= MAX_POST_TURNS) {
+      void chain.then(() => {
+        void selene(
+          "<p class=\"note\">That's our three turns — thank you for exploring this with me. Your mini-reflection is saved and available from the side panel.</p>",
+          280,
+        );
+        void chain.then(lockPostChat);
+      });
+    } else {
+      void chain.then(() => promptPostTurn());
+    }
+  }
+
+  function lockPostChat() {
+    if (paused) return;
+    clearDock();
+    if (!reflectedMessageShown) {
+      reflectedMessageShown = true;
+      void selene(
+        '<p class="note">Your reflection is saved. To take this module again, contact the platform owner to reset your session — or remove all your data:</p>',
+        280,
+      );
+    }
+    const back = document.createElement('a');
+    back.className = 'dock-btn';
     back.href = '/dashboard';
     back.textContent = 'Back to dashboard';
     dockEl.appendChild(back);
@@ -1110,11 +1207,11 @@ export function initPfiRoom(opts: PfiRoomOptions): void {
     exploreBtn.onclick = () => openExplorePanel(phaseId, () => endControls());
   }
 
-  function offerExploreButton() {
+  function offerExploreButton(onAfterExplore?: () => void) {
     const phaseId = pfiResult ? 'phase2_contexts_grid' : 'phase1_dispositional';
     const entries = getOnDemandEntries(phaseId).filter((e) => !seenKbEntries.has(e.id));
     if (entries.length) {
-      dockButton('Explore the science', () => openExplorePanel(phaseId, () => endControls()));
+      dockButton('Explore the science', () => openExplorePanel(phaseId, onAfterExplore ?? (() => endControls())));
     }
   }
 
