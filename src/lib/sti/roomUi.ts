@@ -550,8 +550,9 @@ export function initRoom(opts: RoomOptions): void {
       void (async () => {
         let engineResult: EngineResult;
         try { engineResult = run(answers, narrative); } catch { return; }
-        let reportText = engineResult.bounded_summary;
-        if (opts.llm && llmAvailable) {
+        // Reuse previously generated text if available — avoids a different report on reload.
+        let reportText = ref.mini_report_text ?? engineResult.bounded_summary;
+        if (!ref.mini_report_text && opts.llm && llmAvailable) {
           try {
             const r = await opts.llm.report(answers, narrative);
             if (r.route !== 'safety') reportText = r.text;
@@ -998,6 +999,9 @@ export function initRoom(opts: RoomOptions): void {
         }
       }
       miniReportCache = { engine: engineResult, text: reportText };
+      // Save generated text into resume_ref so a reload reuses it without re-calling the LLM.
+      resumeData = { ...resumeData, mini_report_text: reportText };
+      persistProgress();
       if (saving && opts.persist && sessionId) {
         await opts.persist.completeMini(sessionId, engineResult, reportText);
       }
