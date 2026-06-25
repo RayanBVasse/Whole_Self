@@ -818,7 +818,8 @@ export function initRoom(opts: RoomOptions): void {
 
   function askNarrative() {
     void selene(
-      '<p>Thank you. Now, in your own words: tell me about a recent time you spent alone — what it was like, what you did, and how you felt while it was happening. A few sentences is plenty.</p>',
+      '<p>Your Social Timing results connect to a cross-module picture — alongside how you bond, adapt, and navigate conflict, the full pattern becomes clearer. What you share here is what brings it to life.</p>' +
+      '<p>Now, in your own words: tell me about a recent time you spent alone — what it was like, what you did, and how you felt while it was happening. A few sentences is plenty.</p>',
     );
     dockTextarea('A recent time you spent alone…', 'Share with Selene', (text) => {
       userSays(text);

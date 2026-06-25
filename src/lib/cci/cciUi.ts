@@ -818,10 +818,15 @@ export function initCciRoom(opts: CciRoomOptions): void {
 
   function preReportChat(onDone: () => void) {
     if (!opts.llm || !llmAvailable || paused) { onDone(); return; }
+    const openerText =
+      `Your conflict patterns here feed into a cross-module picture — they connect with how you bond, how flexibly you show up across settings, and what plays out in your inner life. What you share now adds texture to all of that.\n\n` +
+      `Before I put together your Conflict reflection: when tension comes up with someone who matters to you, what tends to happen inside you first? Do you find yourself moving toward the discomfort, pulling back, or does it really depend?`;
     void selene(
-      '<p>Before I put your reflection together — is there anything about your cross-cultural experience you\'d like to add? You have up to three short turns, or you can skip.</p>',
-      360,
+      `<p>Your conflict patterns here feed into a cross-module picture — they connect with how you bond, how flexibly you show up across settings, and what plays out in your inner life. What you share now adds texture to all of that.</p>` +
+      `<p>Before I put together your Conflict reflection: when tension comes up with someone who matters to you, what tends to happen inside you first? Do you find yourself moving toward the discomfort, pulling back, or does it really depend?</p>`,
+      400,
     );
+    preReportHistory.push({ role: 'selene', text: openerText });
     void chain.then(() => promptPreReportTurn(onDone));
   }
 
@@ -831,7 +836,7 @@ export function initCciRoom(opts: CciRoomOptions): void {
     const ta = document.createElement('textarea');
     ta.className = 'narrative-input';
     ta.rows = 3;
-    ta.placeholder = 'Add anything you\'d like…';
+    ta.placeholder = 'What tends to happen inside you first…';
     ta.maxLength = 1500;
     dockEl.appendChild(ta);
     const send = dockButton('Add to reflection', () => {

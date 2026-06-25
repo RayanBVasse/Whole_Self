@@ -1178,10 +1178,15 @@ export function initBtiRoom(opts: BtiRoomOptions): void {
 
   function preReportChat(onDone: () => void) {
     if (!opts.llm || !llmAvailable || paused) { onDone(); return; }
+    const openerText =
+      `One thing worth knowing: your bonding patterns here connect to your other reflections — how flexibly you show up across settings, how you navigate conflict, what tends to loop through your mind. Together they build a picture richer than any single score.\n\n` +
+      `Before I put together your Bonding reflection: is there a relationship in your life right now — or a recurring pattern across relationships — that's been on your mind? What makes closeness feel possible or difficult in it?`;
     void selene(
-      '<p>Before I put your reflection together — is there anything about your belonging patterns or how you connect you\'d like to add? You have up to three short turns, or you can skip.</p>',
-      360,
+      `<p>One thing worth knowing: your bonding patterns here connect to your other reflections — how flexibly you show up across settings, how you navigate conflict, what tends to loop through your mind. Together they build a picture richer than any single score.</p>` +
+      `<p>Before I put together your Bonding reflection: is there a relationship in your life right now — or a recurring pattern across relationships — that's been on your mind? What makes closeness feel possible or difficult in it?</p>`,
+      400,
     );
+    preReportHistory.push({ role: 'selene', text: openerText });
     void chain.then(() => promptPreReportTurn(onDone));
   }
 
@@ -1191,7 +1196,7 @@ export function initBtiRoom(opts: BtiRoomOptions): void {
     const ta = document.createElement('textarea');
     ta.className = 'narrative-input';
     ta.rows = 3;
-    ta.placeholder = 'Add anything you\'d like…';
+    ta.placeholder = 'What comes to mind about closeness or connection…';
     ta.maxLength = 1500;
     dockEl.appendChild(ta);
     const send = dockButton('Add to reflection', () => {

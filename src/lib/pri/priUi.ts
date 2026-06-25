@@ -1020,10 +1020,15 @@ export function initPriRoom(opts: PriRoomOptions): void {
 
   function preReportChat(onDone: () => void) {
     if (!opts.llm || !llmAvailable || paused) { onDone(); return; }
+    const openerText =
+      `Your inner patterns here connect with what your other reflections show about how you relate, adapt, and engage socially. Together they reveal a fuller picture than any one dimension can.\n\n` +
+      `Before I put together your Rumination reflection: is there a recurring thought or feeling that tends to follow you around — something your mind returns to even when you try to step away? You don't have to name it precisely. Just describe what it tends to circle back to.`;
     void selene(
-      '<p>Before I put your reflection together — is there anything about your inner life you\'d like to add? You have up to three short turns, or you can skip.</p>',
-      360,
+      `<p>Your inner patterns here connect with what your other reflections show about how you relate, adapt, and engage socially. Together they reveal a fuller picture than any one dimension can.</p>` +
+      `<p>Before I put together your Rumination reflection: is there a recurring thought or feeling that tends to follow you around — something your mind returns to even when you try to step away? You don't have to name it precisely. Just describe what it tends to circle back to.</p>`,
+      400,
     );
+    preReportHistory.push({ role: 'selene', text: openerText });
     void chain.then(() => promptPreReportTurn(onDone));
   }
 
@@ -1033,7 +1038,7 @@ export function initPriRoom(opts: PriRoomOptions): void {
     const ta = document.createElement('textarea');
     ta.className = 'narrative-input';
     ta.rows = 3;
-    ta.placeholder = 'Add anything you\'d like…';
+    ta.placeholder = 'What does your mind tend to return to…';
     ta.maxLength = 1500;
     dockEl.appendChild(ta);
     const send = dockButton('Add to reflection', () => {

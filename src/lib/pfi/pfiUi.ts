@@ -1137,10 +1137,15 @@ export function initPfiRoom(opts: PfiRoomOptions): void {
 
   function preReportChat(onDone: () => void) {
     if (!opts.llm || !llmAvailable || paused) { onDone(); return; }
+    const openerText =
+      `Your reflections across all five dimensions are cross-referenced — how you adapt, bond, handle conflict, and process your inner life together build a picture richer than any single score. The more honestly you share here, the more that picture coheres.\n\n` +
+      `Before I put together your Persona reflection: looking at the different settings you just rated — is there one where you feel most fully like yourself, and one where showing up takes a bit more out of you?`;
     void selene(
-      '<p>Before I put your reflection together — is there anything about your persona or how you show up in different settings you\'d like to add? You have up to three short turns, or you can skip.</p>',
-      360,
+      `<p>Your reflections across all five dimensions are cross-referenced — how you adapt, bond, handle conflict, and process your inner life together build a picture richer than any single score. The more honestly you share here, the more that picture coheres.</p>` +
+      `<p>Before I put together your Persona reflection: looking at the different settings you just rated — is there one where you feel most fully like yourself, and one where showing up takes a bit more out of you?</p>`,
+      400,
     );
+    preReportHistory.push({ role: 'selene', text: openerText });
     void chain.then(() => promptPreReportTurn(onDone));
   }
 
@@ -1150,7 +1155,7 @@ export function initPfiRoom(opts: PfiRoomOptions): void {
     const ta = document.createElement('textarea');
     ta.className = 'narrative-input';
     ta.rows = 3;
-    ta.placeholder = 'Add anything you\'d like…';
+    ta.placeholder = 'Which setting feels most like you — or most like a performance?';
     ta.maxLength = 1500;
     dockEl.appendChild(ta);
     const send = dockButton('Add to reflection', () => {
