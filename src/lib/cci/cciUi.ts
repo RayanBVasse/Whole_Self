@@ -652,6 +652,7 @@ export function initCciRoom(opts: CciRoomOptions): void {
     const entry = getSectionBreakEntry(completedSectionId);
     if (!entry) { onDone(); return; }
 
+    seenKbEntries.add(entry.id);
     void selene(
       `<p>A short pause — ideas from the research.</p>`,
       360,

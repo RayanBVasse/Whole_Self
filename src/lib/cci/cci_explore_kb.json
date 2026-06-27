@@ -72,7 +72,8 @@
         "Michele Gelfand"
       ],
       "attach_to": [
-        "section:cultural_self_orientation"
+        "section:cultural_self_orientation",
+        "module:CCI"
       ],
       "trigger": [
         "on_demand"
