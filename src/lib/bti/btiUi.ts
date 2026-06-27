@@ -523,9 +523,10 @@ export function initBtiRoom(opts: BtiRoomOptions): void {
       600,
     );
     if (row.bounded_summary) {
-      for (const para of (row.bounded_summary as string).split('\n\n')) {
-        void selene(`<p>${esc(para)}</p>`, 420);
-      }
+      void selene(
+        (row.bounded_summary as string).split('\n\n').map((p) => `<p>${esc(p)}</p>`).join(''),
+        420,
+      );
     }
     offerContinue();
   }
@@ -1271,9 +1272,7 @@ export function initBtiRoom(opts: BtiRoomOptions): void {
     renderReportCard(result);
 
     const summary = btiBoundedSummary(result);
-    for (const para of summary.split('\n\n')) {
-      void selene(`<p>${esc(para)}</p>`, 420);
-    }
+    void selene(summary.split('\n\n').map((p) => `<p>${esc(p)}</p>`).join(''), 420);
 
     for (const fu of selectFollowups(result)) {
       void selene(`<p class="msg__q">${esc(fu.question)}</p>`, 400);
