@@ -45,7 +45,8 @@
         "Mark Leary"
       ],
       "attach_to": [
-        "phase:phase1_patterns"
+        "phase:phase1_patterns",
+        "module:BTI"
       ],
       "trigger": [
         "on_demand"

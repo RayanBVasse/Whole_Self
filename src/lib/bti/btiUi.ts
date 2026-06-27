@@ -488,7 +488,18 @@ export function initBtiRoom(opts: BtiRoomOptions): void {
       setProgress('Complete', `Reflection saved · ${dateText}`);
       lockIntake();
       setReflectionNote(`Mini-reflection saved · ${dateText}`);
-      addViewReflectionBtn(() => { userSays('Show my reflection'); clearDock(); renderStored(last as unknown as Record<string, unknown>); });
+      let storedRendered = false;
+      addViewReflectionBtn(() => {
+        if (storedRendered) {
+          const el = convoEl.querySelector('.report');
+          if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          return;
+        }
+        userSays('Show my reflection');
+        clearDock();
+        storedRendered = true;
+        renderStored(last as unknown as Record<string, unknown>);
+      });
       void selene(
         `<p>Welcome back. Your Beyond Tribes reflection from <b>${esc(dateText)}</b> is saved.</p>`,
       );
@@ -496,6 +507,7 @@ export function initBtiRoom(opts: BtiRoomOptions): void {
       dockButton('Show my reflection', () => {
         userSays('Show my reflection');
         clearDock();
+        storedRendered = true;
         renderStored(last as unknown as Record<string, unknown>);
       });
       return;
@@ -507,6 +519,9 @@ export function initBtiRoom(opts: BtiRoomOptions): void {
   function renderStored(row: Record<string, unknown>) {
     const scores = (row.phase1_scores as Record<string, number>) ?? {};
     const notTypes = getReportFramingEntry();
+    const summaryHtml = row.bounded_summary
+      ? (row.bounded_summary as string).split('\n\n').map((p) => `<p>${esc(p)}</p>`).join('')
+      : '';
 
     void selene(
       `<div class="report">
@@ -519,15 +534,9 @@ export function initBtiRoom(opts: BtiRoomOptions): void {
             .join('')}
         </div>
         <p class="note">${esc(GLOBAL_CLAIM_BOUNDARY)}</p>
-      </div>`,
+      </div>${summaryHtml}`,
       600,
     );
-    if (row.bounded_summary) {
-      void selene(
-        (row.bounded_summary as string).split('\n\n').map((p) => `<p>${esc(p)}</p>`).join(''),
-        420,
-      );
-    }
     offerContinue();
   }
 
