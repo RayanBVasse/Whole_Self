@@ -38,7 +38,7 @@ import {
 import {
   PRI_EXPLORE_TOPICS,
   getPriTopic,
-  getSectionStartEntry,
+  getPriSectionBreakEntry,
   priExploreKey,
   type PriExploreTopic,
 } from './explore';
@@ -601,23 +601,28 @@ export function initPriRoom(opts: PriRoomOptions): void {
   }
 
   // ── Section-curious interstitial (A→B at 18, B→C at 38) ──────────────
-  // Shows the `curious` text from the section we just completed + source attribution.
+  // Shows the section_break KB entry for the completed section.
   // C→D (54) and D→E (71) are handled by their own dedicated functions.
   function curiousInterlude(boundaryIdx: number, onDone: () => void) {
     const completedSectionIdx = SECTION_BOUNDARY_IDXS.indexOf(boundaryIdx); // 0 or 1
     const completedSection = PRI_SECTIONS[completedSectionIdx];
     const nextSection = PRI_SECTIONS[completedSectionIdx + 1];
+    const kbEntry = getPriSectionBreakEntry(completedSection.id);
 
-    setBlockNote(`Section break — ideas from the science`);
-
-    void selene(
-      `<p>A short break. Here's an idea from the research.</p>`,
-      360,
-    );
-    void selene(
-      `<p>${esc(completedSection.curious ?? '')}</p><p class="note">Inspired by: ${esc(completedSection.provenance.source)}</p>`,
-      400,
-    );
+    setBlockNote('Section break — ideas from the science');
+    void selene(`<p>A short break. Here's an idea from the research.</p>`, 360);
+    if (kbEntry) {
+      exploredTopics.add(kbEntry.id);
+      void selene(
+        `<p><b>${esc(kbEntry.title)}</b></p><p>${esc(kbEntry.paragraph)}</p>` +
+        (kbEntry.references.length ? `<p class="note">${esc(kbEntry.references.join(' · '))}</p>` : '') +
+        (kbEntry.claim_note ? `<p class="note">${esc(kbEntry.claim_note)}</p>` : ''),
+        420,
+      );
+      if (kbEntry.elicitation_followup) {
+        void selene(`<p class="msg__q">${esc(kbEntry.elicitation_followup)}</p>`, 360);
+      }
+    }
     clearDock();
     void chain.then(() => {
       dockButton('Continue', () => {
@@ -629,19 +634,24 @@ export function initPriRoom(opts: PriRoomOptions): void {
     });
   }
 
-  // ── Section D→E interstitial (emotional_granularity section_start) ─────
+  // ── Section D→E interstitial (shows narrative_identity section_break KB entry) ─────
   function egSectionStartInterlude(onDone: () => void) {
-    const kbEntry = getSectionStartEntry(SEC_EMOTIONAL_GRANULARITY);
+    const kbEntry = getPriSectionBreakEntry(SEC_NARRATIVE);
     const sec5 = PRI_SECTIONS[4]; // emotional_granularity
 
-    setBlockNote('Section break — emotional granularity');
-
+    setBlockNote('Section break — ideas from the science');
     void selene(`<p>One more short break before the final section.</p>`, 360);
-    if (kbEntry?.short) {
-      void selene(`<p>${esc(kbEntry.short)}</p>`, 400);
-    }
-    if (kbEntry?.claim_note) {
-      void selene(`<p class="note">${esc(kbEntry.claim_note)}</p>`, 320);
+    if (kbEntry) {
+      exploredTopics.add(kbEntry.id);
+      void selene(
+        `<p><b>${esc(kbEntry.title)}</b></p><p>${esc(kbEntry.paragraph)}</p>` +
+        (kbEntry.references.length ? `<p class="note">${esc(kbEntry.references.join(' · '))}</p>` : '') +
+        (kbEntry.claim_note ? `<p class="note">${esc(kbEntry.claim_note)}</p>` : ''),
+        420,
+      );
+      if (kbEntry.elicitation_followup) {
+        void selene(`<p class="msg__q">${esc(kbEntry.elicitation_followup)}</p>`, 360);
+      }
     }
     clearDock();
     void chain.then(() => {
@@ -771,19 +781,24 @@ export function initPriRoom(opts: PriRoomOptions): void {
           } catch { /* diverge failure is non-blocking */ }
         }
 
-        // Show Section 3's curious text + provenance, then Section 4 intro → items
-        const sec3 = PRI_SECTIONS[2]; // self_reflection_insight
+        // Show Section 3's section-break KB entry, then Section 4 intro → items
         const sec4 = PRI_SECTIONS[3]; // narrative_identity
+        const sbEntry = getPriSectionBreakEntry(SEC_REFLECTION);
 
         setBlockNote('Section break — ideas from the science');
-        void selene(
-          `<p>A short break. Here's an idea from the research.</p>`,
-          360,
-        );
-        void selene(
-          `<p>${esc(sec3.curious)}</p><p class="note">Inspired by: ${esc(sec3.provenance.source)}</p>`,
-          400,
-        );
+        void selene(`<p>A short break. Here's an idea from the research.</p>`, 360);
+        if (sbEntry) {
+          exploredTopics.add(sbEntry.id);
+          void selene(
+            `<p><b>${esc(sbEntry.title)}</b></p><p>${esc(sbEntry.paragraph)}</p>` +
+            (sbEntry.references.length ? `<p class="note">${esc(sbEntry.references.join(' · '))}</p>` : '') +
+            (sbEntry.claim_note ? `<p class="note">${esc(sbEntry.claim_note)}</p>` : ''),
+            400,
+          );
+          if (sbEntry.elicitation_followup) {
+            void selene(`<p class="msg__q">${esc(sbEntry.elicitation_followup)}</p>`, 360);
+          }
+        }
         clearDock();
         void chain.then(() => {
           dockButton('Continue', () => {
@@ -803,12 +818,17 @@ export function initPriRoom(opts: PriRoomOptions): void {
     setProgress('Narrative prompts', 'In progress');
     setBlockNote('Life stories — 3 short prompts');
 
-    // Show Section 4's curious text as an intro to McAdams
-    const sec4 = PRI_SECTIONS[3];
-    void selene(
-      `<p>${esc(sec4.curious)}</p><p class="note">Inspired by: ${esc(sec4.provenance.source)}</p>`,
-      400,
-    );
+    // Show emotional-granularity section-break KB entry before McAdams prompts
+    const egBreak = getPriSectionBreakEntry(SEC_EMOTIONAL_GRANULARITY);
+    if (egBreak && !exploredTopics.has(egBreak.id)) {
+      exploredTopics.add(egBreak.id);
+      void selene(
+        `<p><b>${esc(egBreak.title)}</b></p><p>${esc(egBreak.paragraph)}</p>` +
+        (egBreak.references.length ? `<p class="note">${esc(egBreak.references.join(' · '))}</p>` : '') +
+        (egBreak.claim_note ? `<p class="note">${esc(egBreak.claim_note)}</p>` : ''),
+        400,
+      );
+    }
     void selene(
       `<p>Thank you — that's the questionnaire done. Now three brief writing prompts. The stories we tell about our lives — especially the high points, the low points, and the turning points — carry important information about how we understand ourselves. I'll ask for each in turn; a few sentences is enough.</p>`,
       500,

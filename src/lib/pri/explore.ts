@@ -43,6 +43,18 @@ export function getSectionStartEntry(sectionId: string): PriExploreTopic | undef
 }
 
 /**
+ * Returns the section_break entry for a completed phase id (e.g. 'psychological_richness').
+ * Shown as a mandatory interstitial at the boundary after that section's items finish.
+ */
+export function getPriSectionBreakEntry(phaseId: string): PriExploreTopic | undefined {
+  return PRI_EXPLORE_TOPICS.find(
+    (t) =>
+      t.trigger?.includes('section_break') &&
+      t.attach_to?.includes(`phase:${phaseId}`),
+  );
+}
+
+/**
  * Returns all on_demand entries for a given section id.
  * Includes entries attached to the whole module (attach_to: ["module:PRI"]).
  */
