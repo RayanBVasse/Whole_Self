@@ -54,9 +54,10 @@ import {
   getPhaseStartEntry,
   getReportFramingEntry,
   getOnDemandEntries,
+  getSectionBreakEntry,
   type BtiKbEntry,
 } from './explore';
-import type { BtiPersistenceAdapter, BtiResumeRef } from './persistence';
+import type { BtiPersistenceAdapter, BtiResumeRef, BtiSessionFact } from './persistence';
 import { PROVENANCE } from './provenance';
 
 // ── Types ──────────────────────────────────────────────────────────────────
@@ -277,6 +278,10 @@ export function initBtiRoom(opts: BtiRoomOptions): void {
   // Pre-report bounded chat state (§A safety spec)
   let preReportTurns = 0;
   let preReportHistory: Array<{ role: 'user' | 'selene'; text: string }> = [];
+  let postTurns = 0;
+  let postHistory: Array<{ role: 'user' | 'selene'; text: string }> = [];
+  const MAX_POST_TURNS = 3;
+  let sessionFacts: BtiSessionFact[] = [];
   let reflectedMessageShown = false;
   let llmAvailable = !!opts.llm;
   let btiResult: BtiResult | null = null;
@@ -411,6 +416,25 @@ export function initBtiRoom(opts: BtiRoomOptions): void {
         if (phase !== 'mode_choice' && phase !== 'phase1') seenKbEntries.add('phase1_patterns:phase_start');
         if (phase !== 'phase3' && phase !== 'phase4_select' && phase !== 'phase4_rate') {
           seenKbEntries.add('phase3_capacity:phase_start');
+        }
+
+        // Restore facts and mark section-break boundaries already passed
+        sessionFacts = [...(ref.facts ?? [])];
+        const p1i = ref.phase1_idx ?? 0;
+        if (p1i >= 8)  seenKbEntries.add('sb:fusion_transactional');
+        if (p1i >= 16) seenKbEntries.add('sb:transactional_organic');
+        if (p1i >= 24) seenKbEntries.add('sb:organic_autonomous');
+        if (phase === 'phase2' || phase === 'phase3' || phase === 'phase4_select' || phase === 'phase4_rate' || phase === 'pre_report_chat') {
+          seenKbEntries.add('sb:fusion_transactional');
+          seenKbEntries.add('sb:transactional_organic');
+          seenKbEntries.add('sb:organic_autonomous');
+          seenKbEntries.add('sb:autonomous_mechanisms');
+        }
+        if (phase === 'phase3' || phase === 'phase4_select' || phase === 'phase4_rate' || phase === 'pre_report_chat') {
+          seenKbEntries.add('sb:mechanisms_capacity');
+        }
+        if (phase === 'phase4_select' || phase === 'phase4_rate' || phase === 'pre_report_chat') {
+          seenKbEntries.add('sb:capacity_domains');
         }
 
         const p = mode ? `${mode === 'quick' ? 'Quick' : 'Complete'} — ${atPhase}` : atPhase;
@@ -553,6 +577,9 @@ export function initBtiRoom(opts: BtiRoomOptions): void {
     paused = false;
     preReportTurns = 0;
     preReportHistory = [];
+    postTurns = 0;
+    postHistory = [];
+    sessionFacts = [];
     reflectedMessageShown = false;
     btiResult = null;
     seenKbEntries.clear();
@@ -641,10 +668,44 @@ export function initBtiRoom(opts: BtiRoomOptions): void {
     removeKeyHandler();
     if (phase1Idx >= TOTAL_PHASE1) {
       if (btiMode === 'complete') {
-        runPhase2Start();
+        // Boundary 4: Autonomous → Mechanisms
+        if (!seenKbEntries.has('sb:autonomous_mechanisms')) {
+          seenKbEntries.add('sb:autonomous_mechanisms');
+          const entry = getSectionBreakEntry('autonomous_mechanisms');
+          runSectionBreak(
+            'autonomous_mechanisms',
+            entry?.recap ?? 'That set was about Autonomous belonging — connection chosen, not required.',
+            entry?.preview ?? 'Next: how you bond — the channels through which connection forms for you.',
+            entry,
+            () => runPhase2Start(),
+          );
+        } else {
+          runPhase2Start();
+        }
       } else {
         runPhase4Select();
       }
+      return;
+    }
+
+    // Dimension-boundary interstitials at the start of each new block
+    type BoundaryDef = { id: string; boundary: string };
+    const DIM_BOUNDARIES: Record<number, BoundaryDef> = {
+      8:  { id: 'sb:fusion_transactional',  boundary: 'fusion_transactional' },
+      16: { id: 'sb:transactional_organic', boundary: 'transactional_organic' },
+      24: { id: 'sb:organic_autonomous',    boundary: 'organic_autonomous' },
+    };
+    const sb = DIM_BOUNDARIES[phase1Idx];
+    if (sb && !seenKbEntries.has(sb.id)) {
+      seenKbEntries.add(sb.id);
+      const entry = getSectionBreakEntry(sb.boundary);
+      runSectionBreak(
+        sb.boundary,
+        entry?.recap ?? '',
+        entry?.preview ?? '',
+        entry,
+        () => askPhase1Item(),
+      );
       return;
     }
 
@@ -781,6 +842,20 @@ export function initBtiRoom(opts: BtiRoomOptions): void {
     setBlockNote(`Phase 3 — ${PHASE3.title}`);
     enableExplore('phase3_capacity');
 
+    // Boundary 5: Mechanisms → Capacity interstitial
+    if (!seenKbEntries.has('sb:mechanisms_capacity')) {
+      seenKbEntries.add('sb:mechanisms_capacity');
+      const entry = getSectionBreakEntry('mechanisms_capacity');
+      runSectionBreak(
+        'mechanisms_capacity',
+        entry?.recap ?? 'That set was about how connection forms — the channels and behaviours that build bonds.',
+        entry?.preview ?? 'Next: relational capacity — how much connection you can hold, and at what depth and intensity.',
+        entry,
+        () => runPhase3Start(),
+      );
+      return;
+    }
+
     // bti-capacity KB interstitial (mandatory at phase 3 start)
     if (!seenKbEntries.has('phase3_capacity:phase_start')) {
       seenKbEntries.add('phase3_capacity:phase_start');
@@ -867,10 +942,81 @@ export function initBtiRoom(opts: BtiRoomOptions): void {
     setBlockNote('Phase 4 (optional) — belonging across your life');
     enableExplore('phase1_patterns');
 
+    // Boundary 6: define-it prompt before domain grid (fires once, both modes)
+    if (!seenKbEntries.has('sb:capacity_domains')) {
+      seenKbEntries.add('sb:capacity_domains');
+      // In Complete mode, show recap+preview first
+      if (btiMode === 'complete') {
+        void selene(
+          `<p class="note">That set was about relational capacity — how much connection you can hold and at what depth.</p>` +
+          `<p>One last optional layer before the reflection.</p>`,
+          320,
+        );
+      }
+      void selene(
+        `<p>Before we look at specific areas of your life — in your own words, what do you think is the difference between belonging that <em>nourishes</em> you and belonging that <em>constrains</em> you?</p>`,
+        360,
+      );
+      void chain.then(() => {
+        clearDock();
+        const ta = document.createElement('textarea');
+        ta.className = 'narrative-input';
+        ta.rows = 2;
+        ta.placeholder = 'What do you think…';
+        ta.maxLength = 500;
+        dockEl.appendChild(ta);
+
+        const DEFINE_IT_ACKS = [
+          'Thanks — that\'s a thoughtful way to put it.',
+          'Worth holding onto as you go through these.',
+          'That\'s the distinction this section explores.',
+        ];
+        const DEFINE_IT_KB_LINE = 'One thing the research makes clear: nourishing and constraining can both be high in the same bond — they\'re not two ends of one slider.';
+
+        const send = dockButton('Share a thought', () => {
+          const msg = ta.value.trim();
+          if (!msg) { clearDock(); runPhase4Chips(); return; }
+          send.disabled = true;
+          ta.disabled = true;
+          userSays(msg);
+          void (async () => {
+            if (opts.gate) {
+              try {
+                const g = await opts.gate(msg);
+                if (g.route === 'safety') { safetyPause(g.variant); return; }
+              } catch { /* gate unreachable */ }
+            }
+            sessionFacts.push({
+              id: `define-it-${Date.now()}`,
+              source: 'BTI/boundary/capacity_domains',
+              tag: 'engagement_note',
+              text: msg,
+              ts: new Date().toISOString(),
+              wall1_passed: true,
+              personal: false,
+              scored: false,
+            });
+            const ack = DEFINE_IT_ACKS[sessionFacts.length % DEFINE_IT_ACKS.length]!;
+            void selene(`<p>${esc(ack)}</p><p class="note">${esc(DEFINE_IT_KB_LINE)}</p>`, 300);
+            void chain.then(() => { clearDock(); runPhase4Chips(); });
+          })();
+        });
+        ta.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) send.click();
+        });
+        dockButton('Skip', () => { clearDock(); runPhase4Chips(); }, true);
+      });
+      return;
+    }
+
+    runPhase4Chips();
+  }
+
+  function runPhase4Chips() {
     void selene(
-      `<p><b>Optional — belonging across your life.</b> If you'd like, pick any areas of your life to reflect on briefly. You can skip this entirely.</p>` +
-      `<p class="note">Each one gets two quick ratings: nourishing and constraining. Both can be high.</p>`,
-      420,
+      `<p>If you'd like your reflection to include a note on which areas of your life feel nourishing versus draining right now, pick the ones that feel relevant below. If you skip, your reflection covers your bonding patterns only. Both are complete — it depends on how much context you want to add.</p>` +
+      `<p class="note">Each selected area gets two quick ratings. Both can be high — they're not opposites.</p>`,
+      400,
     );
 
     clearDock();
@@ -938,6 +1084,55 @@ export function initBtiRoom(opts: BtiRoomOptions): void {
     });
   }
 
+  function askPhase4DomainText(domain: string, domainIdx: number, nextFn: () => void) {
+    void selene(
+      `<p>If you'd like to say more about <b>${esc(domain)}</b>: what does belonging here give you, and what does it ask of you?</p>`,
+      320,
+    );
+    void chain.then(() => {
+      clearDock();
+      const ta = document.createElement('textarea');
+      ta.className = 'narrative-input';
+      ta.rows = 2;
+      ta.placeholder = 'What it gives / what it asks…';
+      ta.maxLength = 500;
+      dockEl.appendChild(ta);
+
+      const send = dockButton('Add to reflection', () => {
+        const msg = ta.value.trim();
+        if (!msg) { clearDock(); nextFn(); return; }
+        send.disabled = true;
+        ta.disabled = true;
+        userSays(msg);
+        void (async () => {
+          if (opts.gate) {
+            try {
+              const g = await opts.gate(msg);
+              if (g.route === 'safety') { safetyPause(g.variant); return; }
+            } catch { /* gate unreachable */ }
+          }
+          sessionFacts.push({
+            id: `domain-${domainIdx}-${Date.now()}`,
+            source: `BTI/domains/${domain}`,
+            tag: 'gift_cost',
+            text: msg,
+            ts: new Date().toISOString(),
+            wall1_passed: true,
+            personal: true,
+            scored: false,
+          });
+          persistProgress('phase4_rate');
+          clearDock();
+          nextFn();
+        })();
+      });
+      ta.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) send.click();
+      });
+      dockButton('Skip', () => { clearDock(); nextFn(); }, true);
+    });
+  }
+
   function askPhase4Rate(domainIdx: number, itemKeyIdx: number) {
     removeKeyHandler();
 
@@ -953,6 +1148,7 @@ export function initBtiRoom(opts: BtiRoomOptions): void {
 
     void selene(
       `<p class="msg__counter">${esc(domain)}</p>` +
+      (itemKeyIdx === 0 ? `<p class="note">These aren't opposites — a bond can be both at once.</p>` : '') +
       `<p class="msg__q">${esc(item.text)}</p>` +
       `<p class="note">1 = ${esc(item.low)} · 5 = ${esc(item.high)}</p>`,
       360,
@@ -998,7 +1194,7 @@ export function initBtiRoom(opts: BtiRoomOptions): void {
       const nextKey = itemKeyIdx + 1;
       if (nextKey >= PER_DOMAIN_ITEMS.length) {
         persistProgress('phase4_rate');
-        askPhase4Rate(domainIdx + 1, 0);
+        askPhase4DomainText(domain, domainIdx, () => askPhase4Rate(domainIdx + 1, 0));
       } else {
         persistProgress('phase4_rate');
         askPhase4Rate(domainIdx, nextKey);
@@ -1034,6 +1230,7 @@ export function initBtiRoom(opts: BtiRoomOptions): void {
         phase4_domain_idx: phase4DomainIdx,
         phase4_item_key_idx: phase4ItemKeyIdx,
         ...(preReportHistory.length ? { pre_report_chat: [...preReportHistory] } : {}),
+        ...(sessionFacts.length ? { facts: [...sessionFacts] } : {}),
       };
       void opts.persist.saveProgress(sessionId, ref);
     }
@@ -1101,7 +1298,7 @@ export function initBtiRoom(opts: BtiRoomOptions): void {
       void selene(`<p class="note">This reflection wasn't stored (saving is off for this session).</p>`, 400);
     }
 
-    offerContinue();
+    void chain.then(() => startPostChat());
   }
 
   function renderReportCard(result: BtiResult) {
@@ -1132,6 +1329,96 @@ export function initBtiRoom(opts: BtiRoomOptions): void {
       </div>`,
       700,
     );
+  }
+
+  // ── Post-reflection chat (3 turns, end-of-module) ─────────────────────
+  function startPostChat() {
+    if (!opts.llm || !llmAvailable || paused) { endControls(); return; }
+    void selene(
+      '<p>Now that you\'ve seen your Bonding reflection — is there anything about your patterns or how you connect that you\'d like to explore further? You have up to three turns, or you can head to the dashboard.</p>',
+      360,
+    );
+    void chain.then(() => promptPostTurn());
+  }
+
+  function promptPostTurn() {
+    if (postTurns >= MAX_POST_TURNS || paused) { lockPostChat(); return; }
+    clearDock();
+    offerExploreButton(() => promptPostTurn());
+    const ta = document.createElement('textarea');
+    ta.className = 'narrative-input';
+    ta.rows = 3;
+    ta.placeholder = 'What would you like to explore…';
+    ta.maxLength = 1500;
+    dockEl.appendChild(ta);
+    const turnsLeft = MAX_POST_TURNS - postTurns;
+    const send = dockButton(
+      `Continue${turnsLeft < MAX_POST_TURNS ? ` (${turnsLeft} turn${turnsLeft === 1 ? '' : 's'} left)` : ''} →`,
+      () => {
+        const msg = ta.value.trim();
+        if (!msg) { ta.focus(); return; }
+        send.disabled = true;
+        ta.disabled = true;
+        userSays(msg);
+        void handlePostTurn(msg);
+      },
+    );
+    ta.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) send.click();
+    });
+    const dash = document.createElement('a');
+    dash.className = 'dock-btn dock-btn--ghost';
+    dash.href = '/dashboard';
+    dash.textContent = 'Exit to dashboard';
+    dockEl.appendChild(dash);
+  }
+
+  async function handlePostTurn(message: string) {
+    if (opts.gate) {
+      try {
+        const g = await opts.gate(message);
+        if (g.route === 'safety') { safetyPause(g.variant); return; }
+      } catch { /* gate unreachable */ }
+    }
+    const off = typingOn();
+    let result;
+    try {
+      result = await opts.llm!.converse(message, postHistory.slice());
+    } catch (e) {
+      noteLlmDown(e); off(); lockPostChat(); return;
+    }
+    off();
+    if (result.route === 'safety') { safetyPause(result.variant); return; }
+    postTurns++;
+    postHistory.push({ role: 'user', text: message });
+    postHistory.push({ role: 'selene', text: result.text });
+    void seleneStream(result.text, 300);
+    if (postTurns >= MAX_POST_TURNS) {
+      void chain.then(() => {
+        void selene(
+          '<p class="note">That\'s our three turns — I hope something there was useful. Your reflection is saved whenever you\'re ready to head back.</p>',
+          280,
+        );
+        void chain.then(() => lockPostChat());
+      });
+    } else {
+      void chain.then(() => promptPostTurn());
+    }
+  }
+
+  function lockPostChat() {
+    if (paused) return;
+    clearDock();
+    const back = document.createElement('a');
+    back.className = 'dock-btn';
+    back.href = '/dashboard';
+    back.textContent = 'Back to dashboard';
+    dockEl.appendChild(back);
+    const del = document.createElement('a');
+    del.className = 'dock-btn dock-btn--ghost';
+    del.href = `mailto:rayan@living-literature.org?subject=${encodeURIComponent('Account deletion — Whole Self with AI')}`;
+    del.textContent = 'Delete my account';
+    dockEl.appendChild(del);
   }
 
   // ── End controls ───────────────────────────────────────────────────────
@@ -1253,11 +1540,108 @@ export function initBtiRoom(opts: BtiRoomOptions): void {
     exploreBtn.onclick = () => openExplorePanel(phaseId, () => endControls());
   }
 
-  function offerExploreButton() {
+  function offerExploreButton(onAfterExplore?: () => void) {
     const phaseId = currentPhaseId;
     const entries = getOnDemandEntries(phaseId).filter((e) => !seenKbEntries.has(e.id));
     if (entries.length) {
-      dockButton('Explore the science', () => openExplorePanel(phaseId, () => endControls()));
+      dockButton('Explore the science', () =>
+        openExplorePanel(phaseId, onAfterExplore ?? (() => endControls())));
+    }
+  }
+
+  // ── Section-break interstitial ─────────────────────────────────────────
+  function runSectionBreak(
+    id: string,
+    recap: string,
+    preview: string,
+    entry: BtiKbEntry | undefined,
+    nextFn: () => void,
+  ) {
+    void selene(
+      `<p class="note">${esc(recap)}</p><p>${esc(preview)}</p>`,
+      320,
+    );
+
+    if (!entry || (!entry.element_type)) {
+      void chain.then(() => {
+        clearDock();
+        dockButton('Continue →', () => { clearDock(); nextFn(); });
+      });
+      return;
+    }
+
+    if (entry.element_type === 'trivia') {
+      void chain.then(() => {
+        void selene(
+          `<p><b>Curious?</b> ${esc(entry.short)}</p>` +
+          `<p>${esc(entry.paragraph)}</p>` +
+          (entry.references.length
+            ? `<p class="note">${entry.references.map((r) => esc(r)).join(' · ')}</p>`
+            : '') +
+          (entry.claim_note ? `<p class="note">${esc(entry.claim_note)}</p>` : ''),
+          380,
+        );
+        void chain.then(() => {
+          clearDock();
+          dockButton('Carry on →', () => { clearDock(); nextFn(); });
+        });
+      });
+      return;
+    }
+
+    if (entry.element_type === 'question' && entry.question_text) {
+      void chain.then(() => {
+        void selene(
+          `<p class="msg__q">Not about you — just curious: ${esc(entry.question_text!)}</p>`,
+          300,
+        );
+        void chain.then(() => {
+          clearDock();
+          const ta = document.createElement('textarea');
+          ta.className = 'narrative-input';
+          ta.rows = 2;
+          ta.placeholder = 'What do you think…';
+          ta.maxLength = 500;
+          dockEl.appendChild(ta);
+
+          const submit = dockButton('Share a thought', () => {
+            const msg = ta.value.trim();
+            if (!msg) { clearDock(); nextFn(); return; }
+            submit.disabled = true;
+            ta.disabled = true;
+            userSays(msg);
+            void (async () => {
+              if (opts.gate) {
+                try {
+                  const g = await opts.gate(msg);
+                  if (g.route === 'safety') { safetyPause(g.variant); return; }
+                } catch { /* gate unreachable */ }
+              }
+              sessionFacts.push({
+                id: `sb-${id}-${Date.now()}`,
+                source: `BTI/boundary/${id}`,
+                tag: 'engagement_note',
+                text: msg,
+                ts: new Date().toISOString(),
+                wall1_passed: true,
+                personal: false,
+                scored: false,
+              });
+              if (entry.question_ack) {
+                void selene(`<p>${esc(entry.question_ack)}</p>`, 260);
+                void chain.then(() => { clearDock(); nextFn(); });
+              } else {
+                clearDock();
+                nextFn();
+              }
+            })();
+          });
+          ta.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) submit.click();
+          });
+          dockButton('Skip', () => { clearDock(); nextFn(); }, true);
+        });
+      });
     }
   }
 

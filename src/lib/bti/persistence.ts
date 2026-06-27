@@ -8,6 +8,17 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { BtiAnswers, BtiDomainRating, BtiMode, BtiResult } from './engine';
 
+export interface BtiSessionFact {
+  id: string;
+  source: string;        // e.g. 'BTI/boundary/fusion_transactional' or 'BTI/domains/Family'
+  tag: string;           // e.g. 'engagement_note' | 'gift_cost'
+  text: string;
+  ts: string;
+  wall1_passed: boolean;
+  personal: boolean;     // true = user's own life → feeds report; false = engagement/abstract only
+  scored: boolean;
+}
+
 export type BtiPhase =
   | 'mode_choice'
   | 'phase1'
@@ -34,6 +45,7 @@ export interface BtiResumeRef {
   phase4_domain_idx: number;
   phase4_item_key_idx: number;
   pre_report_chat?: Array<{ role: 'user' | 'selene'; text: string }>;
+  facts?: BtiSessionFact[];
 }
 
 export interface BtiSessionRow {

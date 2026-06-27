@@ -28,6 +28,13 @@ export interface BtiKbEntry {
   why_it_matters: string;
   researchers: string[];
   claim_note: string;
+  // section_break fields (optional — only on sb entries)
+  recap?: string;
+  preview?: string;
+  element_type?: 'question' | 'trivia';
+  question_text?: string;
+  question_ack?: string;
+  engagement_only?: boolean;
 }
 
 interface RawKb {
@@ -49,6 +56,15 @@ export function getPhaseStartEntry(phaseId: string): BtiKbEntry | undefined {
 /** The "not-types" entry to surface as a framing line at report time. */
 export function getReportFramingEntry(): BtiKbEntry | undefined {
   return BTI_KB_ENTRIES.find((e) => e.trigger.includes('report'));
+}
+
+/** Section-break interstitial for a given boundary (e.g. 'fusion_transactional'). */
+export function getSectionBreakEntry(boundary: string): BtiKbEntry | undefined {
+  return BTI_KB_ENTRIES.find(
+    (e) =>
+      e.trigger.includes('section_break') &&
+      e.attach_to.includes(`boundary:${boundary}`),
+  );
 }
 
 export function getOnDemandEntries(phaseOrModuleId: string): BtiKbEntry[] {

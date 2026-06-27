@@ -421,17 +421,28 @@ export function btiBoundedSummary(result: BtiResult): string {
     lines.push(`Relational capacity — ${cap} These are tendencies to notice, not limits you have to accept.`);
   }
 
-  // Phase 4: domain notes (if any)
+  // Phase 4: domain notes — 2×2 quadrant reads (high=≥4, low=≤2; 3 = no read by design)
   if (result.phase4 && result.phase4.length > 0) {
     const domainLines: string[] = [];
     for (const d of result.phase4) {
-      const highConstraining = d.constraining >= 4;
-      const lowNourishing = d.nourishing <= 2;
-      if (highConstraining && lowNourishing) {
+      const highN = d.nourishing >= 4;
+      const lowN  = d.nourishing <= 2;
+      const highC = d.constraining >= 4;
+      const lowC  = d.constraining <= 2;
+      if (highN && highC) {
+        // Enmeshed / Fusion-leaning: both costs and gifts present strongly
+        domainLines.push(`${d.domain}: belonging here is both nourishing and constraining — a bond with real gifts and real costs running at the same time.`);
+      } else if (highN && lowC) {
+        // Organic-leaning: sustaining without much cost
+        domainLines.push(`${d.domain}: belonging here feels sustaining with little sense of constraint — connection that doesn't seem to cost you much.`);
+      } else if (lowN && highC) {
+        // Transactional-strain: costs outweigh nourishment
         domainLines.push(`${d.domain}: this area feels more constraining than nourishing right now — worth sitting with, not necessarily a problem to fix.`);
-      } else if (highConstraining) {
-        domainLines.push(`${d.domain}: nourishing and constraining are both present here — a tension worth noticing.`);
+      } else if (lowN && lowC) {
+        // Detached / Autonomous-leaning: low engagement either way
+        domainLines.push(`${d.domain}: belonging here feels relatively low-intensity — neither pulling strongly toward connection nor away from it.`);
       }
+      // If either rating is 3 (neutral), no quadrant assigned — stays soft/descriptive
     }
     if (domainLines.length > 0) {
       lines.push('Belonging across your life:\n' + domainLines.join('\n'));
