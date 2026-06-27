@@ -55,15 +55,15 @@
     },
     {
       "id": "bti-four-patterns",
-      "title": "Four patterns of belonging",
-      "paragraph": "The Belonging Spectrum describes four patterns: Fusion (identity merges with the group — deep togetherness, but the self can get lost), Transactional (belonging earned by contribution — reliable and clear, but conditional), Organic (recognised without merging or performing — close yet self-retaining, though such bonds are rarer), and Autonomous (connection chosen rather than needed — free and steady, but can tip into isolation). Most people live different patterns in different parts of life.",
-      "short": "Fusion, Transactional, Organic, Autonomous — four ways belonging shapes identity, each with gifts and costs.",
+      "title": "Four dimensions of belonging",
+      "paragraph": "The Belonging Spectrum measures four independent dimensions: Category (belonging through group identity — deep togetherness, but the self can get lost in the group's needs), Relational/Communal (bonds with the specific people — no merging, no performing required; though rarer and slower to form), Exchange/Transactional (belonging earned by contribution — clear and reciprocal, but conditional), and Autonomous (connection chosen, not required — free and steady, but can tip toward isolation). Everyone has a profile across all four; most people show more than one. These dimensions combine into configurations — descriptive labels for high leanings — not fixed types.",
+      "short": "Category, Relational, Exchange, Autonomous — four independent dimensions of belonging, each with gifts and costs. Configurations (Fused, Communal, Transactional, Autonomous) name the high-leaning profiles.",
       "references": [
-        "Author-proposed framework, anchored in belonging/exchange/autonomy literatures (Swann et al., 2012; Clark & Mills, 1979; Tönnies, 1887; Nguyen, Weinstein & Ryan, 2022)"
+        "Author-proposed framework, anchored in belonging/exchange/autonomy literatures (Swann et al., 2012; Clark & Mills, 1979; Tönnies, 1887; Nguyen, Weinstein & Ryan, 2022; Tajfel & Turner, 1986; Baumeister & Leary, 1995)"
       ],
       "elicitation_followup": "Do you belong differently with family than at work — how?",
-      "captures": "BTI: pattern variation across domains",
-      "why_it_matters": "You're probably not one pattern — you may be Fusion with family, Transactional at work, Organic with a friend. Seeing the mix is the point.",
+      "captures": "BTI: dimension variation across domains; configurations as report layer",
+      "why_it_matters": "You're probably not one configuration — you may be Fused with family, Transactional at work, Communal with a close friend. Seeing the full profile is the point.",
       "researchers": [],
       "attach_to": [
         "phase:phase1_patterns"
@@ -98,8 +98,8 @@
     {
       "id": "bti-sb-1",
       "title": "Why do humans form tribes?",
-      "recap": "That set was about Fusion — belonging where your sense of self merges with a group's identity.",
-      "preview": "Next: Transactional belonging — bonds built on contribution, reliability, and exchange.",
+      "recap": "That set was about Category belonging — where the group becomes part of who you are.",
+      "preview": "Next: Exchange belonging — bonds built on contribution, reciprocity, and conditional standing.",
       "element_type": "question",
       "question_text": "Why do you think humans form tribes at all?",
       "question_ack": "That's one of the questions the research keeps circling back to.",
@@ -110,7 +110,7 @@
       "captures": "engagement: belonging motivation",
       "why_it_matters": "",
       "researchers": [],
-      "attach_to": ["boundary:fusion_transactional"],
+      "attach_to": ["boundary:category_exchange"],
       "trigger": ["section_break"],
       "claim_note": "",
       "engagement_only": true
@@ -118,8 +118,8 @@
     {
       "id": "bti-sb-2",
       "title": "Community vs. Society",
-      "recap": "That set was about Transactional belonging — bonds held together by contribution and fair exchange.",
-      "preview": "Next: Organic belonging — connection that doesn't require performing or earning your place.",
+      "recap": "That set was about Exchange belonging — bonds held together by contribution and fair exchange.",
+      "preview": "Next: Relational (Communal) belonging — connection that doesn't require performing or earning your place.",
       "element_type": "trivia",
       "paragraph": "Ferdinand Tönnies (1887) described two modes of social bond: Gemeinschaft — natural, affective ties of family, place, and close friendship — and Gesellschaft — rational, contractual ties held together by exchange and agreement. Most people live in both at once. Noticing which type a given relationship lives in helps explain why some feel like home and others feel more conditional.",
       "short": "Tönnies saw two kinds of bond: the one you're born into (Gemeinschaft), and the one you've negotiated (Gesellschaft).",
@@ -128,14 +128,14 @@
       "captures": "BTI: Gemeinschaft/Gesellschaft — natural vs contractual bonds",
       "why_it_matters": "Knowing which mode a bond lives in helps explain why some feel like home and others feel conditional — not because they're weaker, but because they're structured differently.",
       "researchers": ["Ferdinand Tönnies"],
-      "attach_to": ["boundary:transactional_organic"],
+      "attach_to": ["boundary:exchange_relational"],
       "trigger": ["section_break", "on_demand"],
       "claim_note": "Neither mode is more authentic or more valuable — they serve different functions in a social life."
     },
     {
       "id": "bti-sb-3",
       "title": "Belonging and selfhood",
-      "recap": "That set was about Organic belonging — being recognised without merging or performing.",
+      "recap": "That set was about Relational (Communal) belonging — being recognised without merging or performing.",
       "preview": "Next: Autonomous belonging — choosing connection rather than needing it.",
       "element_type": "question",
       "question_text": "Can someone belong fully to a group and still be completely themselves — or is there always a trade?",
@@ -147,7 +147,7 @@
       "captures": "engagement: authenticity vs group belonging",
       "why_it_matters": "",
       "researchers": [],
-      "attach_to": ["boundary:organic_autonomous"],
+      "attach_to": ["boundary:relational_autonomous"],
       "trigger": ["section_break"],
       "claim_note": "",
       "engagement_only": true

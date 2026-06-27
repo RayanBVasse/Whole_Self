@@ -16,170 +16,165 @@ export interface ItemProvenance {
 }
 
 export const PROVENANCE: Record<string, ItemProvenance> = {
-  // ── Phase 1 — Fusion Tendency ──────────────────────────────────────────
+  // ── Phase 1 — Category Belonging (Configuration: Fused) ──────────────
   'BTI-F-01': {
-    construct: 'Fusion Tendency',
+    construct: 'Category Belonging',
     source: 'Author IP — Beyond Tribes Index',
-    note: `Fusion is marked by porous emotional boundaries — the sense that your people's distress is yours to solve, even when the situation isn't yours.`,
+    note: `Category/Fused belonging is marked by porous emotional boundaries — the sense that your people's distress is yours to solve, even when the situation isn't yours.`,
   },
   'BTI-F-02': {
-    construct: 'Fusion Tendency',
+    construct: 'Category Belonging',
     source: 'Author IP — Beyond Tribes Index',
-    note: `The Fusion pattern often involves an internalised group standard that activates guilt or anxiety when personal choices diverge from group norms.`,
+    note: `The Fused/Category pattern often involves an internalised group standard that activates guilt or anxiety when personal choices diverge from group norms.`,
   },
   'BTI-F-03': {
-    construct: 'Fusion Tendency',
+    construct: 'Category Belonging',
     source: 'Author IP — Beyond Tribes Index',
-    note: `Hypervigilance to group needs — reading the room before being asked — is both a strength of the Fusion pattern and a sign of how deeply the self is organised around the group.`,
+    note: `Hypervigilance to group needs — reading the room before being asked — is both a strength of the Fused/Category pattern and a sign of how deeply the self is organised around the group.`,
   },
   'BTI-F-04': {
-    construct: 'Fusion Tendency',
+    construct: 'Category Belonging',
     source: 'Author IP — Beyond Tribes Index',
-    note: `When identity is structured <em>through</em> the group, physical distance can produce a felt loss of self — a characteristic cost of the Fusion pattern.`,
+    note: `When identity is structured <em>through</em> the group, physical distance can produce a felt loss of self — a characteristic cost of the Fused/Category pattern.`,
   },
   'BTI-F-05': {
-    construct: 'Fusion Tendency',
+    construct: 'Category Belonging',
     source: 'Author IP — Beyond Tribes Index',
-    note: `The Fusion pattern's pull is often strongest when saying no would create conflict — leaving the individual caught between their needs and the group's.`,
+    note: `The Fused/Category pattern's pull is often strongest when saying no would create conflict — leaving the individual caught between their needs and the group's.`,
   },
   'BTI-F-06': {
-    construct: 'Fusion Tendency',
+    construct: 'Category Belonging',
     source: 'Author IP — Beyond Tribes Index',
-    note: `Role-based self-description — defining oneself as daughter, colleague, or team member rather than through independent traits — is central to the Fusion pattern.`,
+    note: `Role-based self-description — defining oneself as daughter, colleague, or team member rather than through independent traits — is central to the Fused/Category pattern.`,
   },
   'BTI-F-07': {
-    construct: 'Fusion Tendency',
+    construct: 'Category Belonging',
     source: 'Author IP — Beyond Tribes Index',
-    note: `When the self is fused with the group, independent pursuits can trigger a felt sense of betrayal — a sign of how thoroughly group membership organises identity.`,
+    note: `When the identity is structured through the group, independent pursuits can trigger a felt sense of betrayal — a sign of how thoroughly group membership organises identity.`,
   },
   'BTI-F-08': {
-    construct: 'Fusion Tendency',
+    construct: 'Category Belonging',
     source: 'Author IP — Beyond Tribes Index',
-    note: `Proximity to the primary group may function as a felt condition of identity stability for people with a strong Fusion leaning.`,
+    note: `Proximity to the primary group may function as a felt condition of identity stability for people with a strong Fused/Category leaning.`,
   },
 
-  // ── Phase 1 — Transactional Orientation ────────────────────────────────
+  // ── Phase 1 — Exchange Belonging (Configuration: Transactional) ────────
   'BTI-T-09': {
-    construct: 'Transactional Orientation',
+    construct: 'Exchange Belonging',
     source: 'Author IP — Beyond Tribes Index',
-    note: `The Transactional pattern involves ongoing performance awareness — tracking how one is received and calibrating accordingly to maintain standing.`,
+    note: `The Exchange/Transactional pattern involves ongoing performance awareness — tracking how one is received and calibrating accordingly to maintain standing.`,
   },
   'BTI-T-10': {
-    construct: 'Transactional Orientation',
+    construct: 'Exchange Belonging',
     source: 'Author IP — Beyond Tribes Index',
-    note: `A sense of being "on" — performing rather than simply being — is characteristic of the Transactional pattern; the gap between presentation and interior experience is felt as effort.`,
+    note: `A sense of being "on" — performing rather than simply being — is characteristic of the Exchange/Transactional pattern; the gap between presentation and interior experience is felt as effort.`,
   },
   'BTI-T-11': {
-    construct: 'Transactional Orientation',
+    construct: 'Exchange Belonging',
     source: 'Author IP — Beyond Tribes Index',
-    note: `The Transactional pattern involves implicit exchange accounting: a sense of reciprocal obligation that, when out of balance, generates resentment.`,
+    note: `The Exchange/Transactional pattern involves implicit exchange accounting: a sense of reciprocal obligation that, when out of balance, generates resentment.`,
   },
   'BTI-T-12': {
-    construct: 'Transactional Orientation',
+    construct: 'Exchange Belonging',
     source: 'Author IP — Beyond Tribes Index',
-    note: `In the Transactional pattern, self-worth is often <em>contingent</em> — experienced as reflecting back what others confirm, rather than as an internal, stable resource.`,
-  },
-  'BTI-T-13': {
-    construct: 'Transactional Orientation',
-    source: 'Author IP — Beyond Tribes Index',
-    note: `The Transactional pattern can produce high persona variability — distinct context-specific selves that don't cohere, because each is crafted for a specific audience.`,
+    note: `Exchange belonging becomes conditional when contribution is the primary currency — a sense of secure standing when performing, and of unsure footing when not.`,
   },
   'BTI-T-14': {
-    construct: 'Transactional Orientation',
+    construct: 'Exchange Belonging',
     source: 'Author IP — Beyond Tribes Index',
-    note: `Post-interaction review is common in the Transactional pattern — a sign that social situations are experienced as performances to be evaluated after the fact.`,
+    note: `Post-interaction review is common in the Exchange/Transactional pattern — a sign that social situations are experienced as performances to be evaluated after the fact.`,
   },
   'BTI-T-15': {
-    construct: 'Transactional Orientation',
+    construct: 'Exchange Belonging',
     source: 'Author IP — Beyond Tribes Index',
-    note: `The Transactional pattern links belonging to contribution — making rest feel like a relational risk, because acceptance is contingent on usefulness.`,
+    note: `The Exchange/Transactional pattern links belonging to contribution — making rest feel like a relational risk, because acceptance is contingent on usefulness.`,
   },
   'BTI-T-16': {
-    construct: 'Transactional Orientation',
+    construct: 'Exchange Belonging',
     source: 'Author IP — Beyond Tribes Index',
-    note: `Adjusting opinions or presentation to match perceived expectations is a hallmark of the Transactional pattern's belonging-through-fitting strategy.`,
+    note: `Adjusting opinions or presentation to match perceived expectations is a hallmark of the Exchange/Transactional pattern's belonging-through-fitting strategy.`,
   },
 
-  // ── Phase 1 — Organic Capacity ─────────────────────────────────────────
+  // ── Phase 1 — Relational Belonging (Configuration: Communal) ──────────
   'BTI-O-17': {
-    construct: 'Organic Capacity',
+    construct: 'Relational Belonging',
     source: 'Author IP — Beyond Tribes Index',
-    note: `Organic belonging is characterised by the <em>rarity</em> of relationships where the self needs no editing — this item locates whether such relationships exist.`,
+    note: `Communal/Relational belonging is characterised by the <em>rarity</em> of relationships where the self needs no editing — this item locates whether such relationships exist.`,
   },
   'BTI-O-18': {
-    construct: 'Organic Capacity',
+    construct: 'Relational Belonging',
     source: 'Author IP — Beyond Tribes Index',
-    note: `In Organic connection, disagreement doesn't threaten the relationship — the bond is based on who the people are, not on maintained harmony.`,
+    note: `In Communal/Relational connection, disagreement doesn't threaten the relationship — the bond is based on who the people are, not on maintained harmony.`,
   },
   'BTI-O-19': {
-    construct: 'Organic Capacity',
+    construct: 'Relational Belonging',
     source: 'Author IP — Beyond Tribes Index',
-    note: `Reciprocal vulnerability — where both people can be raw without one becoming caretaker to the other — is a marker of Organic belonging.`,
+    note: `Reciprocal vulnerability — where both people can be raw without one becoming caretaker to the other — is a marker of Communal/Relational belonging.`,
   },
   'BTI-O-20': {
-    construct: 'Organic Capacity',
+    construct: 'Relational Belonging',
     source: 'Author IP — Beyond Tribes Index',
-    note: `Being <em>recognised</em> rather than <em>performed</em> is the core of the Organic pattern — close without merging, known without editing.`,
+    note: `Being <em>recognised</em> rather than <em>performed</em> is the core of the Communal/Relational pattern — close without merging, known without editing.`,
   },
   'BTI-O-21': {
-    construct: 'Organic Capacity',
+    construct: 'Relational Belonging',
     source: 'Author IP — Beyond Tribes Index',
-    note: `In Organic connection, support flows without creating obligation — unlike the Transactional pattern, where receiving generates implicit debt.`,
+    note: `In Communal/Relational connection, support flows without creating obligation — unlike the Exchange/Transactional pattern, where receiving generates implicit debt.`,
   },
   'BTI-O-22': {
-    construct: 'Organic Capacity',
+    construct: 'Relational Belonging',
     source: 'Author IP — Beyond Tribes Index',
     note: `The Organic pattern includes a confidence in the relationship's robustness — that it holds during difficulty, not just during ease.`,
   },
   'BTI-O-23': {
-    construct: 'Organic Capacity',
+    construct: 'Relational Belonging',
     source: 'Author IP — Beyond Tribes Index',
-    note: `Natural reciprocity — giving and receiving without accounting — distinguishes Organic from Transactional connection.`,
+    note: `Natural reciprocity — giving and receiving without accounting — distinguishes Communal/Relational from Exchange/Transactional connection.`,
   },
   'BTI-O-24': {
-    construct: 'Organic Capacity',
+    construct: 'Relational Belonging',
     source: 'Author IP — Beyond Tribes Index',
-    note: `The capacity to be alone without experiencing it as abandonment is a quality the Organic pattern tends to support — knowing the relationship holds even in absence.`,
+    note: `The capacity to be alone without experiencing it as abandonment is a quality the Communal/Relational pattern tends to support — knowing the relationship holds even in absence.`,
   },
 
-  // ── Phase 1 — Autonomous ──────────────────────────────────────────────
+  // ── Phase 1 — Autonomous Belonging (Configuration: Autonomous) ─────────
   'BTI-A-25': {
-    construct: 'Autonomous',
+    construct: 'Autonomous Belonging',
     source: 'Author IP — Beyond Tribes Index',
     note: `A stable sense of self independent of group or role is the core of the Autonomous pattern — a chosen, self-determined way of relating to the world, not a relational deficit (Nguyen, Weinstein & Ryan, 2022).`,
   },
   'BTI-A-26': {
-    construct: 'Autonomous',
+    construct: 'Autonomous Belonging',
     source: 'Author IP — Beyond Tribes Index',
     note: `In the Autonomous pattern, solitude is <em>chosen</em> for restoration — not a retreat from social failure or failed connection. This distinction between self-directed solitude and avoidant withdrawal is what Nguyen, Weinstein & Ryan (2022) establish as the defining feature of dispositional autonomy.`,
   },
   'BTI-A-27': {
-    construct: 'Autonomous',
+    construct: 'Autonomous Belonging',
     source: 'Author IP — Beyond Tribes Index',
     note: `Deliberate, volitional connection is the hallmark of the Autonomous pattern — belonging as a preference, not a compulsion or a performance. This is a chosen relational stance, not withdrawal.`,
   },
   'BTI-A-28': {
-    construct: 'Autonomous',
+    construct: 'Autonomous Belonging',
     source: 'Author IP — Beyond Tribes Index',
     note: `The capacity to be fully present with others while retaining one's own groundedness — intimacy without fusion — is the Autonomous pattern's relational strength. Full presence without merging is not avoidance; it is a distinct mode of connection.`,
   },
   'BTI-A-29': {
-    construct: 'Autonomous',
+    construct: 'Autonomous Belonging',
     source: 'Author IP — Beyond Tribes Index',
     note: `High selectivity in the Autonomous pattern is a management of relational energy and a reflection of valued, self-directed connection — not avoidance of intimacy or a relational deficit (Nguyen, Weinstein & Ryan, 2022).`,
   },
   'BTI-A-30': {
-    construct: 'Autonomous',
+    construct: 'Autonomous Belonging',
     source: 'Author IP — Beyond Tribes Index',
     note: `The ability to hold a relationship in mind when contact is absent, without needing constant validation to feel connected — a feature of the Autonomous pattern's internally-anchored, self-determined relational style.`,
   },
   'BTI-A-31': {
-    construct: 'Autonomous',
+    construct: 'Autonomous Belonging',
     source: 'Author IP — Beyond Tribes Index',
     note: `Tolerance for being poorly understood or disapproved of — a cost the Autonomous pattern is willing to bear for the sake of self-direction and authentic living.`,
   },
   'BTI-A-32': {
-    construct: 'Autonomous',
+    construct: 'Autonomous Belonging',
     source: 'Author IP — Beyond Tribes Index',
     note: `Identity stability across both solitude and togetherness — self as extension, not source — is the defining feature of the Autonomous pattern. This is not introversion or avoidance; it is a chosen, self-determined relational stance (Nguyen, Weinstein & Ryan, 2022).`,
   },

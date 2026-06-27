@@ -43,11 +43,14 @@ import {
   selectFollowups,
   getDimLabel,
   getFacetLabel,
+  deriveMotifs,
+  getBlendNote,
   BTI_ENGINE_VERSION,
   type BtiAnswers,
   type BtiDomainRating,
   type BtiMode,
   type BtiResult,
+  type Phase1Scores,
 } from './engine';
 import {
   getModuleStartEntry,
@@ -421,13 +424,13 @@ export function initBtiRoom(opts: BtiRoomOptions): void {
         // Restore facts and mark section-break boundaries already passed
         sessionFacts = [...(ref.facts ?? [])];
         const p1i = ref.phase1_idx ?? 0;
-        if (p1i >= 8)  seenKbEntries.add('sb:fusion_transactional');
-        if (p1i >= 16) seenKbEntries.add('sb:transactional_organic');
-        if (p1i >= 24) seenKbEntries.add('sb:organic_autonomous');
+        if (p1i >= 8)  seenKbEntries.add('sb:category_exchange');
+        if (p1i >= 15) seenKbEntries.add('sb:exchange_relational');
+        if (p1i >= 23) seenKbEntries.add('sb:relational_autonomous');
         if (phase === 'phase2' || phase === 'phase3' || phase === 'phase4_select' || phase === 'phase4_rate' || phase === 'pre_report_chat') {
-          seenKbEntries.add('sb:fusion_transactional');
-          seenKbEntries.add('sb:transactional_organic');
-          seenKbEntries.add('sb:organic_autonomous');
+          seenKbEntries.add('sb:category_exchange');
+          seenKbEntries.add('sb:exchange_relational');
+          seenKbEntries.add('sb:relational_autonomous');
           seenKbEntries.add('sb:autonomous_mechanisms');
         }
         if (phase === 'phase3' || phase === 'phase4_select' || phase === 'phase4_rate' || phase === 'pre_report_chat') {
@@ -523,15 +526,46 @@ export function initBtiRoom(opts: BtiRoomOptions): void {
       ? (row.bounded_summary as string).split('\n\n').map((p) => `<p>${esc(p)}</p>`).join('')
       : '';
 
+    const phase1: Phase1Scores = {
+      category:   scores.category   ?? 0,
+      relational: scores.relational ?? 0,
+      exchange:   scores.exchange   ?? 0,
+      autonomous: scores.autonomous ?? 0,
+    };
+
+    const dimOrder = ['category', 'relational', 'exchange', 'autonomous'] as const;
+    const barsHtml = dimOrder.map((d) => {
+      const w = Math.round(phase1[d] * 100);
+      return `<div style="display:grid;grid-template-columns:6.5rem 1fr 2.8rem;gap:0.18rem 0.5rem;align-items:center;margin:0.25rem 0">
+        <span style="font-size:0.88em">${esc(getDimLabel(d))}</span>
+        <div style="background:var(--report-bar-bg,rgba(0,0,0,0.10));border-radius:3px;height:8px;overflow:hidden">
+          <div style="background:var(--accent,#5b6af5);border-radius:3px;height:8px;width:${w}%"></div>
+        </div>
+        <span style="font-size:0.82em;text-align:right;color:var(--text-2,#666)">${w}%</span>
+      </div>`;
+    }).join('');
+
+    const { motifs, fallback, topDimension } = deriveMotifs(phase1);
+    let motifHtml = '';
+    if (!fallback) {
+      const labels = motifs.map((m) => `${m.motifLabel} (${m.strength})`).join(' · ');
+      motifHtml = `<p style="margin-top:0.5rem"><b>Configuration: ${esc(labels)}</b></p>`;
+      if (motifs.length === 2) {
+        const blend = getBlendNote(motifs[0].dimension, motifs[1].dimension);
+        if (blend) motifHtml += `<p class="note" style="margin-top:0.25rem">${esc(blend)}</p>`;
+      }
+    } else {
+      motifHtml = `<p style="margin-top:0.5rem" class="note">Mixed profile — no single configuration threshold reached. Closest lean: ${esc(getDimLabel(topDimension))}.</p>`;
+    }
+
     void selene(
       `<div class="report">
         <p class="report__band">Beyond Tribes (BTI)</p>
         ${notTypes ? `<p class="note" style="margin-bottom:0.6rem">${esc(notTypes.short)}</p>` : ''}
         <div class="report__sub">
-          <p class="report__section-head"><b>Belonging patterns</b></p>
-          ${['fusion','transactional','organic','autonomous']
-            .map((d) => `<p><b>${esc(getDimLabel(d))}:</b> ${Math.round((scores[d] ?? 0) * 100)}%</p>`)
-            .join('')}
+          <p class="report__section-head"><b>Belonging dimensions</b></p>
+          ${barsHtml}
+          ${motifHtml}
         </div>
         <p class="note">${esc(GLOBAL_CLAIM_BOUNDARY)}</p>
       </div>${summaryHtml}`,
@@ -699,11 +733,13 @@ export function initBtiRoom(opts: BtiRoomOptions): void {
     }
 
     // Dimension-boundary interstitials at the start of each new block
+    // Indices: Category(8) / Exchange(7) / Relational(8) / Autonomous(8) = 31 items
+    // Boundaries fire at start of next block: 8, 15, 23
     type BoundaryDef = { id: string; boundary: string };
     const DIM_BOUNDARIES: Record<number, BoundaryDef> = {
-      8:  { id: 'sb:fusion_transactional',  boundary: 'fusion_transactional' },
-      16: { id: 'sb:transactional_organic', boundary: 'transactional_organic' },
-      24: { id: 'sb:organic_autonomous',    boundary: 'organic_autonomous' },
+      8:  { id: 'sb:category_exchange',    boundary: 'category_exchange' },
+      15: { id: 'sb:exchange_relational',  boundary: 'exchange_relational' },
+      23: { id: 'sb:relational_autonomous', boundary: 'relational_autonomous' },
     };
     const sb = DIM_BOUNDARIES[phase1Idx];
     if (sb && !seenKbEntries.has(sb.id)) {
@@ -1311,13 +1347,39 @@ export function initBtiRoom(opts: BtiRoomOptions): void {
 
   function renderReportCard(result: BtiResult) {
     const { phase1: p1, phase2_top, mode } = result;
-    const pct = (n: number) => `${Math.round(n * 100)}%`;
     const notTypes = getReportFramingEntry();
+
+    const dimOrder = ['category', 'relational', 'exchange', 'autonomous'] as const;
+    const barsHtml = dimOrder.map((d) => {
+      const w = Math.round(p1[d] * 100);
+      return `<div style="display:grid;grid-template-columns:6.5rem 1fr 2.8rem;gap:0.18rem 0.5rem;align-items:center;margin:0.25rem 0">
+        <span style="font-size:0.88em">${esc(getDimLabel(d))}</span>
+        <div style="background:var(--report-bar-bg,rgba(0,0,0,0.10));border-radius:3px;height:8px;overflow:hidden">
+          <div style="background:var(--accent,#5b6af5);border-radius:3px;height:8px;width:${w}%"></div>
+        </div>
+        <span style="font-size:0.82em;text-align:right;color:var(--text-2,#666)">${w}%</span>
+      </div>`;
+    }).join('');
+
+    const { motifs, fallback, topDimension } = deriveMotifs(p1);
+    let motifHtml = '';
+    if (!fallback) {
+      const labels = motifs.map((m) => `${m.motifLabel} (${m.strength})`).join(' · ');
+      motifHtml = `<p style="margin-top:0.5rem"><b>Configuration: ${esc(labels)}</b></p>`;
+      if (motifs.length === 2) {
+        const blend = getBlendNote(motifs[0].dimension, motifs[1].dimension);
+        if (blend) motifHtml += `<p class="note" style="margin-top:0.25rem">${esc(blend)}</p>`;
+      }
+    } else {
+      motifHtml = `<p style="margin-top:0.5rem" class="note">Mixed profile — no single configuration threshold reached. Closest lean: ${esc(getDimLabel(topDimension))}.</p>`;
+    }
 
     const mechanismsHtml =
       phase2_top && phase2_top.length > 0
-        ? `<p class="report__section-head" style="margin-top:1rem"><b>How you bond — strongest channels</b></p>
-           ${phase2_top.map((m) => `<p><b>${esc(getFacetLabel(m.facet))}</b></p>`).join('')}`
+        ? `<div class="report__sub" style="margin-top:0.75rem">
+             <p class="report__section-head"><b>How you bond — strongest channels</b></p>
+             ${phase2_top.map((m) => `<p><b>${esc(getFacetLabel(m.facet))}</b></p>`).join('')}
+           </div>`
         : '';
 
     void selene(
@@ -1325,13 +1387,11 @@ export function initBtiRoom(opts: BtiRoomOptions): void {
         <p class="report__band">Beyond Tribes (BTI) — ${mode === 'complete' ? 'Complete' : 'Quick'}</p>
         ${notTypes ? `<p class="note" style="margin-bottom:0.6rem">${esc(notTypes.short)}</p>` : ''}
         <div class="report__sub">
-          <p class="report__section-head"><b>Belonging patterns</b></p>
-          <p><b>${esc(getDimLabel('fusion'))}:</b> ${pct(p1.fusion)}</p>
-          <p><b>${esc(getDimLabel('transactional'))}:</b> ${pct(p1.transactional)}</p>
-          <p><b>${esc(getDimLabel('organic'))}:</b> ${pct(p1.organic)}</p>
-          <p><b>${esc(getDimLabel('autonomous'))}:</b> ${pct(p1.autonomous)}</p>
-          ${mechanismsHtml}
+          <p class="report__section-head"><b>Belonging dimensions</b></p>
+          ${barsHtml}
+          ${motifHtml}
         </div>
+        ${mechanismsHtml}
         <p class="note">${esc(GLOBAL_CLAIM_BOUNDARY)}</p>
         <p class="note" style="margin-top:0.6rem"><b>Big Five context:</b> ${esc(BIG_FIVE_NOTE)}</p>
       </div>`,

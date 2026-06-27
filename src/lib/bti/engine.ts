@@ -1,20 +1,23 @@
-﻿/**
+/**
  * BTI (Beyond Tribes) scoring engine — deterministic, no LLM.
  *
- * Phase 1 · Core bonding patterns (32 items, 8 per dimension)
- *   Dimensions: fusion, transactional, organic, autonomous
- *   One reverse item: BTI-O-17 (honored as reverse=true per author; direction flagged)
- *   Output: 4 independent normalised means (0–1) — leanings, not a type, no composite.
+ * Phase 1 · Belonging dimensions (31 items — Category 8, Exchange 7, Relational 8, Autonomous 8)
+ *   Four dimensions: category, relational, exchange, autonomous
+ *   One reverse item: BTI-O-17 (honoured as reverse=true per author; direction flagged in JSON).
+ *   Dimension ratio: (raw − n_items) / (n_items × 4) → 0 when all 1s, 1 when all 5s.
+ *   Configurations: Fused (high Category) · Communal (high Relational) ·
+ *                   Transactional (high Exchange) · Autonomous (high Autonomous).
+ *   Motif threshold: ≥ 0.60. Graded: 0.60–0.79 = "leans"; ≥ 0.80 = "strong".
+ *   Fallback (nothing ≥ 0.60): report balanced/mixed + name closest lean gently.
  *
  * Phase 2 · Bonding mechanisms (12 items, custom 1–3–5 anchor scale)
  *   One item per facet; scored as raw value 1–5; top channels identified.
- *   No good/bad framing — descriptive only.
  *
  * Phase 3 · Relational capacity (10 items, standard 1–5)
- *   Descriptive tendencies only — NOT a clean reverse-scored aggregate.
+ *   Descriptive tendencies only.
  *
  * Phase 4 · Per-domain optional (0–5 domains, nourishing + constraining 1–5)
- *   App addition. High constraining / low nourishing flagged gently.
+ *   High constraining / low nourishing flagged gently.
  *
  * HARD RULES:
  *   No type assignment. No developmental arc. No clinical language.
@@ -127,12 +130,12 @@ export const PHASE3_ITEMS: BtiPhase3Item[] = PHASE3.items.map((i) => ({
   text: i.text,
 }));
 
-export const TOTAL_PHASE1 = PHASE1_ITEMS.length; // 32
+export const TOTAL_PHASE1 = PHASE1_ITEMS.length; // 31
 export const TOTAL_PHASE2 = PHASE2_ITEMS.length; // 12
 export const TOTAL_PHASE3 = PHASE3_ITEMS.length; // 10
-export const TOTAL_COMPLETE = TOTAL_PHASE1 + TOTAL_PHASE2 + TOTAL_PHASE3; // 54
+export const TOTAL_COMPLETE = TOTAL_PHASE1 + TOTAL_PHASE2 + TOTAL_PHASE3; // 53
 
-export const DIMENSIONS = ['fusion', 'transactional', 'organic', 'autonomous'] as const;
+export const DIMENSIONS = ['category', 'relational', 'exchange', 'autonomous'] as const;
 export type Dimension = (typeof DIMENSIONS)[number];
 
 export const DOMAIN_RATING_KEYS = ['nourishing', 'constraining'] as const;
@@ -177,9 +180,9 @@ export interface BtiDomainRating {
 }
 
 export interface Phase1Scores {
-  fusion: number;
-  transactional: number;
-  organic: number;
+  category: number;
+  relational: number;
+  exchange: number;
   autonomous: number;
 }
 
@@ -193,7 +196,7 @@ export interface BtiResult {
   engine_version: string;
 }
 
-export const BTI_ENGINE_VERSION = '1.0.0';
+export const BTI_ENGINE_VERSION = '2.0.0';
 
 // ── Phase 1 scoring ────────────────────────────────────────────────────────
 
@@ -244,10 +247,10 @@ export function scoreBti(
   phase4Ratings: BtiDomainRating[],
 ): BtiResult {
   const phase1: Phase1Scores = {
-    fusion:       scoreDimension('fusion',       phase1Answers),
-    transactional: scoreDimension('transactional', phase1Answers),
-    organic:      scoreDimension('organic',      phase1Answers),
-    autonomous:   scoreDimension('autonomous',   phase1Answers),
+    category:   scoreDimension('category',   phase1Answers),
+    relational: scoreDimension('relational', phase1Answers),
+    exchange:   scoreDimension('exchange',   phase1Answers),
+    autonomous: scoreDimension('autonomous', phase1Answers),
   };
 
   let phase2_all: Record<string, number> | null = null;
@@ -276,28 +279,32 @@ export function scoreBti(
   };
 }
 
-// ── Dimension framing (gifts + costs, evenhanded) ─────────────────────────
+// ── Dimension + motif framing ───────────────────────────────────────────────
 
-const DIM_META: Record<Dimension, { label: string; gift: string; cost: string }> = {
-  fusion: {
-    label: 'Fusion',
-    gift: 'deep togetherness, loyalty, and a felt sense of shared identity',
-    cost: 'the self can get lost in the group\'s needs; separation feels threatening',
+const DIM_META: Record<Dimension, { label: string; motifLabel: string; gift: string; cost: string }> = {
+  category: {
+    label: 'Category',
+    motifLabel: 'Fused',
+    gift: 'deep group identity, togetherness, and a felt sense of shared self — belonging to something larger than yourself',
+    cost: 'the individual self can get lost in the group\'s needs; separation, divergence, or distance can feel threatening',
   },
-  transactional: {
-    label: 'Transactional',
-    gift: 'clarity, reliability, and a strong ethic of contribution in relationships',
-    cost: 'belonging feels conditional; the performance of usefulness can be exhausting',
+  relational: {
+    label: 'Relational',
+    motifLabel: 'Communal',
+    gift: 'connection where the self stays intact — no merging, no performing required; being known rather than performed',
+    cost: 'these bonds are rarer and slower to form; they can\'t be rushed or manufactured',
   },
-  organic: {
-    label: 'Organic',
-    gift: 'connection where the self stays intact — no merging, no performing required',
-    cost: 'these bonds are rarer and take longer to form; they can\'t be rushed',
+  exchange: {
+    label: 'Exchange',
+    motifLabel: 'Transactional',
+    gift: 'clarity, reliability, and a strong ethic of contribution; belonging based on what\'s real and reciprocal',
+    cost: 'belonging feels conditional on performance; the work of staying useful can be exhausting',
   },
   autonomous: {
     label: 'Autonomous',
-    gift: 'freedom, steadiness, and a clear sense of self independent of group membership — a chosen, self-determined way of relating',
-    cost: 'can tip toward isolation; others may read selectivity as indifference',
+    motifLabel: 'Autonomous',
+    gift: 'freedom and a clear sense of self independent of group membership — connection chosen, not required; steadiness',
+    cost: 'can tip toward isolation; others may read selectivity as indifference or distance',
   },
 };
 
@@ -305,17 +312,79 @@ export function getDimLabel(dim: string): string {
   return DIM_META[dim as Dimension]?.label ?? dim;
 }
 
-function describeDimLeaning(dim: Dimension, score: number): string {
+export function getMotifLabel(dim: Dimension): string {
+  return DIM_META[dim].motifLabel;
+}
+
+// ── Motif derivation ────────────────────────────────────────────────────────
+
+export interface BtiMotif {
+  dimension: Dimension;
+  motifLabel: string;
+  strength: 'strong' | 'leans';
+  score: number;
+}
+
+export interface MotifDerivation {
+  motifs: BtiMotif[];  // sorted descending by score, only those ≥ 0.60
+  fallback: boolean;   // true when nothing ≥ 0.60
+  topDimension: Dimension;
+}
+
+export function deriveMotifs(phase1: Phase1Scores): MotifDerivation {
+  const sorted = [...DIMENSIONS].sort((a, b) => phase1[b] - phase1[a]);
+  const topDimension = sorted[0];
+  const motifs: BtiMotif[] = sorted
+    .filter((d) => phase1[d] >= 0.60)
+    .map((d) => ({
+      dimension: d,
+      motifLabel: DIM_META[d].motifLabel,
+      strength: (phase1[d] >= 0.80 ? 'strong' : 'leans') as 'strong' | 'leans',
+      score: phase1[d],
+    }));
+  return { motifs, fallback: motifs.length === 0, topDimension };
+}
+
+// ── Blend notes for co-occurring motif pairs ────────────────────────────────
+
+const BLEND_NOTES: Record<string, string> = {
+  'category_relational':
+    'Both patterns centre close belonging — through shared identity and through care for the specific people in the group. The warmth is consistent; the question is which feels most stable.',
+  'category_exchange':
+    'Belonging through identity runs alongside belonging through contribution — the group matters deeply, but acceptance in it may still feel conditional on performance.',
+  'category_autonomous':
+    'Strong identity belonging alongside high self-determination creates a real tension — needing the group while also needing room from it.',
+  'relational_exchange':
+    'You bond through genuine care and through contribution. Your Communal bonds offer rest from the performance the Exchange dimension asks of you.',
+  'relational_autonomous':
+    'Rare, genuine bonds and deliberate connection make a coherent pair — depth without merger, chosen presence without obligation.',
+  'exchange_autonomous':
+    'Both patterns reflect a kind of self-management in relationship — one through contribution, one through choice. Connection is something you navigate rather than something that engulfs you.',
+};
+
+export function getBlendNote(dim1: Dimension, dim2: Dimension): string | undefined {
+  const key = [dim1, dim2].sort().join('_');
+  return BLEND_NOTES[key];
+}
+
+// ── Dimension summary line (for bounded summary) ────────────────────────────
+
+function describeDimLine(dim: Dimension, score: number): string {
   const meta = DIM_META[dim];
   const pct = Math.round(score * 100);
-  if (score >= 0.6) {
-    return `${meta.label} — strong lean (${pct}%). Gift: ${meta.gift}. Cost: ${meta.cost}.`;
+  if (score >= 0.80) {
+    return `${meta.label} (${pct}%, strong lean — ${meta.motifLabel}): ${meta.gift}. On the other side: ${meta.cost}.`;
   }
-  if (score >= 0.4) {
-    return `${meta.label} — moderate lean (${pct}%). This pattern shapes some of your belonging, but isn't dominant.`;
+  if (score >= 0.60) {
+    return `${meta.label} (${pct}%, lean — ${meta.motifLabel}): ${meta.gift}. On the other side: ${meta.cost}.`;
   }
-  return `${meta.label} — lower lean (${pct}%). This pattern is less active for you right now.`;
+  if (score >= 0.40) {
+    return `${meta.label} (${pct}%): present but not dominant.`;
+  }
+  return `${meta.label} (${pct}%): less active for you right now.`;
 }
+
+// ── Facet labels ────────────────────────────────────────────────────────────
 
 const FACET_LABELS: Record<string, string> = {
   emotional_disclosure: 'Emotional disclosure & processing',
@@ -335,6 +404,8 @@ const FACET_LABELS: Record<string, string> = {
 export function getFacetLabel(facet: string): string {
   return FACET_LABELS[facet] ?? facet;
 }
+
+// ── Capacity description ────────────────────────────────────────────────────
 
 function describeCapacity(phase3Answers: BtiAnswers): string {
   const s = (id: string) => phase3Answers[id] ?? 3;
@@ -383,28 +454,46 @@ function describeCapacity(phase3Answers: BtiAnswers): string {
   return parts.map((p, i) => (i === 0 ? p.charAt(0).toUpperCase() + p.slice(1) : p)).join('; ') + '.';
 }
 
-// ── Bounded summary (deterministic) ──────────────────────────────────────
+// ── Bounded summary (deterministic) ────────────────────────────────────────
 
 export function btiBoundedSummary(result: BtiResult): string {
   const lines: string[] = [];
 
   lines.push(
-    'This is your Beyond Tribes (BTI) reflection — exploratory lenses on how you belong. These are leanings, not a type, and no pattern is better than another.',
+    'This is your Beyond Tribes (BTI) reflection — four dimensions of belonging, each measured independently. These are leanings and configurations, not a type or a verdict. No pattern is better than another.',
   );
 
-  // Phase 1: four pattern leanings
+  // Phase 1: four dimension readings
   const p1 = result.phase1;
   lines.push(
-    'Belonging patterns:\n' +
-    describeDimLeaning('fusion',       p1.fusion)       + '\n' +
-    describeDimLeaning('transactional', p1.transactional) + '\n' +
-    describeDimLeaning('organic',      p1.organic)      + '\n' +
-    describeDimLeaning('autonomous',   p1.autonomous),
+    'Belonging dimensions:\n' +
+    describeDimLine('category',   p1.category)   + '\n' +
+    describeDimLine('relational', p1.relational) + '\n' +
+    describeDimLine('exchange',   p1.exchange)   + '\n' +
+    describeDimLine('autonomous', p1.autonomous),
   );
+
+  // Configuration layer
+  const { motifs, fallback, topDimension } = deriveMotifs(p1);
+  if (!fallback) {
+    const motifStr = motifs
+      .map((m) => `${m.motifLabel} (${m.strength}, ${Math.round(m.score * 100)}%)`)
+      .join(' · ');
+    lines.push(`Configuration: ${motifStr}.`);
+    if (motifs.length === 2) {
+      const blend = getBlendNote(motifs[0].dimension, motifs[1].dimension);
+      if (blend) lines.push(blend);
+    }
+  } else {
+    const topLabel = DIM_META[topDimension].label;
+    lines.push(
+      `No dimension reached the 0.60 threshold — your profile is balanced or contextual. Your closest lean is ${topLabel} (${Math.round(p1[topDimension] * 100)}%). A mixed profile is a valid and honest reading; it may mean your belonging style shifts with the relationship or setting.`,
+    );
+  }
 
   // Counter-reading
   lines.push(
-    'Most people lean toward more than one of these — often different patterns in different parts of life. What you see here is a snapshot, not a fixed identity.',
+    'Most people show more than one of these leanings — often in different relationships or life areas. What you see here is a snapshot, not a fixed identity.',
   );
 
   // Phase 2: bonding mechanisms (Complete only)
@@ -430,16 +519,12 @@ export function btiBoundedSummary(result: BtiResult): string {
       const highC = d.constraining >= 4;
       const lowC  = d.constraining <= 2;
       if (highN && highC) {
-        // Enmeshed / Fusion-leaning: both costs and gifts present strongly
         domainLines.push(`${d.domain}: belonging here is both nourishing and constraining — a bond with real gifts and real costs running at the same time.`);
       } else if (highN && lowC) {
-        // Organic-leaning: sustaining without much cost
         domainLines.push(`${d.domain}: belonging here feels sustaining with little sense of constraint — connection that doesn't seem to cost you much.`);
       } else if (lowN && highC) {
-        // Transactional-strain: costs outweigh nourishment
         domainLines.push(`${d.domain}: this area feels more constraining than nourishing right now — worth sitting with, not necessarily a problem to fix.`);
       } else if (lowN && lowC) {
-        // Detached / Autonomous-leaning: low engagement either way
         domainLines.push(`${d.domain}: belonging here feels relatively low-intensity — neither pulling strongly toward connection nor away from it.`);
       }
       // If either rating is 3 (neutral), no quadrant assigned — stays soft/descriptive
@@ -466,12 +551,12 @@ export interface Followup {
 export const MAX_FOLLOWUPS = 2;
 
 const DIM_COST_PROBES: Record<Dimension, string> = {
-  fusion:
-    "Deep togetherness and shared identity scored strongly for you — the gift side. On the cost side: are there moments when the group's needs pull against who you are as an individual?",
-  transactional:
-    "A strong ethic of contribution and reliability came through. When does belonging-as-exchange feel tiring rather than satisfying?",
-  organic:
+  category:
+    "Deep group identity and shared self scored strongly for you — the gift side. On the cost side: are there moments when the group's needs pull against who you are as an individual?",
+  relational:
     "Connection where the self stays intact — no merging, no performing required — scored strongly. Those bonds take longer to form. Do you find yourself often ahead of others in readiness for that kind of depth?",
+  exchange:
+    "A strong ethic of contribution and reciprocity came through. When does belonging-through-exchange feel tiring rather than satisfying?",
   autonomous:
     "Freedom and a clear sense of self independent of groups came through strongly. On the cost side: does the pull toward isolation read as a real pattern in your life, or more theoretical?",
 };
@@ -505,20 +590,20 @@ const BTI_FOLLOWUP_TABLE: BtiFollowupRule[] = [
     priority: 2,
     id: 'BTI_dominant_cost',
     question: (r) => DIM_COST_PROBES[leadingDimension(r)],
-    reason: 'dominant dimension ≥ 0.7 — probe the cost side of the leading pattern',
+    reason: 'dominant dimension ≥ 0.7 — probe the cost side of the leading dimension',
     when: (r) =>
-      Math.max(r.phase1.fusion, r.phase1.transactional, r.phase1.organic, r.phase1.autonomous) >= 0.7,
+      Math.max(r.phase1.category, r.phase1.relational, r.phase1.exchange, r.phase1.autonomous) >= 0.7,
   },
   {
     priority: 2,
     id: 'BTI_split',
     question: (r) => {
-      const sorted = [...DIMENSIONS].sort((a, b) => r.phase1[b] - r.phase1[a]) as Dimension[];
+      const sorted = [...DIMENSIONS].sort((a, b) => r.phase1[b] - r.phase1[a]);
       return `Your scores show ${getDimLabel(sorted[0])} and ${getDimLabel(sorted[1])} sitting close together. Do they tend to show up in different relationships, or pull against each other in the same ones?`;
     },
     reason: 'two dimensions nearly equal at high level — may reflect different relational contexts',
     when: (r) => {
-      const sorted = [...DIMENSIONS].sort((a, b) => r.phase1[b] - r.phase1[a]) as Dimension[];
+      const sorted = [...DIMENSIONS].sort((a, b) => r.phase1[b] - r.phase1[a]);
       return (
         r.phase1[sorted[0]] >= 0.52 &&
         r.phase1[sorted[1]] >= 0.52 &&
@@ -543,10 +628,10 @@ const BTI_FOLLOWUP_TABLE: BtiFollowupRule[] = [
   {
     priority: 4,
     id: 'BTI_all_low',
-    question: "No clear dominant belonging pattern emerged from your scores. Does your belonging style shift a lot depending on the relationship or context?",
+    question: "No clear dominant belonging dimension emerged from your scores. Does your belonging style shift a lot depending on the relationship or context?",
     reason: 'no dimension ≥ 0.45 — undifferentiated or highly contextual pattern',
     when: (r) =>
-      Math.max(r.phase1.fusion, r.phase1.transactional, r.phase1.organic, r.phase1.autonomous) < 0.45,
+      Math.max(r.phase1.category, r.phase1.relational, r.phase1.exchange, r.phase1.autonomous) < 0.45,
   },
   {
     priority: 5,
@@ -573,7 +658,7 @@ export function selectFollowups(result: BtiResult): Followup[] {
 // ── Cross-instrument context ───────────────────────────────────────────────
 
 export const BIG_FIVE_NOTE =
-  'Weak Big Five overlap. Belonging patterns are social-behavioural constructs shaped by relational history and culture; they are not strong analogues of any Big Five factor. High Agreeableness may weakly correlate with Fusion or Organic tendencies; Extraversion may track relational-breadth capacity. These overlaps are modest and should not be assumed.';
+  'Weak Big Five overlap. Belonging dimensions are social-behavioural constructs shaped by relational history and culture; they are not strong analogues of any Big Five factor. High Agreeableness may weakly correlate with Fused/Category or Communal/Relational configurations; Extraversion may track relational-breadth capacity. These overlaps are modest and should not be assumed.';
 
 export const WS_RELATIONSHIP =
   'BTI maps the relational substrate of the self — the structures through which identity is socially grounded. It answers: in which relational forms do you belong, how deeply, and on what terms? In the Whole Self model, belonging shapes which other selves get permission to exist in different relationships.';

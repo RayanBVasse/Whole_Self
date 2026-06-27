@@ -10,7 +10,7 @@ import type { BtiAnswers, BtiDomainRating, BtiMode, BtiResult } from './engine';
 
 export interface BtiSessionFact {
   id: string;
-  source: string;        // e.g. 'BTI/boundary/fusion_transactional' or 'BTI/domains/Family'
+  source: string;        // e.g. 'BTI/boundary/category_exchange' or 'BTI/domains/Family'
   tag: string;           // e.g. 'engagement_note' | 'gift_cost'
   text: string;
   ts: string;

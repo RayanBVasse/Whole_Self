@@ -58,7 +58,7 @@ export function getReportFramingEntry(): BtiKbEntry | undefined {
   return BTI_KB_ENTRIES.find((e) => e.trigger.includes('report'));
 }
 
-/** Section-break interstitial for a given boundary (e.g. 'fusion_transactional'). */
+/** Section-break interstitial for a given boundary (e.g. 'category_exchange'). */
 export function getSectionBreakEntry(boundary: string): BtiKbEntry | undefined {
   return BTI_KB_ENTRIES.find(
     (e) =>
