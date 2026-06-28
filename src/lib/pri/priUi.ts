@@ -508,9 +508,7 @@ export function initPriRoom(opts: PriRoomOptions): void {
     );
     // Emotional granularity is not yet persisted as a DB column — shown in bounded_summary text.
     if (row.bounded_summary) {
-      for (const para of row.bounded_summary.split('\n\n')) {
-        void selene(`<p>${esc(para)}</p>`, 420);
-      }
+      void selene(`<div class="report__prose">${renderProse(row.bounded_summary)}</div>`, 420);
     }
     offerContinue();
   }
@@ -919,9 +917,7 @@ export function initPriRoom(opts: PriRoomOptions): void {
 
     renderReportCard(result);
 
-    for (const para of summary.split('\n\n')) {
-      void selene(`<p>${esc(para)}</p>`, 420);
-    }
+    void selene(`<div class="report__prose">${renderProse(summary)}</div>`, 420);
 
     // Wall 3 — rumination safeguard (PRI only, §B safety spec)
     if (shouldShowRuminationSafeguard(result.reflection_facets)) {

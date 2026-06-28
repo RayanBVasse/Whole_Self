@@ -240,7 +240,7 @@ export function cciBoundedSummary(result: CciResult): string {
   );
 
   lines.push(
-    `Cultural Self-Orientation — ${sec1.provenance.claim_boundary}:\n` +
+    `**Cultural Self-Orientation** — ${sec1.provenance.claim_boundary}:\n` +
     `Independent self-construal: ${pct(result.section1.independent)} — ${getFacetDesc('independent')}.\n` +
     `Interdependent self-construal: ${pct(result.section1.interdependent)} — ${getFacetDesc('interdependent')}.\n` +
     `Vertical orientation: ${pct(result.section1.vertical_orientation)} — ${getFacetDesc('vertical_orientation')}.\n` +
@@ -249,7 +249,7 @@ export function cciBoundedSummary(result: CciResult): string {
 
   if (result.section2) {
     lines.push(
-      `Multicultural Navigation — ${sec2.provenance.claim_boundary}:\n` +
+      `**Multicultural Navigation** — ${sec2.provenance.claim_boundary}:\n` +
       `Heritage maintenance: ${pct(result.section2.heritage_maintenance)} — ${getFacetDesc('heritage_maintenance')}.\n` +
       `Host-culture engagement: ${pct(result.section2.host_engagement)} — ${getFacetDesc('host_engagement')}.\n` +
       `Bicultural integration: ${pct(result.section2.bicultural_integration)} — ${getFacetDesc('bicultural_integration')}.\n` +

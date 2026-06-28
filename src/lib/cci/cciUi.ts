@@ -120,6 +120,13 @@ export function initCciRoom(opts: CciRoomOptions): void {
   const esc = (s: unknown) =>
     String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c] as string));
 
+  const renderProse = (s: string) =>
+    esc(s)
+      .replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>')
+      .split(/\n{2,}/)
+      .map((p) => `<p>${p.replace(/\n/g, '<br/>')}</p>`)
+      .join('');
+
   const scrollDown = () => {
     convoEl.scrollTop = convoEl.scrollHeight;
     window.scrollTo({ top: document.body.scrollHeight, behavior: opts.fast ? 'auto' : 'smooth' });
@@ -379,9 +386,18 @@ export function initCciRoom(opts: CciRoomOptions): void {
         if (isPreChat) {
           preReportHistory = [...(ref.pre_report_chat ?? [])];
           preReportTurns = preReportTurnsStored;
-          setProgress('Conversation', 'In progress');
-          void selene(`<p>Welcome back — continuing our conversation before the reflection.</p>`, 320);
-          void chain.then(() => promptPreReportTurn(() => showResults()));
+          if (preReportTurns >= MAX_PRE_TURNS) {
+            // All turns done — skip the pre-report chat and section breaks, go straight to results
+            seenKbEntries.add(`section_break:${SEC_CULTURAL}`);
+            seenKbEntries.add(`section_break:${SEC_MULTICULTURAL}`);
+            setProgress('Complete', 'Complete');
+            void selene(`<p>Welcome back — your answers are in. Here's your reflection.</p>`, 320);
+            void chain.then(() => showResults());
+          } else {
+            setProgress('Conversation', 'In progress');
+            void selene(`<p>Welcome back — continuing our conversation before the reflection.</p>`, 320);
+            void chain.then(() => promptPreReportTurn(() => showResults()));
+          }
         } else {
           setProgress(`Statement ${idx + 1} of ${totalItems}`, 'In progress');
           enableExplore(currentSectionId);
@@ -439,9 +455,7 @@ export function initCciRoom(opts: CciRoomOptions): void {
       600,
     );
     if (row.bounded_summary) {
-      for (const para of row.bounded_summary.split('\n\n')) {
-        void selene(`<p>${esc(para)}</p>`, 420);
-      }
+      void selene(`<div class="report__prose">${renderProse(row.bounded_summary)}</div>`, 420);
     }
     offerContinue();
   }
@@ -714,13 +728,10 @@ export function initCciRoom(opts: CciRoomOptions): void {
 
     renderReportCard(result);
 
-    for (const para of summary.split('\n\n')) {
-      void selene(`<p>${esc(para)}</p>`, 420);
-    }
-
-    for (const fu of selectFollowups(result)) {
-      void selene(`<p class="msg__q">${esc(fu.question)}</p>`, 400);
-    }
+    const fusHtml = selectFollowups(result)
+      .map((fu) => `<p class="msg__q" style="margin-top:0.5rem">${esc(fu.question)}</p>`)
+      .join('');
+    void selene(`<div class="report__prose">${renderProse(summary)}${fusHtml}</div>`, 420);
 
     if (opts.persist && saving && sessionId) {
       void opts.persist.complete(sessionId, result, summary).then(() => {

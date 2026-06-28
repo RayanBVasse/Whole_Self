@@ -316,19 +316,19 @@ export function priBoundedSummary(
     `This is the Inner Life (PRI) reflection — five sections of your inner world. Four are gathered into the composite; your life as a story is drawn together in the Whole Self synthesis.`,
   );
   lines.push(
-    `Richness (how varied and perspective-changing your life has been): ${pct(result.richness.normalized)} — ${result.richness.band_desc}`,
+    `**Richness** (how varied and perspective-changing your life has been): ${pct(result.richness.normalized)} — ${result.richness.band_desc}`,
   );
   lines.push(
-    `Curiosity (the texture and style of your curiosity): ${pct(result.curiosity.normalized)} — ${result.curiosity.band_desc}`,
+    `**Curiosity** (the texture and style of your curiosity): ${pct(result.curiosity.normalized)} — ${result.curiosity.band_desc}`,
   );
   lines.push(
-    `Self-Reflection and Insight (how and how well you turn inward): ${pct(result.reflection.normalized)} — ${result.reflection.band_desc}`,
+    `**Self-Reflection and Insight** (how and how well you turn inward): ${pct(result.reflection.normalized)} — ${result.reflection.band_desc}`,
   );
   lines.push(
-    `Emotional Granularity (how finely you tell your feelings apart): ${pct(result.emotional_granularity.normalized)} — ${result.emotional_granularity.band_desc}`,
+    `**Emotional Granularity** (how finely you tell your feelings apart): ${pct(result.emotional_granularity.normalized)} — ${result.emotional_granularity.band_desc}`,
   );
   lines.push(
-    `Narrative Identity (the coherence and themes of your life story — for the synthesis layer): ${pct(result.narrative_identity.normalized)} — ${result.narrative_identity.band_desc}`,
+    `**Narrative Identity** (the coherence and themes of your life story — for the synthesis layer): ${pct(result.narrative_identity.normalized)} — ${result.narrative_identity.band_desc}`,
   );
 
   if (divergeReflection?.flags.includes('self_report_text_diverge') && divergeReflection.note) {
@@ -351,7 +351,7 @@ export function priBoundedSummary(
   }
 
   lines.push(
-    `The exploratory composite (richness, curiosity, reflection, and emotional granularity) is ${pct(result.composite)} — a rough aggregate across four facets, not a validated single score. The sub-scores above are what matter.`,
+    `**The exploratory composite** (richness, curiosity, reflection, and emotional granularity) is ${pct(result.composite)} — a rough aggregate across four facets, not a validated single score. The sub-scores above are what matter.`,
   );
   lines.push(GLOBAL_CLAIM_BOUNDARY);
   return lines.join('\n\n');
