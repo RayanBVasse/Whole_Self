@@ -62,6 +62,7 @@ export interface CciLlm {
   converse(
     message: string,
     history: Array<{ role: 'user' | 'selene'; text: string }>,
+    lastTurn?: boolean,
   ): Promise<LlmSafety | { route: 'clear'; text: string; source: string }>;
 }
 
@@ -648,7 +649,7 @@ export function initCciRoom(opts: CciRoomOptions): void {
 
   // ── Section break interstitial ─────────────────────────────────────────
   // Shows the KB section-break entry's `short` + `claim_note` for the completed section.
-  function runSectionBreak(completedSectionId: string, onDone: () => void) {
+  function runSectionBreak(completedSectionId: string, onDone: () => void, btnLabel = 'Continue') {
     const entry = getSectionBreakEntry(completedSectionId);
     if (!entry) { onDone(); return; }
 
@@ -664,7 +665,7 @@ export function initCciRoom(opts: CciRoomOptions): void {
     );
     clearDock();
     void chain.then(() => {
-      dockButton('Continue', () => {
+      dockButton(btnLabel, () => {
         clearDock();
         onDone();
       });
@@ -694,7 +695,7 @@ export function initCciRoom(opts: CciRoomOptions): void {
       runSectionBreak(SEC_CULTURAL, () => {
         void selene(`<p>${esc(CCI_GATE.skip_note)}</p>`, 360);
         void chain.then(() => renderReportAndSave(result));
-      });
+      }, 'See your reflection →');
       return;
     }
 
@@ -703,7 +704,7 @@ export function initCciRoom(opts: CciRoomOptions): void {
       seenKbEntries.add(`section_break:${SEC_MULTICULTURAL}`);
       runSectionBreak(SEC_MULTICULTURAL, () => {
         void chain.then(() => renderReportAndSave(result));
-      });
+      }, 'See your reflection →');
       return;
     }
 
@@ -861,10 +862,11 @@ export function initCciRoom(opts: CciRoomOptions): void {
         if (g.route === 'safety') { safetyPause(g.variant); return; }
       } catch { /* gate unreachable */ }
     }
+    const isLastTurn = preReportTurns === MAX_PRE_TURNS - 1;
     const off = typingOn();
     let result;
     try {
-      result = await opts.llm!.converse(message, preReportHistory.slice());
+      result = await opts.llm!.converse(message, preReportHistory.slice(), isLastTurn);
     } catch (e) {
       noteLlmDown(e); off(); onDone(); return;
     }
@@ -876,10 +878,7 @@ export function initCciRoom(opts: CciRoomOptions): void {
     persistProgress();
     void seleneStream(result.text, 300);
     if (preReportTurns >= MAX_PRE_TURNS) {
-      void chain.then(() => {
-        void selene('<p class="note">That\'s helpful context. Let me put your reflection together now.</p>', 280);
-        void chain.then(onDone);
-      });
+      void chain.then(onDone);
     } else {
       void chain.then(() => promptPreReportTurn(onDone));
     }

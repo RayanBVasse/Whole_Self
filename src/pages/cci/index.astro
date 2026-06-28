@@ -61,13 +61,13 @@ import CciShell from '../../components/CciShell.astro';
   function createLlmAdapter(getToken: () => Promise<string | null>): CciLlm {
     let turn = 0;
     return {
-      converse: async (message, history) => {
+      converse: async (message, history, lastTurn) => {
         const token = await getToken();
         if (!token) throw new Error('no_session');
         const res = await fetch('/api/cci/converse', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-          body: JSON.stringify({ message, history, turn: turn++ }),
+          body: JSON.stringify({ message, history, turn: turn++, lastTurn: lastTurn ?? false }),
         });
         if (res.status === 503) throw new LlmDisabledError('llm_disabled');
         if (!res.ok) throw new Error(`api_${res.status}`);

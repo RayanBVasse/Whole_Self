@@ -49,7 +49,7 @@ export const POST: APIRoute = async ({ request }) => {
   const auth = await authenticate(request);
   if (auth instanceof Response) return auth;
 
-  let body: { message?: unknown; history?: unknown; sessionId?: unknown; turn?: unknown };
+  let body: { message?: unknown; history?: unknown; sessionId?: unknown; turn?: unknown; lastTurn?: unknown };
   try {
     body = await request.json();
   } catch {
@@ -69,15 +69,20 @@ export const POST: APIRoute = async ({ request }) => {
     : [];
   const sessionId = typeof body.sessionId === 'string' ? body.sessionId : null;
   const turn = typeof body.turn === 'number' ? body.turn : 0;
+  const lastTurn = body.lastTurn === true;
 
   const llm = createAnthropicLlm();
   if (!llm) return json(503, { error: 'llm_not_configured' });
 
   const facts = await loadConfirmedFacts(auth);
 
+  const systemPrompt = lastTurn
+    ? PRE_CHAT_CCI_SYSTEM + '\n\nThis is the final exchange. The user will see their reflection immediately after your response. Close naturally — do NOT end with a question, as they cannot reply again.'
+    : PRE_CHAT_CCI_SYSTEM;
+
   let result;
   try {
-    result = await converseFlow(body.message, history, facts, llm, PRE_CHAT_CCI_SYSTEM, 160);
+    result = await converseFlow(body.message, history, facts, llm, systemPrompt, 160);
   } catch {
     return json(500, { error: 'converse_error' });
   }
@@ -93,7 +98,7 @@ export const POST: APIRoute = async ({ request }) => {
     role: 'selene',
     text: result.text,
     model: SELENE_MODEL,
-    promptHash: promptHash(PRE_CHAT_CCI_SYSTEM),
+    promptHash: promptHash(systemPrompt),
     filtered: result.filtered,
   });
   return json(200, { route: 'clear', text: result.text, source: result.source });
