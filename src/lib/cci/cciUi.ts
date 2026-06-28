@@ -388,11 +388,9 @@ export function initCciRoom(opts: CciRoomOptions): void {
           askItem();
         }
       });
-      dockButton('Start fresh', () => {
-        userSays('Start fresh');
-        clearDock();
-        void startIntake(false);
-      }, true);
+      dockButton('Dashboard', () => {
+        window.location.href = '/dashboard';
+      });
       return;
     }
 
