@@ -239,21 +239,21 @@ export function cciBoundedSummary(result: CciResult): string {
     'This is your Cross-Cultural Orientation (CCI) reflection — exploratory lenses on how culture shapes your sense of self, described separately, with no orientation judged better or worse than another.',
   );
 
+  lines.push(`**Cultural Self-Orientation** — ${sec1.provenance.claim_boundary}:`);
   lines.push(
-    `**Cultural Self-Orientation** — ${sec1.provenance.claim_boundary}:\n` +
-    `Independent self-construal: ${pct(result.section1.independent)} — ${getFacetDesc('independent')}.\n` +
-    `Interdependent self-construal: ${pct(result.section1.interdependent)} — ${getFacetDesc('interdependent')}.\n` +
-    `Vertical orientation: ${pct(result.section1.vertical_orientation)} — ${getFacetDesc('vertical_orientation')}.\n` +
+    `Independent self-construal: ${pct(result.section1.independent)} — ${getFacetDesc('independent')}. ` +
+    `Interdependent self-construal: ${pct(result.section1.interdependent)} — ${getFacetDesc('interdependent')}. ` +
+    `Vertical orientation: ${pct(result.section1.vertical_orientation)} — ${getFacetDesc('vertical_orientation')}. ` +
     `Harmony & face: ${pct(result.section1.harmony_face)} — ${getFacetDesc('harmony_face')}.`,
   );
 
   if (result.section2) {
+    lines.push(`**Multicultural Navigation** — ${sec2.provenance.claim_boundary}:`);
     lines.push(
-      `**Multicultural Navigation** — ${sec2.provenance.claim_boundary}:\n` +
-      `Heritage maintenance: ${pct(result.section2.heritage_maintenance)} — ${getFacetDesc('heritage_maintenance')}.\n` +
-      `Host-culture engagement: ${pct(result.section2.host_engagement)} — ${getFacetDesc('host_engagement')}.\n` +
-      `Bicultural integration: ${pct(result.section2.bicultural_integration)} — ${getFacetDesc('bicultural_integration')}.\n` +
-      `Frame-switching: ${pct(result.section2.frame_switching)} — ${getFacetDesc('frame_switching')}.\n` +
+      `Heritage maintenance: ${pct(result.section2.heritage_maintenance)} — ${getFacetDesc('heritage_maintenance')}. ` +
+      `Host-culture engagement: ${pct(result.section2.host_engagement)} — ${getFacetDesc('host_engagement')}. ` +
+      `Bicultural integration: ${pct(result.section2.bicultural_integration)} — ${getFacetDesc('bicultural_integration')}. ` +
+      `Frame-switching: ${pct(result.section2.frame_switching)} — ${getFacetDesc('frame_switching')}. ` +
       `Belonging: ${pct(result.section2.belonging)} — ${getFacetDesc('belonging')}.`,
     );
   }

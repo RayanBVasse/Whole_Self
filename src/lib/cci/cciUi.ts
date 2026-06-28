@@ -454,9 +454,25 @@ export function initCciRoom(opts: CciRoomOptions): void {
       </div>`,
       600,
     );
-    if (row.bounded_summary) {
-      void selene(`<div class="report__prose">${renderProse(row.bounded_summary)}</div>`, 420);
-    }
+
+    const reconstructed: CciResult = {
+      gate_answer: (row.gate_answer as CciGateAnswer) ?? 'no',
+      section1: {
+        independent:          Number(s1.independent ?? 0),
+        interdependent:       Number(s1.interdependent ?? 0),
+        vertical_orientation: Number(s1.vertical_orientation ?? 0),
+        harmony_face:         Number(s1.harmony_face ?? 0),
+      },
+      section2: s2 ? {
+        heritage_maintenance:  Number(s2.heritage_maintenance ?? 0),
+        host_engagement:       Number(s2.host_engagement ?? 0),
+        bicultural_integration: Number(s2.bicultural_integration ?? 0),
+        frame_switching:       Number(s2.frame_switching ?? 0),
+        belonging:             Number(s2.belonging ?? 0),
+      } : null,
+      engine_version: row.engine_version ?? '1.0.0',
+    };
+    void selene(`<div class="report__prose">${renderProse(cciBoundedSummary(reconstructed))}</div>`, 420);
     offerContinue();
   }
 
