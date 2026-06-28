@@ -124,6 +124,13 @@ export function initBtiRoom(opts: BtiRoomOptions): void {
       ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c] as string),
     );
 
+  const renderProse = (s: string) =>
+    esc(s)
+      .replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>')
+      .split(/\n{2,}/)
+      .map((p) => `<p>${p.replace(/\n/g, '<br/>')}</p>`)
+      .join('');
+
   const scrollDown = () => {
     convoEl.scrollTop = convoEl.scrollHeight;
     window.scrollTo({ top: document.body.scrollHeight, behavior: opts.fast ? 'auto' : 'smooth' });
@@ -522,9 +529,6 @@ export function initBtiRoom(opts: BtiRoomOptions): void {
   function renderStored(row: Record<string, unknown>) {
     const scores = (row.phase1_scores as Record<string, number>) ?? {};
     const notTypes = getReportFramingEntry();
-    const summaryHtml = row.bounded_summary
-      ? (row.bounded_summary as string).split('\n\n').map((p) => `<p>${esc(p)}</p>`).join('')
-      : '';
 
     const phase1: Phase1Scores = {
       category:   scores.category   ?? 0,
@@ -532,6 +536,19 @@ export function initBtiRoom(opts: BtiRoomOptions): void {
       exchange:   scores.exchange   ?? 0,
       autonomous: scores.autonomous ?? 0,
     };
+
+    const reconstructed: BtiResult = {
+      mode: (row.mode as BtiMode) ?? 'quick',
+      phase1,
+      phase2_top: (row.phase2_top as Array<{ facet: string; score: number }>) ?? null,
+      phase2_all: null,
+      phase3_answers: row.phase3_summary
+        ? (JSON.parse(row.phase3_summary as string) as BtiAnswers)
+        : null,
+      phase4: (row.phase4_ratings as BtiDomainRating[]) ?? null,
+      engine_version: BTI_ENGINE_VERSION,
+    };
+    const summaryHtml = renderProse(btiBoundedSummary(reconstructed));
 
     const dimOrder = ['category', 'relational', 'exchange', 'autonomous'] as const;
     const barsHtml = dimOrder.map((d) => {
@@ -1317,7 +1334,7 @@ export function initBtiRoom(opts: BtiRoomOptions): void {
     renderReportCard(result);
 
     const summary = btiBoundedSummary(result);
-    void selene(summary.split('\n\n').map((p) => `<p>${esc(p)}</p>`).join(''), 420);
+    void selene(renderProse(summary), 420);
 
     for (const fu of selectFollowups(result)) {
       void selene(`<p class="msg__q">${esc(fu.question)}</p>`, 400);

@@ -466,7 +466,7 @@ export function btiBoundedSummary(result: BtiResult): string {
   // Phase 1: four dimension readings
   const p1 = result.phase1;
   lines.push(
-    'Belonging dimensions:\n' +
+    '**Belonging dimensions:**\n' +
     describeDimLine('category',   p1.category)   + '\n' +
     describeDimLine('relational', p1.relational) + '\n' +
     describeDimLine('exchange',   p1.exchange)   + '\n' +
@@ -479,7 +479,7 @@ export function btiBoundedSummary(result: BtiResult): string {
     const motifStr = motifs
       .map((m) => `${m.motifLabel} (${m.strength}, ${Math.round(m.score * 100)}%)`)
       .join(' · ');
-    lines.push(`Configuration: ${motifStr}.`);
+    lines.push(`**Configuration:** ${motifStr}.`);
     if (motifs.length === 2) {
       const blend = getBlendNote(motifs[0].dimension, motifs[1].dimension);
       if (blend) lines.push(blend);
@@ -500,14 +500,14 @@ export function btiBoundedSummary(result: BtiResult): string {
   if (result.phase2_top && result.phase2_top.length > 0) {
     const topNames = result.phase2_top.map((m) => getFacetLabel(m.facet)).join(', ');
     lines.push(
-      `How you bond — your strongest channels appear to be: ${topNames}. These are descriptive of how connection tends to form for you, not prescriptions for how it should.`,
+      `**How you bond** — your strongest channels appear to be: ${topNames}. These are descriptive of how connection tends to form for you, not prescriptions for how it should.`,
     );
   }
 
   // Phase 3: capacity (Complete only)
   if (result.phase3_answers && Object.keys(result.phase3_answers).length > 0) {
     const cap = describeCapacity(result.phase3_answers);
-    lines.push(`Relational capacity — ${cap} These are tendencies to notice, not limits you have to accept.`);
+    lines.push(`**Relational capacity** — ${cap} These are tendencies to notice, not limits you have to accept.`);
   }
 
   // Phase 4: domain notes — 2×2 quadrant reads (high=≥4, low=≤2; 3 = no read by design)
@@ -530,7 +530,7 @@ export function btiBoundedSummary(result: BtiResult): string {
       // If either rating is 3 (neutral), no quadrant assigned — stays soft/descriptive
     }
     if (domainLines.length > 0) {
-      lines.push('Belonging across your life:\n' + domainLines.join('\n'));
+      lines.push('**Belonging across your life:**\n' + domainLines.join('\n'));
     }
   }
 

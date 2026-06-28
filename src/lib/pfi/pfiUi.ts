@@ -123,6 +123,13 @@ export function initPfiRoom(opts: PfiRoomOptions): void {
       ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c] as string),
     );
 
+  const renderProse = (s: string) =>
+    esc(s)
+      .replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>')
+      .split(/\n{2,}/)
+      .map((p) => `<p>${p.replace(/\n/g, '<br/>')}</p>`)
+      .join('');
+
   const scrollDown = () => {
     convoEl.scrollTop = convoEl.scrollHeight;
     window.scrollTo({ top: document.body.scrollHeight, behavior: opts.fast ? 'auto' : 'smooth' });
@@ -438,11 +445,31 @@ export function initPfiRoom(opts: PfiRoomOptions): void {
 
   function renderStored(row: Record<string, unknown>) {
     const f1 = (row.phase1_facets as Record<string, number>) ?? {};
-    const ix = (row.pfi_indices as Record<string, unknown>) ?? {};
+    const ixRaw = (row.pfi_indices as Record<string, unknown>) ?? {};
 
-    const prose = row.bounded_summary
-      ? `<div class="report__prose">${(row.bounded_summary as string).split(/\n{2,}/).map((p) => `<p>${esc(p)}</p>`).join('')}</div>`
-      : '';
+    const reconstructed: PfiResult = {
+      phase1_facets: {
+        self_monitoring:           Number(f1.self_monitoring           ?? 0),
+        audience_awareness:        Number(f1.audience_awareness        ?? 0),
+        cross_context_consistency: Number(f1.cross_context_consistency ?? 0),
+        presentation_effort:       Number(f1.presentation_effort       ?? 0),
+        felt_alignment:            Number(f1.felt_alignment            ?? 0),
+      },
+      indices: {
+        persona_variability: Number(ixRaw.persona_variability ?? 0),
+        mean_felt_self:      Number(ixRaw.mean_felt_self      ?? 0),
+        mean_editing:        Number(ixRaw.mean_editing        ?? 0),
+        mean_effort:         Number(ixRaw.mean_effort         ?? 0),
+        felt_self_range:     Number(ixRaw.felt_self_range     ?? 0),
+        most_me_context:     String(ixRaw.most_me_context     ?? ''),
+        least_me_context:    String(ixRaw.least_me_context    ?? ''),
+        context_count:       Number(ixRaw.context_count       ?? 0),
+      },
+      contexts: [],
+      engine_version: PFI_ENGINE_VERSION,
+    };
+
+    const prose = `<div class="report__prose">${renderProse(pfiBoundedSummary(reconstructed))}</div>`;
 
     void selene(
       `<div class="report">
@@ -452,9 +479,9 @@ export function initPfiRoom(opts: PfiRoomOptions): void {
           ${['self_monitoring','audience_awareness','cross_context_consistency','presentation_effort','felt_alignment']
             .map((fac) => `<p><b>${esc(getFacetLabel(fac))}:</b> ${Math.round((f1[fac] ?? 0) * 100)}%</p>`)
             .join('')}
-          ${ix.most_me_context ? `<p class="report__section-head" style="margin-top:1rem"><b>Settings</b></p>
-          <p>Most yourself in: <b>${esc(ix.most_me_context)}</b></p>
-          ${ix.least_me_context ? `<p>Least yourself in: <b>${esc(ix.least_me_context)}</b></p>` : ''}` : ''}
+          ${ixRaw.most_me_context ? `<p class="report__section-head" style="margin-top:1rem"><b>Settings</b></p>
+          <p>Most yourself in: <b>${esc(ixRaw.most_me_context)}</b></p>
+          ${ixRaw.least_me_context ? `<p>Least yourself in: <b>${esc(ixRaw.least_me_context)}</b></p>` : ''}` : ''}
         </div>
         <p class="note">${esc(GLOBAL_CLAIM_BOUNDARY)}</p>
         ${prose}
@@ -927,9 +954,8 @@ export function initPfiRoom(opts: PfiRoomOptions): void {
   // ── Results ────────────────────────────────────────────────────────────
 
   function buildProseHtml(summary: string, followups: Array<{ question: string }>): string {
-    const paras = summary.split(/\n{2,}/).map((p) => `<p>${esc(p)}</p>`).join('');
     const fus = followups.map((fu) => `<p class="msg__q" style="margin-top:0.5rem">${esc(fu.question)}</p>`).join('');
-    return paras + fus;
+    return renderProse(summary) + fus;
   }
 
   function showResults() {

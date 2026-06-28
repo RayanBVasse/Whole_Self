@@ -295,7 +295,7 @@ export function pfiBoundedSummary(result: PfiResult): string {
 
   // Phase 1 facet summary
   lines.push(
-    'Self-presentation tendencies:\n' +
+    '**Self-presentation tendencies:**\n' +
     `${getFacetLabel('self_monitoring')}: ${describeFacet('self_monitoring', f1.self_monitoring)}.\n` +
     `${getFacetLabel('audience_awareness')}: ${describeFacet('audience_awareness', f1.audience_awareness)}.\n` +
     `${getFacetLabel('cross_context_consistency')}: ${describeFacet('cross_context_consistency', f1.cross_context_consistency)}.\n` +
@@ -312,7 +312,7 @@ export function pfiBoundedSummary(result: PfiResult): string {
         : '';
 
     lines.push(
-      `Your settings — you named ${ix.context_count} setting${ix.context_count !== 1 ? 's' : ''}. ` +
+      `**Your settings** — you named ${ix.context_count} setting${ix.context_count !== 1 ? 's' : ''}. ` +
       mostLeast +
       ` Across these, ${describeVariability(ix.persona_variability)} — this is a descriptive range, not a measure of authenticity.`,
     );
