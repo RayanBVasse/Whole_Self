@@ -202,7 +202,7 @@ function buildCrossChecks(
       type: 'report-level',
       pattern: 'Transactional belonging as the clearest mode',
       question:
-        'Your clearest belonging is the kind you are aware of earning — what would belonging that didn't need to be earned look like?',
+        `Your clearest belonging is the kind you are aware of earning — what would belonging that didn't need to be earned look like?`,
     });
   }
 
