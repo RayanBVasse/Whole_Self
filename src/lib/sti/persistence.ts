@@ -77,7 +77,11 @@ export interface PersistenceAdapter {
   ): Promise<void>;
   /** Lock the session as mini-report complete: sets status → intake_complete,
    *  clears resume_ref, stores scores + LLM prose in bounded_summary. */
-  completeMini(sessionId: string, result: EngineResult, miniReportText: string): Promise<void>;
+  completeMini(sessionId: string, result: EngineResult, miniReportText: string, followupAnswers?: string[]): Promise<void>;
+  completePostChat(
+    sessionId: string,
+    preReportChat: Array<{ role: 'user' | 'selene'; text: string }>,
+  ): Promise<void>;
 }
 
 const SESSION_COLUMNS =
@@ -200,7 +204,7 @@ export function createSupabasePersistence(
         if (narr.error) throw narr.error;
       }),
 
-    completeMini: (sessionId, result, miniReportText) =>
+    completeMini: (sessionId, result, miniReportText, followupAnswers) =>
       guard(undefined, async () => {
         const q = result.questionnaire;
         const { error } = await supabase
@@ -217,6 +221,21 @@ export function createSupabasePersistence(
             cross_validation: result.cross_validation,
             bounded_summary: miniReportText,
             followups: result.followups,
+            followup_answers: followupAnswers ?? null,
+          })
+          .eq('id', sessionId)
+          .eq('user_id', userId);
+        if (error) throw error;
+      }),
+
+    completePostChat: (sessionId, preReportChat) =>
+      guard(undefined, async () => {
+        const { error } = await supabase
+          .from('sti_sessions')
+          .update({
+            status: 'reflected',
+            last_active_at: new Date().toISOString(),
+            pre_report_chat: preReportChat,
           })
           .eq('id', sessionId)
           .eq('user_id', userId);

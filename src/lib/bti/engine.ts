@@ -316,6 +316,10 @@ export function getMotifLabel(dim: Dimension): string {
   return DIM_META[dim].motifLabel;
 }
 
+export function getDimGift(dim: Dimension): string {
+  return DIM_META[dim as Dimension]?.gift ?? '';
+}
+
 // ── Motif derivation ────────────────────────────────────────────────────────
 
 export interface BtiMotif {

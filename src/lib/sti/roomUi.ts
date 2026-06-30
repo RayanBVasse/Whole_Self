@@ -325,6 +325,10 @@ export function initRoom(opts: RoomOptions): void {
   // user taps "View" before generation has finished.
   let miniReportCache: { engine: EngineResult; text: string } | null = null;
   let miniReportViewPending = false;
+  let postTurns = 0;
+  let postHistory: Array<{ role: 'user' | 'selene'; text: string }> = [];
+  let awaitingPostChat = false;
+  const MAX_POST_TURNS = 3;
   // Explore Mode — topics whose follow-up has been answered this session.
   const exploredTopics = new Set<string>();
   let profilingConsent: boolean | null = null; // lazily resolved, then cached
@@ -579,7 +583,7 @@ export function initRoom(opts: RoomOptions): void {
         }
         miniReportCache = { engine: engineResult, text: reportText };
         if (saving && opts.persist && sessionId) {
-          await opts.persist.completeMini(sessionId, engineResult, reportText);
+          await opts.persist.completeMini(sessionId, engineResult, reportText, resumeData.followup_answers ?? undefined);
         }
         if (miniReportViewPending) { miniReportViewPending = false; showMiniReport(); }
       })();
@@ -587,15 +591,17 @@ export function initRoom(opts: RoomOptions): void {
     }
 
     if (last && last.status === 'intake_complete') {
+      sessionId = last.id;
       lockIntake();
       setProgress('Complete', 'STI complete');
       setReflectionNote('Mini-reflection ready.');
-      addViewReflectionBtn(() => { userSays('View mini-reflection'); clearDock(); renderStored(last); });
+      addViewReflectionBtn(() => { userSays('View mini-reflection'); clearDock(); awaitingPostChat = true; renderStored(last); });
       void selene('<p>Welcome back. Your Solitude exploration is complete.</p>');
       clearDock();
       dockButton('View mini-reflection', () => {
         userSays('View mini-reflection');
         clearDock();
+        awaitingPostChat = true;
         renderStored(last);
       });
       const pfi = document.createElement('a');
@@ -710,6 +716,9 @@ export function initRoom(opts: RoomOptions): void {
     resumeData = {};
     miniReportCache = null;
     miniReportViewPending = false;
+    postTurns = 0;
+    postHistory = [];
+    awaitingPostChat = false;
     preReportTurns = 0;
     preReportHistory = [];
     reflectedMessageShown = false;
@@ -1037,7 +1046,7 @@ export function initRoom(opts: RoomOptions): void {
       resumeData = { ...resumeData, mini_report_text: reportText };
       persistProgress();
       if (saving && opts.persist && sessionId) {
-        await opts.persist.completeMini(sessionId, engineResult, reportText);
+        await opts.persist.completeMini(sessionId, engineResult, reportText, resumeData.followup_answers ?? undefined);
       }
       if (miniReportViewPending) {
         miniReportViewPending = false;
@@ -1237,6 +1246,103 @@ export function initRoom(opts: RoomOptions): void {
     void selene(buildReportCardHtml(result, proseHtml), 700);
   }
 
+  function startPostChat() {
+    if (!opts.llm || !llmAvailable || paused) { endControls(); return; }
+    void selene(
+      '<p>Now that you\'ve seen your Solitude reflection — is there anything about your patterns or how you use time alone that you\'d like to explore further? You have up to three turns, or you can head to the dashboard.</p>',
+      360,
+    );
+    void chain.then(() => promptPostTurn());
+  }
+
+  function promptPostTurn() {
+    if (postTurns >= MAX_POST_TURNS || paused) { lockPostChat(); return; }
+    clearDock();
+    offerExploreButton();
+    const ta = document.createElement('textarea');
+    ta.className = 'narrative-input';
+    ta.rows = 3;
+    ta.placeholder = 'What would you like to explore…';
+    ta.maxLength = 1500;
+    dockEl.appendChild(ta);
+    const turnsLeft = MAX_POST_TURNS - postTurns;
+    const send = dockButton(
+      `Continue${turnsLeft < MAX_POST_TURNS ? ` (${turnsLeft} turn${turnsLeft === 1 ? '' : 's'} left)` : ''} →`,
+      () => {
+        const msg = ta.value.trim();
+        if (!msg) { ta.focus(); return; }
+        send.disabled = true;
+        ta.disabled = true;
+        userSays(msg);
+        void handlePostTurn(msg);
+      },
+    );
+    ta.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) send.click();
+    });
+    const dash = document.createElement('a');
+    dash.className = 'dock-btn dock-btn--ghost';
+    dash.href = '/dashboard';
+    dash.textContent = 'Exit to dashboard';
+    dockEl.appendChild(dash);
+  }
+
+  async function handlePostTurn(message: string) {
+    if (opts.gate) {
+      try {
+        const g = await opts.gate(message);
+        if (g.route === 'safety') { safetyPause(g.variant); return; }
+      } catch { /* gate unreachable */ }
+    }
+    const off = typingOn();
+    let result;
+    try {
+      result = await opts.llm!.converse(message, postHistory.slice());
+    } catch (e) {
+      noteLlmDown(e); off(); lockPostChat(); return;
+    }
+    off();
+    if (result.route === 'safety') { safetyPause(result.variant); return; }
+    postTurns++;
+    postHistory.push({ role: 'user', text: message });
+    postHistory.push({ role: 'selene', text: result.text });
+    void seleneStream(result.text, 300);
+    if (postTurns >= MAX_POST_TURNS) {
+      void chain.then(() => {
+        void selene(
+          '<p class="note">That\'s our three turns — I hope something there was useful. Your reflection is saved whenever you\'re ready to head back.</p>',
+          280,
+        );
+        void chain.then(() => lockPostChat());
+      });
+    } else {
+      void chain.then(() => promptPostTurn());
+    }
+  }
+
+  function lockPostChat() {
+    if (paused) return;
+    if (saving && opts.persist && sessionId && postHistory.length > 0) {
+      void opts.persist.completePostChat(sessionId, postHistory.slice()).then(() => {
+        if (opts.persist!.available) {
+          setProgress('Complete', 'Reflection saved');
+          setSessionNote('Reflection saved to your account.');
+        }
+      });
+    }
+    clearDock();
+    const back = document.createElement('a');
+    back.className = 'dock-btn';
+    back.href = '/dashboard';
+    back.textContent = 'Back to dashboard';
+    dockEl.appendChild(back);
+    const del = document.createElement('a');
+    del.className = 'dock-btn dock-btn--ghost';
+    del.href = `mailto:rayan@living-literature.org?subject=${encodeURIComponent('Account deletion — Whole Self with AI')}`;
+    del.textContent = 'Delete my account';
+    dockEl.appendChild(del);
+  }
+
   function endControls() {
     if (paused) return;
     enableExplore();
@@ -1267,7 +1373,12 @@ export function initRoom(opts: RoomOptions): void {
   }
 
   function offerContinue() {
-    endControls();
+    if (awaitingPostChat) {
+      awaitingPostChat = false;
+      startPostChat();
+    } else {
+      endControls();
+    }
   }
 
   // ── Explore Mode (curated "tell me more") ────────────────────────────

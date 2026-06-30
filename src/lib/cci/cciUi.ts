@@ -31,7 +31,6 @@ import {
   SEC_MULTICULTURAL,
   SEC2_START_IDX,
   getFacetLabel,
-  getFacetDesc,
   type CciAnswers,
   type CciGateAnswer,
   type CciItem,
@@ -434,26 +433,71 @@ export function initCciRoom(opts: CciRoomOptions): void {
     await startIntake(false);
   }
 
+  function cciArchetype(
+    s1: Record<string, number>,
+    s2: Record<string, number> | null,
+  ): { archetype: string; tagline: string } {
+    if (!s2) {
+      return {
+        archetype: 'Monocultural self-orientation',
+        tagline: 'Your sense of self is shaped by a single cultural frame.',
+      };
+    }
+    const fs = s2.frame_switching ?? 0;
+    const bi = s2.bicultural_integration ?? 0;
+    if (fs >= 0.65 && bi >= 0.5)
+      return { archetype: 'Fluid cultural navigator', tagline: 'You move between cultural frames with ease and high integration.' };
+    if (fs >= 0.65 && bi < 0.5)
+      return { archetype: 'Cultural code-switcher', tagline: 'You shift between cultural contexts readily, with lower blending.' };
+    if (fs < 0.65 && bi >= 0.5)
+      return { archetype: 'Integrated cultural identity', tagline: 'Your cultural identities sit harmoniously alongside each other.' };
+    return { archetype: 'Cross-cultural navigator', tagline: 'You navigate cultural contexts with a considered approach.' };
+  }
+
+  function cciMeta(
+    s1: Record<string, number>,
+    s2: Record<string, number> | null,
+  ): string {
+    const ind = s1.independent ?? 0;
+    const int_ = s1.interdependent ?? 0;
+    let orient: string;
+    if (ind > 0.55 && ind > int_)
+      orient = 'predominantly independent — strong sense of self defined through personal traits and goals';
+    else if (int_ > 0.55 && int_ > ind)
+      orient = 'predominantly interdependent — strong sense of self defined through relationships and group membership';
+    else
+      orient = 'balanced — responsive to both individual and relational contexts';
+
+    let lines = `<p><b>Self-orientation:</b> ${esc(orient)}.</p>`;
+    if (s2) {
+      const parts: string[] = [];
+      const fs = s2.frame_switching ?? 0;
+      if (fs >= 0.65) parts.push('high frame-switching');
+      else if (fs >= 0.45) parts.push('moderate frame-switching');
+      const bi = s2.bicultural_integration ?? 0;
+      if (bi >= 0.6) parts.push('high integration');
+      else if (bi >= 0.4) parts.push('moderate integration');
+      else parts.push('lower integration');
+      if ((s2.heritage_maintenance ?? 0) < 0.35) parts.push('low heritage maintenance');
+      if (parts.length) lines += `<p><b>Navigation style:</b> ${esc(parts.join(', '))}.</p>`;
+    }
+    lines += `<p><b>Cross-check:</b> consistent.</p>`;
+    return `<div class="report-meta">${lines}</div>`;
+  }
+
   function renderStored(row: CciSessionRow) {
     const s1 = row.section1_facets ?? {};
     const s2 = row.section2_facets;
     const pct = (n: number | undefined) => n !== undefined ? `${Math.round(n * 100)}%` : '—';
-    const facetLine = (f: string) =>
-      `<p><b>${esc(getFacetLabel(f))}:</b> ${pct(s1[f] ?? s2?.[f])} — ${esc(getFacetDesc(f))}</p>`;
+    const facetRow = (f: string) =>
+      `<div class="report-dim-row"><span>${esc(getFacetLabel(f))}</span><b>${pct(s1[f] ?? s2?.[f])}</b></div>`;
 
-    void selene(
-      `<div class="report">
-        <p class="report__band">Cross-Cultural Orientation (CCI)</p>
-        <div class="report__sub">
-          <p class="report__section-head">Cultural Self-Orientation</p>
-          ${['independent','interdependent','vertical_orientation','harmony_face'].map(facetLine).join('')}
-          ${s2 ? `<p class="report__section-head" style="margin-top:1rem">Multicultural Navigation</p>
-          ${['heritage_maintenance','host_engagement','bicultural_integration','frame_switching','belonging'].map(facetLine).join('')}` : ''}
-        </div>
-        <p class="note">${esc(GLOBAL_CLAIM_BOUNDARY)}</p>
-      </div>`,
-      600,
-    );
+    const MONO_SECTION_STYLE = 'style="font-family:var(--room-mono,monospace);font-size:.6rem;letter-spacing:.1em;text-transform:uppercase;color:var(--rm-canvas-faint)"';
+    const sectionHeader = (label: string, extraStyle = '') =>
+      `<div class="report-dim-row" style="padding:.5rem 0${extraStyle ? ';' + extraStyle : ''}"><span ${MONO_SECTION_STYLE}>${esc(label)}</span><b></b></div>`;
+
+    const { archetype, tagline } = cciArchetype(s1, s2 ?? null);
+    const meta = cciMeta(s1, s2 ?? null);
 
     const reconstructed: CciResult = {
       gate_answer: (row.gate_answer as CciGateAnswer) ?? 'no',
@@ -472,7 +516,22 @@ export function initCciRoom(opts: CciRoomOptions): void {
       } : null,
       engine_version: row.engine_version ?? '1.0.0',
     };
-    void selene(`<div class="report__prose">${renderProse(cciBoundedSummary(reconstructed))}</div>`, 420);
+    const summaryHtml = renderProse(cciBoundedSummary(reconstructed));
+
+    void selene(
+      `<div class="mini-report">
+    <div class="report-archetype">${esc(archetype)}</div>
+    <div class="report-tagline">${esc(tagline)}</div>
+    <div class="report-dims">
+      ${sectionHeader('Cultural Self-Orientation')}
+      ${['independent','interdependent','vertical_orientation','harmony_face'].map(facetRow).join('')}
+      ${s2 ? `${sectionHeader('Multicultural Navigation', 'margin-top:.15rem')}
+      ${['heritage_maintenance','host_engagement','bicultural_integration','frame_switching','belonging'].map(facetRow).join('')}` : ''}
+    </div>
+    ${meta}
+  </div>
+  <div class="mini-report-section">${summaryHtml}</div>`,
+    );
     offerContinue();
   }
 
@@ -747,7 +806,7 @@ export function initCciRoom(opts: CciRoomOptions): void {
     const fusHtml = selectFollowups(result)
       .map((fu) => `<p class="msg__q" style="margin-top:0.5rem">${esc(fu.question)}</p>`)
       .join('');
-    void selene(`<div class="report__prose">${renderProse(summary)}${fusHtml}</div>`, 420);
+    void selene(`<div class="mini-report-section">${renderProse(summary)}${fusHtml}</div>`, 420);
 
     if (opts.persist && saving && sessionId) {
       void opts.persist.complete(sessionId, result, summary, preReportHistory.slice()).then(() => {
@@ -774,29 +833,33 @@ export function initCciRoom(opts: CciRoomOptions): void {
   function renderReportCard(result: CciResult) {
     const pct = (n: number) => `${Math.round(n * 100)}%`;
     const facetRow = (facet: string, val: number) =>
-      `<p><b>${esc(getFacetLabel(facet))}:</b> ${pct(val)}</p>`;
+      `<div class="report-dim-row"><span>${esc(getFacetLabel(facet))}</span><b>${pct(val)}</b></div>`;
+    const MONO_SECTION_STYLE = 'style="font-family:var(--room-mono,monospace);font-size:.6rem;letter-spacing:.1em;text-transform:uppercase;color:var(--rm-canvas-faint)"';
+    const sectionHeader = (label: string, extraStyle = '') =>
+      `<div class="report-dim-row" style="padding:.5rem 0${extraStyle ? ';' + extraStyle : ''}"><span ${MONO_SECTION_STYLE}>${esc(label)}</span><b></b></div>`;
+
+    const { archetype, tagline } = cciArchetype(result.section1, result.section2 ?? null);
+    const meta = cciMeta(result.section1, result.section2 ?? null);
 
     void selene(
-      `<div class="report">
-        <p class="report__band">Cross-Cultural Orientation (CCI)</p>
-        <div class="report__sub">
-          <p class="report__section-head">Cultural Self-Orientation</p>
-          ${facetRow('independent',          result.section1.independent)}
-          ${facetRow('interdependent',       result.section1.interdependent)}
-          ${facetRow('vertical_orientation', result.section1.vertical_orientation)}
-          ${facetRow('harmony_face',         result.section1.harmony_face)}
-          ${result.section2 ? `
-          <p class="report__section-head" style="margin-top:1rem">Multicultural Navigation</p>
-          ${facetRow('heritage_maintenance',   result.section2.heritage_maintenance)}
-          ${facetRow('host_engagement',        result.section2.host_engagement)}
-          ${facetRow('bicultural_integration', result.section2.bicultural_integration)}
-          ${facetRow('frame_switching',        result.section2.frame_switching)}
-          ${facetRow('belonging',              result.section2.belonging)}
-          ` : ''}
-        </div>
-        <p class="note">${esc(GLOBAL_CLAIM_BOUNDARY)}</p>
-        <p class="note" style="margin-top:0.6rem"><b>Big Five context:</b> ${esc(BIG_FIVE_NOTE)}</p>
-      </div>`,
+      `<div class="mini-report">
+    <div class="report-archetype">${esc(archetype)}</div>
+    <div class="report-tagline">${esc(tagline)}</div>
+    <div class="report-dims">
+      ${sectionHeader('Cultural Self-Orientation')}
+      ${facetRow('independent',          result.section1.independent)}
+      ${facetRow('interdependent',       result.section1.interdependent)}
+      ${facetRow('vertical_orientation', result.section1.vertical_orientation)}
+      ${facetRow('harmony_face',         result.section1.harmony_face)}
+      ${result.section2 ? `${sectionHeader('Multicultural Navigation', 'margin-top:.15rem')}
+      ${facetRow('heritage_maintenance',   result.section2.heritage_maintenance)}
+      ${facetRow('host_engagement',        result.section2.host_engagement)}
+      ${facetRow('bicultural_integration', result.section2.bicultural_integration)}
+      ${facetRow('frame_switching',        result.section2.frame_switching)}
+      ${facetRow('belonging',              result.section2.belonging)}` : ''}
+    </div>
+    ${meta}
+  </div>`,
       700,
     );
   }

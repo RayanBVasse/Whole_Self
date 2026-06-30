@@ -42,6 +42,7 @@ import {
   btiBoundedSummary,
   selectFollowups,
   getDimLabel,
+  getDimGift,
   getFacetLabel,
   deriveMotifs,
   getBlendNote,
@@ -528,7 +529,6 @@ export function initBtiRoom(opts: BtiRoomOptions): void {
 
   function renderStored(row: Record<string, unknown>) {
     const scores = (row.phase1_scores as Record<string, number>) ?? {};
-    const notTypes = getReportFramingEntry();
 
     const phase1: Phase1Scores = {
       category:   scores.category   ?? 0,
@@ -553,39 +553,42 @@ export function initBtiRoom(opts: BtiRoomOptions): void {
     const dimOrder = ['category', 'relational', 'exchange', 'autonomous'] as const;
     const barsHtml = dimOrder.map((d) => {
       const w = Math.round(phase1[d] * 100);
-      return `<div style="display:grid;grid-template-columns:6.5rem 1fr 2.8rem;gap:0.18rem 0.5rem;align-items:center;margin:0.25rem 0">
-        <span style="font-size:0.88em">${esc(getDimLabel(d))}</span>
-        <div style="background:var(--report-bar-bg,rgba(0,0,0,0.10));border-radius:3px;height:8px;overflow:hidden">
-          <div style="background:var(--accent,#5b6af5);border-radius:3px;height:8px;width:${w}%"></div>
-        </div>
-        <span style="font-size:0.82em;text-align:right;color:var(--text-2,#666)">${w}%</span>
-      </div>`;
+      return `<div class="report-bar-row">
+    <span class="report-bar-name">${esc(getDimLabel(d))}</span>
+    <div class="report-bar-track"><div class="report-bar-fill" style="width:${w}%"></div></div>
+    <span class="report-bar-pct">${w}%</span>
+  </div>`;
     }).join('');
 
     const { motifs, fallback, topDimension } = deriveMotifs(phase1);
-    let motifHtml = '';
+    let archetypeHtml: string;
+    let metaLines: string;
     if (!fallback) {
-      const labels = motifs.map((m) => `${m.motifLabel} (${m.strength})`).join(' · ');
-      motifHtml = `<p style="margin-top:0.5rem"><b>Configuration: ${esc(labels)}</b></p>`;
+      const top = motifs[0];
+      archetypeHtml =
+        `<div class="report-archetype">${esc(top.motifLabel)}</div>` +
+        `<div class="report-tagline">${top.strength === 'strong' ? 'Strong lean' : 'Leans'} · ${Math.round(top.score * 100)}%</div>` +
+        `<div class="report-tagline">${esc(getDimGift(top.dimension))}</div>`;
+      const labels = motifs.map((m) => `${m.motifLabel} (${m.strength}, ${Math.round(m.score * 100)}%)`).join(' · ');
+      metaLines = `<p><b>Configuration:</b> ${esc(labels)}.</p>`;
       if (motifs.length === 2) {
         const blend = getBlendNote(motifs[0].dimension, motifs[1].dimension);
-        if (blend) motifHtml += `<p class="note" style="margin-top:0.25rem">${esc(blend)}</p>`;
+        if (blend) metaLines += `<p class="note">${esc(blend)}</p>`;
       }
     } else {
-      motifHtml = `<p style="margin-top:0.5rem" class="note">Mixed profile — no single configuration threshold reached. Closest lean: ${esc(getDimLabel(topDimension))}.</p>`;
+      archetypeHtml =
+        `<div class="report-archetype">Mixed profile</div>` +
+        `<div class="report-tagline">Closest lean: ${esc(getDimLabel(topDimension))}</div>`;
+      metaLines = `<p>No dimension reached the 0.60 threshold — the profile is balanced or contextual.</p>`;
     }
 
     void selene(
-      `<div class="report">
-        <p class="report__band">Beyond Tribes (BTI)</p>
-        ${notTypes ? `<p class="note" style="margin-bottom:0.6rem">${esc(notTypes.short)}</p>` : ''}
-        <div class="report__sub">
-          <p class="report__section-head"><b>Belonging dimensions</b></p>
-          ${barsHtml}
-          ${motifHtml}
-        </div>
-        <p class="note">${esc(GLOBAL_CLAIM_BOUNDARY)}</p>
-      </div>${summaryHtml}`,
+      `<div class="mini-report">
+    ${archetypeHtml}
+    <div class="report-bar-group">${barsHtml}</div>
+    <div class="report-meta">${metaLines}</div>
+  </div>
+  <div class="mini-report-section">${summaryHtml}</div>`,
       600,
     );
     offerContinue();
@@ -1334,7 +1337,7 @@ export function initBtiRoom(opts: BtiRoomOptions): void {
     renderReportCard(result);
 
     const summary = btiBoundedSummary(result);
-    void selene(renderProse(summary), 420);
+    void selene(`<div class="mini-report-section">${renderProse(summary)}</div>`, 420);
 
     for (const fu of selectFollowups(result)) {
       void selene(`<p class="msg__q">${esc(fu.question)}</p>`, 400);
@@ -1367,55 +1370,50 @@ export function initBtiRoom(opts: BtiRoomOptions): void {
   }
 
   function renderReportCard(result: BtiResult) {
-    const { phase1: p1, phase2_top, mode } = result;
-    const notTypes = getReportFramingEntry();
+    const { phase1: p1, phase2_top } = result;
 
     const dimOrder = ['category', 'relational', 'exchange', 'autonomous'] as const;
     const barsHtml = dimOrder.map((d) => {
       const w = Math.round(p1[d] * 100);
-      return `<div style="display:grid;grid-template-columns:6.5rem 1fr 2.8rem;gap:0.18rem 0.5rem;align-items:center;margin:0.25rem 0">
-        <span style="font-size:0.88em">${esc(getDimLabel(d))}</span>
-        <div style="background:var(--report-bar-bg,rgba(0,0,0,0.10));border-radius:3px;height:8px;overflow:hidden">
-          <div style="background:var(--accent,#5b6af5);border-radius:3px;height:8px;width:${w}%"></div>
-        </div>
-        <span style="font-size:0.82em;text-align:right;color:var(--text-2,#666)">${w}%</span>
-      </div>`;
+      return `<div class="report-bar-row">
+    <span class="report-bar-name">${esc(getDimLabel(d))}</span>
+    <div class="report-bar-track"><div class="report-bar-fill" style="width:${w}%"></div></div>
+    <span class="report-bar-pct">${w}%</span>
+  </div>`;
     }).join('');
 
     const { motifs, fallback, topDimension } = deriveMotifs(p1);
-    let motifHtml = '';
+    let archetypeHtml: string;
+    let metaLines: string;
     if (!fallback) {
-      const labels = motifs.map((m) => `${m.motifLabel} (${m.strength})`).join(' · ');
-      motifHtml = `<p style="margin-top:0.5rem"><b>Configuration: ${esc(labels)}</b></p>`;
+      const top = motifs[0];
+      archetypeHtml =
+        `<div class="report-archetype">${esc(top.motifLabel)}</div>` +
+        `<div class="report-tagline">${top.strength === 'strong' ? 'Strong lean' : 'Leans'} · ${Math.round(top.score * 100)}%</div>` +
+        `<div class="report-tagline">${esc(getDimGift(top.dimension))}</div>`;
+      const labels = motifs.map((m) => `${m.motifLabel} (${m.strength}, ${Math.round(m.score * 100)}%)`).join(' · ');
+      metaLines = `<p><b>Configuration:</b> ${esc(labels)}.</p>`;
       if (motifs.length === 2) {
         const blend = getBlendNote(motifs[0].dimension, motifs[1].dimension);
-        if (blend) motifHtml += `<p class="note" style="margin-top:0.25rem">${esc(blend)}</p>`;
+        if (blend) metaLines += `<p class="note">${esc(blend)}</p>`;
+      }
+      if (phase2_top && phase2_top.length > 0) {
+        const mech = phase2_top.map((m) => getFacetLabel(m.facet)).join(', ');
+        metaLines += `<p><b>How you bond:</b> ${esc(mech)}.</p>`;
       }
     } else {
-      motifHtml = `<p style="margin-top:0.5rem" class="note">Mixed profile — no single configuration threshold reached. Closest lean: ${esc(getDimLabel(topDimension))}.</p>`;
+      archetypeHtml =
+        `<div class="report-archetype">Mixed profile</div>` +
+        `<div class="report-tagline">Closest lean: ${esc(getDimLabel(topDimension))}</div>`;
+      metaLines = `<p>No dimension reached the 0.60 threshold — the profile is balanced or contextual.</p>`;
     }
 
-    const mechanismsHtml =
-      phase2_top && phase2_top.length > 0
-        ? `<div class="report__sub" style="margin-top:0.75rem">
-             <p class="report__section-head"><b>How you bond — strongest channels</b></p>
-             ${phase2_top.map((m) => `<p><b>${esc(getFacetLabel(m.facet))}</b></p>`).join('')}
-           </div>`
-        : '';
-
     void selene(
-      `<div class="report">
-        <p class="report__band">Beyond Tribes (BTI) — ${mode === 'complete' ? 'Complete' : 'Quick'}</p>
-        ${notTypes ? `<p class="note" style="margin-bottom:0.6rem">${esc(notTypes.short)}</p>` : ''}
-        <div class="report__sub">
-          <p class="report__section-head"><b>Belonging dimensions</b></p>
-          ${barsHtml}
-          ${motifHtml}
-        </div>
-        ${mechanismsHtml}
-        <p class="note">${esc(GLOBAL_CLAIM_BOUNDARY)}</p>
-        <p class="note" style="margin-top:0.6rem"><b>Big Five context:</b> ${esc(BIG_FIVE_NOTE)}</p>
-      </div>`,
+      `<div class="mini-report">
+    ${archetypeHtml}
+    <div class="report-bar-group">${barsHtml}</div>
+    <div class="report-meta">${metaLines}</div>
+  </div>`,
       700,
     );
   }
