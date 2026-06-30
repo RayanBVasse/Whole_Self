@@ -32,6 +32,7 @@ export interface PfiSessionRow {
   contexts: PfiContextEntry[] | null;
   bounded_summary: string | null;
   engine_version: string | null;
+  pre_report_chat: Array<{ role: 'user' | 'selene'; text: string }> | null;
 }
 
 export interface PfiPersistenceAdapter {
@@ -48,11 +49,12 @@ export interface PfiPersistenceAdapter {
     sessionId: string,
     result: PfiResult,
     boundedSummary: string,
+    preReportChat?: Array<{ role: 'user' | 'selene'; text: string }>,
   ): Promise<void>;
 }
 
 const SESSION_COLUMNS =
-  'id, status, last_active_at, resume_ref, phase1_facets, pfi_indices, contexts, bounded_summary, engine_version';
+  'id, status, last_active_at, resume_ref, phase1_facets, pfi_indices, contexts, bounded_summary, engine_version, pre_report_chat';
 
 export function createPfiPersistence(
   supabase: SupabaseClient,
@@ -143,7 +145,7 @@ export function createPfiPersistence(
         if (error) throw error;
       }),
 
-    complete: (sessionId, result, boundedSummary) =>
+    complete: (sessionId, result, boundedSummary, preReportChat) =>
       guard(undefined, async () => {
         const { error } = await supabase
           .from('pfi_sessions')
@@ -156,6 +158,7 @@ export function createPfiPersistence(
             contexts: result.contexts,
             bounded_summary: boundedSummary,
             engine_version: result.engine_version,
+            pre_report_chat: preReportChat ?? null,
           })
           .eq('id', sessionId)
           .eq('user_id', userId);

@@ -45,6 +45,9 @@ export interface PriSessionRow {
   diverge_narrative: Record<string, unknown> | null;
   bounded_summary: string | null;
   engine_version: string | null;
+  mcadams_answers: Record<string, string> | null;
+  reflection_narrative: string | null;
+  pre_report_chat: Array<{ role: 'user' | 'selene'; text: string }> | null;
 }
 
 export interface PriPersistenceAdapter {
@@ -71,11 +74,14 @@ export interface PriPersistenceAdapter {
     divergeReflection: Record<string, unknown> | null,
     divergeNarrative: Record<string, unknown> | null,
     boundedSummary: string,
+    mcadamsAnswers?: Record<string, string>,
+    reflectionNarrative?: string,
+    preReportChat?: Array<{ role: 'user' | 'selene'; text: string }>,
   ): Promise<void>;
 }
 
 const SESSION_COLUMNS =
-  'id, status, last_active_at, resume_ref, richness, curiosity, reflection, narrative_identity, composite, richness_band, curiosity_band, reflection_band, narrative_band, curiosity_subdims, reflection_subdims, arc_result, diverge_reflection, diverge_narrative, bounded_summary, engine_version';
+  'id, status, last_active_at, resume_ref, richness, curiosity, reflection, narrative_identity, composite, richness_band, curiosity_band, reflection_band, narrative_band, curiosity_subdims, reflection_subdims, arc_result, diverge_reflection, diverge_narrative, bounded_summary, engine_version, mcadams_answers, reflection_narrative, pre_report_chat';
 
 export function createPriPersistence(
   supabase: SupabaseClient,
@@ -160,7 +166,7 @@ export function createPriPersistence(
         if (error) throw error;
       }),
 
-    complete: (sessionId, result, arcResult, divergeReflection, divergeNarrative, boundedSummary) =>
+    complete: (sessionId, result, arcResult, divergeReflection, divergeNarrative, boundedSummary, mcadamsAnswers, reflectionNarrative, preReportChat) =>
       guard(undefined, async () => {
         const { error } = await supabase
           .from('pri_sessions')
@@ -184,6 +190,9 @@ export function createPriPersistence(
             diverge_narrative: divergeNarrative,
             bounded_summary: boundedSummary,
             engine_version: result.engine_version,
+            mcadams_answers: mcadamsAnswers ?? null,
+            reflection_narrative: reflectionNarrative ?? null,
+            pre_report_chat: preReportChat ?? null,
           })
           .eq('id', sessionId)
           .eq('user_id', userId);

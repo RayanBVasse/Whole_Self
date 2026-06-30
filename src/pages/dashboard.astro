@@ -69,6 +69,14 @@ const dimensions: Dim[] = [
             )}
           </article>
         ))}
+
+        <!-- 6th card: Whole Self report (active only when all 5 reflected) -->
+        <article class="card dim-card report-card" id="report-card">
+          <h2 class="card__title" style="margin-top:0.2rem">Your Whole Self report</h2>
+          <p class="card__body">All five lenses assembled into one downloadable reflection — with the science behind each reading and a cross-check of your own answers against each other.</p>
+          <p class="dim-status">Status: <span id="report-progress">Waiting for reflections…</span></p>
+          <button id="report-btn" class="btn primary dim-cta" type="button" disabled>Write my full report →</button>
+        </article>
       </div>
 
       <p class="dash-foot">
@@ -87,6 +95,22 @@ const dimensions: Dim[] = [
   const mainEl = $('dash-main')!;
   const emailEl = $('dash-email')!;
   const signoutEl = $('dash-signout')!;
+
+  // ── Report gate: all 5 modules at status='reflected' ──────────────────────
+  const reflectedModules = new Set<string>();
+  function markReflected(code: string) {
+    reflectedModules.add(code);
+    const n = reflectedModules.size;
+    const progressEl = document.getElementById('report-progress');
+    const btn = document.getElementById('report-btn') as HTMLButtonElement | null;
+    if (!progressEl || !btn) return;
+    if (n >= 5) {
+      progressEl.textContent = 'All 5 reflections complete';
+      btn.disabled = false;
+    } else {
+      progressEl.textContent = `${n} of 5 reflections complete`;
+    }
+  }
 
   function toLogin() {
     window.location.replace('/login?next=/dashboard');
@@ -110,6 +134,46 @@ const dimensions: Dim[] = [
       void loadCciStatus(data.session.user.id);
       void loadPfiStatus(data.session.user.id);
       void loadBtiStatus(data.session.user.id);
+
+      // Report button handler
+      document.getElementById('report-btn')?.addEventListener('click', async () => {
+        const btn = document.getElementById('report-btn') as HTMLButtonElement | null;
+        if (!btn || btn.disabled) return;
+        const originalLabel = btn.textContent ?? '';
+        btn.disabled = true;
+        btn.textContent = 'Generating…';
+        try {
+          const { data: s } = await supabase!.auth.getSession();
+          if (!s.session) { btn.disabled = false; btn.textContent = originalLabel; return; }
+          const resp = await fetch('/api/report/build', {
+            method: 'POST',
+            headers: { Authorization: `Bearer ${s.session.access_token}` },
+          });
+          if (!resp.ok) {
+            const err = (await resp.json().catch(() => ({}))).error ?? 'error';
+            alert(`Could not generate report (${err}). Please try again.`);
+            btn.disabled = false;
+            btn.textContent = originalLabel;
+            return;
+          }
+          const { html } = (await resp.json()) as { html: string; cached: boolean };
+          const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = 'whole-self-reflection.html';
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          URL.revokeObjectURL(url);
+          btn.disabled = false;
+          btn.textContent = 'Download again →';
+        } catch {
+          btn.disabled = false;
+          btn.textContent = originalLabel;
+          alert('Something went wrong. Please try again.');
+        }
+      });
     })();
 
     supabase.auth.onAuthStateChange((_event, session) => {
@@ -143,6 +207,7 @@ const dimensions: Dim[] = [
             : ' · ' + when.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
           const comp = row.composite ? ` — ${Math.round(row.composite * 100)}%` : '';
           el.textContent = `Reflection saved${comp}${date}`;
+          markReflected('PRI');
         }
       } catch {
         /* leave "Not started" */
@@ -174,6 +239,7 @@ const dimensions: Dim[] = [
             ? ''
             : ' · ' + when.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
           el.textContent = `Reflection saved${date}`;
+          markReflected('PFI');
         }
       } catch {
         /* leave "Not started" */
@@ -202,6 +268,7 @@ const dimensions: Dim[] = [
             ? ''
             : ' · ' + when.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
           el.textContent = `Reflection saved${date}`;
+          markReflected('CCI');
         }
       } catch {
         /* leave "Not started" */
@@ -243,6 +310,7 @@ const dimensions: Dim[] = [
             ? ''
             : ' · ' + when.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
           el.textContent = `Reflection saved${date}`;
+          markReflected('BTI');
         }
       } catch {
         /* leave "Not started" */
@@ -280,6 +348,7 @@ const dimensions: Dim[] = [
             ? ''
             : ' · ' + when.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
           el.textContent = `Reflection saved${row.band ? ` — ${row.band}` : ''}${date}`;
+          markReflected('STI');
         }
       } catch {
         /* leave "Not started" */
@@ -353,6 +422,12 @@ const dimensions: Dim[] = [
   }
   .dim-cta { margin-top: auto; align-self: flex-start; }
   .dim-cta:disabled { opacity: 0.5; cursor: not-allowed; }
+
+  .report-card {
+    border: 1px solid var(--ochre);
+    outline: none;
+  }
+  .report-card .card__title { color: var(--ochre); }
 
   .dash-foot {
     font-family: var(--mono);

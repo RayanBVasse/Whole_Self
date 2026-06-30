@@ -750,7 +750,7 @@ export function initCciRoom(opts: CciRoomOptions): void {
     void selene(`<div class="report__prose">${renderProse(summary)}${fusHtml}</div>`, 420);
 
     if (opts.persist && saving && sessionId) {
-      void opts.persist.complete(sessionId, result, summary).then(() => {
+      void opts.persist.complete(sessionId, result, summary, preReportHistory.slice()).then(() => {
         if (opts.persist!.available) {
           setSessionNote('Reflection saved to your account.');
           setProgress('Complete', 'Reflection saved');

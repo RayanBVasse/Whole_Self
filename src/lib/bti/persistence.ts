@@ -60,6 +60,8 @@ export interface BtiSessionRow {
   phase4_ratings: BtiDomainRating[] | null;
   bounded_summary: string | null;
   engine_version: string | null;
+  session_facts: BtiSessionFact[] | null;
+  pre_report_chat: Array<{ role: 'user' | 'selene'; text: string }> | null;
 }
 
 export interface BtiPersistenceAdapter {
@@ -69,11 +71,17 @@ export interface BtiPersistenceAdapter {
   getLatestSession(): Promise<BtiSessionRow | null>;
   startSession(): Promise<string | null>;
   saveProgress(sessionId: string, ref: BtiResumeRef): Promise<void>;
-  complete(sessionId: string, result: BtiResult, boundedSummary: string): Promise<void>;
+  complete(
+    sessionId: string,
+    result: BtiResult,
+    boundedSummary: string,
+    sessionFacts?: BtiSessionFact[],
+    preReportChat?: Array<{ role: 'user' | 'selene'; text: string }>,
+  ): Promise<void>;
 }
 
 const SESSION_COLUMNS =
-  'id, status, last_active_at, mode, resume_ref, phase1_scores, phase2_top, phase3_summary, phase4_ratings, bounded_summary, engine_version';
+  'id, status, last_active_at, mode, resume_ref, phase1_scores, phase2_top, phase3_summary, phase4_ratings, bounded_summary, engine_version, session_facts, pre_report_chat';
 
 const INITIAL_REF: BtiResumeRef = {
   mode: null,
@@ -168,7 +176,7 @@ export function createBtiPersistence(
         if (error) throw error;
       }),
 
-    complete: (sessionId, result, boundedSummary) =>
+    complete: (sessionId, result, boundedSummary, sessionFacts, preReportChat) =>
       guard(undefined, async () => {
         const { error } = await supabase
           .from('bti_sessions')
@@ -185,6 +193,8 @@ export function createBtiPersistence(
             phase4_ratings: result.phase4,
             bounded_summary: boundedSummary,
             engine_version: result.engine_version,
+            session_facts: sessionFacts ?? null,
+            pre_report_chat: preReportChat ?? null,
           })
           .eq('id', sessionId)
           .eq('user_id', userId);

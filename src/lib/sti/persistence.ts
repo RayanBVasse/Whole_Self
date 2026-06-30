@@ -49,6 +49,8 @@ export interface SessionRow {
   cross_validation: Record<string, unknown> | null;
   bounded_summary: string | null;
   followups: Array<{ question: string }> | null;
+  followup_answers: string[] | null;
+  pre_report_chat: Array<{ role: 'user' | 'selene'; text: string }> | null;
 }
 
 export interface PersistenceAdapter {
@@ -65,14 +67,21 @@ export interface PersistenceAdapter {
     idx: number,
     extra?: Omit<StiResumeRef, 'idx' | 'answers'>,
   ): Promise<void>;
-  complete(sessionId: string, answers: Answers, result: EngineResult, narrative: string): Promise<void>;
+  complete(
+    sessionId: string,
+    answers: Answers,
+    result: EngineResult,
+    narrative: string,
+    followupAnswers?: string[],
+    preReportChat?: Array<{ role: 'user' | 'selene'; text: string }>,
+  ): Promise<void>;
   /** Lock the session as mini-report complete: sets status → intake_complete,
    *  clears resume_ref, stores scores + LLM prose in bounded_summary. */
   completeMini(sessionId: string, result: EngineResult, miniReportText: string): Promise<void>;
 }
 
 const SESSION_COLUMNS =
-  'id, status, last_active_at, resume_ref, composite, band, capacities, variety, selfreg, cross_validation, bounded_summary, followups';
+  'id, status, last_active_at, resume_ref, composite, band, capacities, variety, selfreg, cross_validation, bounded_summary, followups, followup_answers, pre_report_chat';
 
 export function createSupabasePersistence(
   supabase: SupabaseClient,
@@ -158,7 +167,7 @@ export function createSupabasePersistence(
         if (error) throw error;
       }),
 
-    complete: (sessionId, answers, result, narrative) =>
+    complete: (sessionId, answers, result, narrative, followupAnswers, preReportChat) =>
       guard(undefined, async () => {
         const q = result.questionnaire;
         const { error } = await supabase
@@ -176,6 +185,8 @@ export function createSupabasePersistence(
             cross_validation: result.cross_validation,
             bounded_summary: result.bounded_summary,
             followups: result.followups,
+            followup_answers: followupAnswers ?? null,
+            pre_report_chat: preReportChat ?? null,
           })
           .eq('id', sessionId)
           .eq('user_id', userId);

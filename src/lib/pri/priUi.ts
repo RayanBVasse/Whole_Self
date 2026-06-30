@@ -942,6 +942,9 @@ export function initPriRoom(opts: PriRoomOptions): void {
         divergeReflection as Record<string, unknown> | null,
         divergeNarrative as Record<string, unknown> | null,
         summary,
+        { ...mcadamsTexts },
+        priReflectionNarrative || undefined,
+        preReportHistory.slice(),
       ).then(() => {
         if (opts.persist!.available) {
           setSessionNote('Reflection saved to your account.');

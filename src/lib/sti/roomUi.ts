@@ -751,7 +751,11 @@ export function initRoom(opts: RoomOptions): void {
 
   function persistComplete(result: EngineResult, narrative: string) {
     if (saving && opts.persist && sessionId) {
-      void opts.persist.complete(sessionId, answers, result, narrative).then(() => {
+      void opts.persist.complete(
+        sessionId, answers, result, narrative,
+        resumeData.followup_answers,
+        preReportHistory.slice(),
+      ).then(() => {
         if (opts.persist!.available) {
           setSessionNote('Reflection saved to your account.');
           setProgress('Complete', 'Reflection saved');

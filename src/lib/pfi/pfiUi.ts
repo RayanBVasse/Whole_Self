@@ -979,7 +979,7 @@ export function initPfiRoom(opts: PfiRoomOptions): void {
     renderReportCard(result, proseHtml);
 
     if (opts.persist && saving && sessionId) {
-      void opts.persist.complete(sessionId, result, summary).then(() => {
+      void opts.persist.complete(sessionId, result, summary, preReportHistory.slice()).then(() => {
         if (opts.persist!.available) {
           setSessionNote('Reflection saved to your account.');
           setProgress('Complete', 'Reflection saved');

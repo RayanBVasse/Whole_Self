@@ -1341,7 +1341,11 @@ export function initBtiRoom(opts: BtiRoomOptions): void {
     }
 
     if (opts.persist && saving && sessionId) {
-      void opts.persist.complete(sessionId, result, summary).then(() => {
+      void opts.persist.complete(
+        sessionId, result, summary,
+        sessionFacts.filter((f) => f.personal),
+        preReportHistory.slice(),
+      ).then(() => {
         if (opts.persist!.available) {
           setSessionNote('Reflection saved to your account.');
           setProgress('Complete', 'Reflection saved');
