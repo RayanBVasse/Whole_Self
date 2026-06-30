@@ -52,9 +52,9 @@ const dimensions: Dim[] = [
       </div>
 
       <!-- Dimension entry points -->
-      <div class="grid grid--3 dash-grid">
+      <div class="grid grid--3 dash-grid opt-a">
         {dimensions.map((d) => (
-          <article class={`card dim-card ${d.state === 'locked' ? 'dim-card--locked' : ''}`} data-dim={d.code}>
+          <article class={`card dim-card card-${d.code.toLowerCase()} ${d.state === 'locked' ? 'dim-card--locked' : ''}`} data-dim={d.code}>
             <p class="card__eyebrow">
               {d.code}
               {d.state === 'free' ? <span class="dim-tag dim-tag--free">Free</span> : <span class="dim-tag dim-tag--locked">Locked</span>}
@@ -71,7 +71,7 @@ const dimensions: Dim[] = [
         ))}
 
         <!-- 6th card: Whole Self report (active only when all 5 reflected) -->
-        <article class="card dim-card report-card" id="report-card">
+        <article class="card dim-card report-card card-rpt" id="report-card">
           <h2 class="card__title" style="margin-top:0.2rem">Your Whole Self report</h2>
           <p class="card__body">All five lenses assembled into one downloadable reflection — with the science behind each reading and a cross-check of your own answers against each other.</p>
           <p class="dim-status">Status: <span id="report-progress">Waiting for reflections…</span></p>
@@ -358,6 +358,23 @@ const dimensions: Dim[] = [
 </script>
 
 <style>
+  :root {
+    --sti-bg: #2C3446;
+    --pri-bg: #252033;
+    --pfi-bg: #2C273C;
+    --cci-bg: #222D2B;
+    --bti-bg: #2D2620;
+    --rpt-bg: #3A4460;
+    --accD: #EFC07E;
+  }
+
+  .opt-a .card-sti { background: var(--sti-bg); }
+  .opt-a .card-pri { background: var(--pri-bg); }
+  .opt-a .card-pfi { background: var(--pfi-bg); }
+  .opt-a .card-cci { background: var(--cci-bg); }
+  .opt-a .card-bti { background: var(--bti-bg); }
+  .opt-a .card-rpt { background: var(--rpt-bg); }
+
   .dash {
     max-width: var(--max);
     padding: clamp(2.5rem, 6vw, 4.5rem) 1.5rem 4rem;
@@ -427,7 +444,7 @@ const dimensions: Dim[] = [
     border: 1px solid var(--ochre);
     outline: none;
   }
-  .report-card .card__title { color: var(--ochre); }
+  .report-card .card__title { color: var(--accD); }
 
   .dash-foot {
     font-family: var(--mono);
