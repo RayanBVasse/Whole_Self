@@ -595,25 +595,11 @@ export function initRoom(opts: RoomOptions): void {
       lockIntake();
       setProgress('Complete', 'STI complete');
       setReflectionNote('Mini-reflection ready.');
-      addViewReflectionBtn(() => { userSays('View mini-reflection'); clearDock(); awaitingPostChat = true; renderStored(last); });
-      void selene('<p>Welcome back. Your Solitude exploration is complete.</p>');
+      addViewReflectionBtn(() => { userSays('View mini-reflection'); clearDock(); renderStored(last); });
+      void selene("<p>Welcome back. Here's your Solitude reflection — we'll have a few turns to explore what you noticed.</p>", 320);
       clearDock();
-      dockButton('View mini-reflection', () => {
-        userSays('View mini-reflection');
-        clearDock();
-        awaitingPostChat = true;
-        renderStored(last);
-      });
-      const pfi = document.createElement('a');
-      pfi.className = 'dock-btn dock-btn--ghost';
-      pfi.href = '/pfi';
-      pfi.textContent = 'Start PFI exploration';
-      dockEl.appendChild(pfi);
-      const back = document.createElement('a');
-      back.className = 'dock-btn dock-btn--ghost';
-      back.href = '/dashboard';
-      back.textContent = 'Back to dashboard';
-      dockEl.appendChild(back);
+      awaitingPostChat = true;
+      void chain.then(() => renderStored(last));
       return;
     }
 

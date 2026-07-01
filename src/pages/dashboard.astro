@@ -417,7 +417,14 @@ const dimensions: Dim[] = [
   .dash-signout:hover { color: var(--ink); }
 
   .dash-grid { margin: 0 0 2rem; }
-  .dim-card { display: flex; flex-direction: column; }
+  .dim-card {
+    display: flex;
+    flex-direction: column;
+    border: 1px solid var(--line);
+    border-radius: 0.45rem;
+    padding: 1.25rem 1.3rem 1.15rem;
+    transition: background 0.3s, border-color 0.3s;
+  }
   .dim-card--locked { opacity: 0.66; }
   .dim-card__body { flex: 1; }
   .card__eyebrow { display: flex; align-items: center; gap: 0.6rem; }
@@ -437,11 +444,11 @@ const dimensions: Dim[] = [
     padding-top: 0.8rem;
     border-top: 1px solid var(--rule);
   }
-  .dim-cta { margin-top: auto; align-self: flex-start; }
+  .dim-cta { margin-top: auto; align-self: flex-start; border-radius: 0.28rem; }
   .dim-cta:disabled { opacity: 0.5; cursor: not-allowed; }
 
   .report-card {
-    border: 1px solid var(--ochre);
+    border: 1px solid var(--accent);
     outline: none;
   }
   .report-card .card__title { color: var(--accD); }
