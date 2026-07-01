@@ -1,0 +1,375 @@
+---
+/**
+ * /text-lens — "The Text Lens" public sandbox (E2).
+ *
+ * No login, no storage, no Selene. A visitor pastes or loads a sample of
+ * text and gets an instant, deterministic psycholinguistic read-out —
+ * the public trust-demo front-end of Channel 2. Everything computes
+ * client-side in the browser; nothing is sent or logged.
+ *
+ * See HANDOFF_MrCode_TextLens_Sandbox_SPEC.md (+ build addendum) for the
+ * full spec, guardrails, and pinned word-list/sample provenance.
+ */
+import DarkPageLayout from '../layouts/DarkPageLayout.astro';
+import samplesData from '../lib/textlens/samples.json';
+
+const samples = samplesData.samples;
+---
+
+<DarkPageLayout
+  title="The Text Lens — a transparent read of your writing | Whole Self with AI"
+  description="Paste text and see a deterministic, fully-cited psycholinguistic read-out — no AI deciding what your words mean, nothing stored. The public trust-demo for Whole Self with AI's text-analysis layer."
+  pathname="/text-lens"
+>
+  <section class="tl container">
+    <p class="label">The Text Lens</p>
+    <h1 class="tl__h1">A transparent look at the structure of writing</h1>
+    <p class="tl__sub">Everything here is counted by fixed, published rules — no AI deciding what your words mean. Computed in your browser; nothing is stored.</p>
+
+    <div class="tl-tabs" role="tablist">
+      <button class="tl-tab tl-tab--active" data-tab="sample" type="button" role="tab" aria-selected="true">Try a sample</button>
+      <button class="tl-tab" data-tab="own" type="button" role="tab" aria-selected="false">Test your own</button>
+    </div>
+
+    <div class="tl-panel" data-panel="sample">
+      <p class="tl-panel__hint">Load one of four engineered samples — the box populates instantly.</p>
+      <div class="tl-samples">
+        {samples.map((s) => (
+          <button class="tl-sample-btn" data-sample={s.id} type="button">
+            <span class="tl-sample-btn__id">{s.id}</span>
+            <span class="tl-sample-btn__label">{s.label}</span>
+          </button>
+        ))}
+      </div>
+    </div>
+
+    <div class="tl-panel" data-panel="own" hidden>
+      <p class="tl-prompt">Write or paste 200–500 words about a belief you used to hold but have changed your mind about this year. Describe the moment your thinking cracked.</p>
+      <p class="tl-panel__hint tl-panel__hint--ephemeral">Ephemeral: your text is computed in your browser and discarded — never stored or logged.</p>
+    </div>
+
+    <textarea id="tl-input" class="tl-input" rows="10" placeholder="Paste or type text here…" maxlength="6000"></textarea>
+
+    <div class="tl-readiness" id="tl-readiness">
+      <span class="tl-chip" id="tl-chip-words">0 words</span>
+      <span class="tl-chip" id="tl-chip-epistemic">Epistemic markers: —</span>
+      <span class="tl-chip" id="tl-chip-syntax">Sentence variation: —</span>
+    </div>
+
+    <button id="tl-analyze" class="btn btn-p tl-analyze" type="button">Analyze →</button>
+
+    <div class="tl-results" id="tl-results" hidden></div>
+
+    <div class="tl-bridge" id="tl-bridge" hidden>
+      <p>These same markers power the Whole Self lenses — openness and certainty feed the <b>Persona</b> and <b>Belonging</b> lenses; stance-shifts and coherence feed the <b>Inner-Life</b> and <b>Narrative</b> lenses. Want the full, private, five-lens reflection?</p>
+      <a href="/login" class="btn btn-p">Start your Whole Self reflection →</a>
+    </div>
+
+    <p class="tl-version">Word lists v0.1 · Hyland, K. (2005). <i>Metadiscourse: Exploring Interaction in Writing.</i> Continuum · Al-Mosaiwi, M., &amp; Johnstone, T. (2018). <i>Clinical Psychological Science, 6</i>(4). Absolutist words are read here only as a linguistic pattern, never a clinical inference.</p>
+  </section>
+</DarkPageLayout>
+
+<script>
+  import { analyse, readiness, getListMeta, WORDLISTS_VERSION, type TextLensResult } from '../lib/textlens/engine';
+  import samplesData from '../lib/textlens/samples.json';
+
+  const $ = (id: string) => document.getElementById(id);
+  const input = $('tl-input') as HTMLTextAreaElement;
+  const analyzeBtn = $('tl-analyze') as HTMLButtonElement;
+  const resultsEl = $('tl-results')!;
+  const bridgeEl = $('tl-bridge')!;
+  const chipWords = $('tl-chip-words')!;
+  const chipEpistemic = $('tl-chip-epistemic')!;
+  const chipSyntax = $('tl-chip-syntax')!;
+
+  const esc = (s: string) =>
+    s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+  // ── Tabs ───────────────────────────────────────────────────────────────
+  document.querySelectorAll<HTMLButtonElement>('.tl-tab').forEach((tab) => {
+    tab.addEventListener('click', () => {
+      document.querySelectorAll('.tl-tab').forEach((t) => {
+        t.classList.remove('tl-tab--active');
+        t.setAttribute('aria-selected', 'false');
+      });
+      tab.classList.add('tl-tab--active');
+      tab.setAttribute('aria-selected', 'true');
+      const which = tab.dataset.tab;
+      document.querySelectorAll<HTMLElement>('.tl-panel').forEach((p) => {
+        p.hidden = p.dataset.panel !== which;
+      });
+    });
+  });
+
+  // ── Sample buttons ───────────────────────────────────────────────────────
+  document.querySelectorAll<HTMLButtonElement>('.tl-sample-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const sample = samplesData.samples.find((s) => s.id === btn.dataset.sample);
+      if (!sample) return;
+      input.value = sample.text;
+      updateReadiness();
+      input.focus();
+    });
+  });
+
+  // ── Readiness strip (informational only — never blocks Analyze) ─────────
+  function updateReadiness() {
+    const r = readiness(input.value);
+    chipWords.textContent = `${r.words} word${r.words === 1 ? '' : 's'}`;
+    chipEpistemic.textContent = `Epistemic markers: ${r.epistemicDensityLabel}`;
+    chipSyntax.textContent = `Sentence variation: ${r.syntacticVariationLabel}`;
+  }
+  input.addEventListener('input', updateReadiness);
+
+  // ── Tile rendering ───────────────────────────────────────────────────────
+  function pct(d: number, max = 0.15): number {
+    return Math.round(Math.min(d / max, 1) * 100);
+  }
+
+  function termsLine(hits: Record<string, number>, allTerms: string[]): string {
+    const foundLine =
+      Object.keys(hits).length === 0
+        ? `<p class="tl-tile__terms tl-tile__terms--empty">No matches in this text.</p>`
+        : `<p class="tl-tile__terms"><b>Found:</b> ${Object.entries(hits)
+            .sort((a, b) => b[1] - a[1])
+            .map(([term, n]) => `${esc(term)}${n > 1 ? ` ×${n}` : ''}`)
+            .join(', ')}</p>`;
+    return `${foundLine}<p class="tl-tile__all">Full list (${allTerms.length} terms): ${allTerms.map(esc).join(', ')}</p>`;
+  }
+
+  function renderTile1(r: TextLensResult): string {
+    const hedgesMeta = getListMeta('hedges');
+    const boostersMeta = getListMeta('certainty_boosters');
+    const absMeta = getListMeta('absolutist');
+    const leftPct = pct(r.tile1.openness.density);
+    const rightPct = pct(r.tile1.certainty.density);
+    return `
+      <div class="tl-tile">
+        <div class="tl-tile__head">
+          <span class="tl-tile__num">01</span>
+          <h3 class="tl-tile__title">Openness vs. certainty</h3>
+          <span class="tl-tile__lens">→ Persona / Belonging</span>
+        </div>
+        <div class="tl-bar2">
+          <span class="tl-bar2__label tl-bar2__label--left">Hedging / tentative (${r.tile1.openness.count})</span>
+          <div class="tl-bar2__track">
+            <div class="tl-bar2__half tl-bar2__half--left"><div class="tl-bar2__fill tl-bar2__fill--left" style="width:${leftPct}%"></div></div>
+            <div class="tl-bar2__center"></div>
+            <div class="tl-bar2__half tl-bar2__half--right"><div class="tl-bar2__fill tl-bar2__fill--right" style="width:${rightPct}%"></div></div>
+          </div>
+          <span class="tl-bar2__label tl-bar2__label--right">Absolutist / certain (${r.tile1.certainty.count})</span>
+        </div>
+        <p class="tl-tile__plain">Hedging and tentative language (left) versus absolutist and certainty language (right) — the balance between the two shapes how porous or rigid a piece of writing reads.</p>
+        <p class="tl-tile__isnt"><b>What this isn't:</b> This is a language pattern, not a mental state.</p>
+        <details class="tl-tile__src">
+          <summary>What this counts (v${WORDLISTS_VERSION})</summary>
+          <p><b>Hedges</b> — ${esc(hedgesMeta.source)}</p>
+          ${termsLine(r.tile1.openness.hits, hedgesMeta.terms)}
+          <p><b>Certainty boosters</b> — ${esc(boostersMeta.source)}</p>
+          ${termsLine(r.tile1.boostersHits, boostersMeta.terms)}
+          <p><b>Absolutist words</b> — ${esc(absMeta.source)}</p>
+          <p class="tl-tile__caveat">${esc(absMeta.clinical_caveat ?? '')}</p>
+          ${termsLine(r.tile1.absolutistHits, absMeta.terms)}
+        </details>
+      </div>`;
+  }
+
+  function renderTile2(r: TextLensResult): string {
+    const meta = getListMeta('stance_shift');
+    return `
+      <div class="tl-tile">
+        <div class="tl-tile__head">
+          <span class="tl-tile__num">02</span>
+          <h3 class="tl-tile__title">Stance shifts &amp; self-correction</h3>
+          <span class="tl-tile__lens">→ Inner-Life</span>
+        </div>
+        <div class="tl-tile__stat">${r.tile2.count} <span>marker${r.tile2.count === 1 ? '' : 's'}</span></div>
+        <div class="tl-track"><div class="tl-track__fill" style="width:${pct(r.tile2.density)}%"></div></div>
+        <p class="tl-tile__plain">How often the writing pivots, qualifies, or revises itself mid-thought — pauses, contrasts, and moments of "actually, no…".</p>
+        <p class="tl-tile__isnt"><b>What this isn't:</b> A count of revision markers in the writing — not a measure of personal growth or resolve.</p>
+        <details class="tl-tile__src">
+          <summary>What this counts (v${WORDLISTS_VERSION})</summary>
+          <p><b>Stance-shift markers</b> — ${esc(meta.source)}</p>
+          ${termsLine(r.tile2.hits, meta.terms)}
+        </details>
+      </div>`;
+  }
+
+  function renderTile3(r: TextLensResult): string {
+    if (r.tile3.tooShort) {
+      return `
+        <div class="tl-tile">
+          <div class="tl-tile__head">
+            <span class="tl-tile__num">03</span>
+            <h3 class="tl-tile__title">Syntactic variation</h3>
+          </div>
+          <p class="tl-tile__short">Too short to map a trajectory — this needs a few more sentences (currently ${r.tile3.sentenceCount}). Add more text and analyze again.</p>
+          <p class="tl-tile__isnt"><b>What this isn't:</b> A structural proxy, not a quality judgment.</p>
+        </div>`;
+    }
+    const cv = r.tile3.coefficientOfVariation ?? 0;
+    return `
+      <div class="tl-tile">
+        <div class="tl-tile__head">
+          <span class="tl-tile__num">03</span>
+          <h3 class="tl-tile__title">Syntactic variation</h3>
+        </div>
+        <div class="tl-tile__stat">${cv.toFixed(2)} <span>coefficient of variation</span></div>
+        <div class="tl-track"><div class="tl-track__fill" style="width:${pct(cv, 0.8)}%"></div></div>
+        <p class="tl-tile__meta">${r.tile3.sentenceCount} sentences · mean length ${r.tile3.meanLength?.toFixed(1)} words</p>
+        <p class="tl-tile__plain">How much sentence length varies across the piece. Flat, uniform sentences read very differently from a mix of short and long.</p>
+        <p class="tl-tile__isnt"><b>What this isn't:</b> A structural proxy, not a quality judgment.</p>
+      </div>`;
+  }
+
+  function renderTile4(r: TextLensResult): string {
+    const meta = getListMeta('transitions');
+    return `
+      <div class="tl-tile">
+        <div class="tl-tile__head">
+          <span class="tl-tile__num">04</span>
+          <h3 class="tl-tile__title">Transition-phrase density</h3>
+        </div>
+        <div class="tl-tile__stat">${r.tile4.count} <span>connective${r.tile4.count === 1 ? '' : 's'}</span></div>
+        <div class="tl-track"><div class="tl-track__fill" style="width:${pct(r.tile4.density)}%"></div></div>
+        <p class="tl-tile__plain">How dense the writing is with connective boilerplate — "furthermore", "moreover", "in conclusion" — the kind of scaffolding that smooths prose out.</p>
+        <p class="tl-tile__isnt"><b>What this isn't:</b> One signature of flattened prose — NOT an AI detector.</p>
+        <details class="tl-tile__src">
+          <summary>What this counts (v${WORDLISTS_VERSION})</summary>
+          <p><b>Transition / frame markers</b> — ${esc(meta.source)}</p>
+          ${termsLine(r.tile4.hits, meta.terms)}
+        </details>
+      </div>`;
+  }
+
+  analyzeBtn.addEventListener('click', () => {
+    const result = analyse(input.value);
+    resultsEl.innerHTML =
+      renderTile1(result) + renderTile2(result) + renderTile3(result) + renderTile4(result);
+    resultsEl.hidden = false;
+    bridgeEl.hidden = false;
+    resultsEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  });
+</script>
+
+<style>
+  .tl {
+    max-width: 48rem;
+    padding-top: clamp(2.5rem, 6vw, 4.5rem);
+    padding-bottom: 5rem;
+  }
+  .tl__h1 {
+    font-family: var(--serif);
+    font-weight: 300;
+    font-size: clamp(2rem, 5vw, 3rem);
+    line-height: 1.06;
+    margin: 0 0 0.6rem;
+  }
+  .tl__sub { color: var(--ink-faint, var(--muted)); font-size: 1.02rem; margin: 0 0 2rem; line-height: 1.5; }
+
+  .tl-tabs { display: flex; gap: 0.5rem; margin-bottom: 1.2rem; border-bottom: 1px solid var(--line); }
+  .tl-tab {
+    font-family: var(--mono); font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase;
+    background: none; border: none; color: var(--muted); cursor: pointer;
+    padding: 0.7rem 0.2rem; margin-right: 1.2rem; border-bottom: 2px solid transparent;
+  }
+  .tl-tab--active { color: var(--ink); border-bottom-color: var(--accent); }
+
+  .tl-panel__hint { color: var(--muted); font-size: 0.88rem; margin: 0 0 0.9rem; }
+  .tl-panel__hint--ephemeral { font-style: italic; }
+
+  .tl-samples { display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.7rem; margin-bottom: 1.4rem; }
+  @media (max-width: 640px) { .tl-samples { grid-template-columns: 1fr; } }
+  .tl-sample-btn {
+    display: flex; align-items: baseline; gap: 0.6rem;
+    background: var(--bg-alt); border: 1px solid var(--line); border-radius: 6px;
+    padding: 0.8rem 1rem; cursor: pointer; text-align: left; transition: border-color 0.15s, background 0.15s;
+  }
+  .tl-sample-btn:hover { border-color: var(--accent); background: var(--bg-node); }
+  .tl-sample-btn__id {
+    font-family: var(--mono); font-size: 0.72rem; font-weight: 600; color: var(--accent);
+    border: 1px solid var(--accent); border-radius: 50%; width: 1.5rem; height: 1.5rem;
+    display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+  }
+  .tl-sample-btn__label { color: var(--ink); font-size: 0.92rem; }
+
+  .tl-prompt {
+    font-family: var(--serif); font-style: italic; font-size: 1.05rem; color: var(--ink);
+    background: var(--bg-node); border-left: 3px solid var(--accent); border-radius: 4px;
+    padding: 1rem 1.2rem; margin: 0 0 0.7rem; line-height: 1.5;
+  }
+
+  .tl-input {
+    width: 100%; background: var(--bg-alt); border: 1px solid var(--line); border-radius: 6px;
+    color: var(--ink); font-family: var(--sans, inherit); font-size: 0.95rem; line-height: 1.6;
+    padding: 0.9rem 1rem; resize: vertical; margin: 0.4rem 0 0.8rem; box-sizing: border-box;
+  }
+  .tl-input:focus { outline: none; border-color: var(--accent); }
+
+  .tl-readiness { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 1.3rem; }
+  .tl-chip {
+    font-family: var(--mono); font-size: 0.68rem; letter-spacing: 0.03em;
+    color: var(--muted); background: var(--bg-alt); border: 1px solid var(--line);
+    border-radius: 999px; padding: 0.3rem 0.75rem;
+  }
+
+  .tl-analyze { width: fit-content; }
+
+  .tl-results { margin-top: 2.4rem; display: flex; flex-direction: column; gap: 1rem; }
+  .tl-results[hidden], .tl-bridge[hidden] { display: none; }
+
+  .tl-tile {
+    background: var(--bg-alt); border: 1px solid var(--line); border-radius: 8px;
+    padding: 1.2rem 1.3rem 1.1rem;
+  }
+  .tl-tile__head { display: flex; align-items: center; gap: 0.7rem; margin-bottom: 0.8rem; flex-wrap: wrap; }
+  .tl-tile__num { font-family: var(--mono); font-size: 0.68rem; color: var(--accent); }
+  .tl-tile__title { font-family: var(--serif); font-weight: 400; font-size: 1.1rem; color: var(--ink); margin: 0; }
+  .tl-tile__lens { font-family: var(--mono); font-size: 0.62rem; letter-spacing: 0.04em; color: var(--muted); margin-left: auto; }
+
+  .tl-tile__stat { font-family: var(--serif); font-size: 1.8rem; color: var(--ink); margin-bottom: 0.5rem; }
+  .tl-tile__stat span { font-family: var(--sans, inherit); font-size: 0.7rem; letter-spacing: 0.05em; text-transform: uppercase; color: var(--muted); margin-left: 0.5rem; }
+
+  .tl-track { height: 6px; background: var(--line); border-radius: 3px; overflow: hidden; margin-bottom: 0.7rem; }
+  .tl-track__fill { height: 100%; background: var(--accent); border-radius: 3px; }
+
+  .tl-bar2 { display: flex; align-items: center; gap: 0.7rem; margin-bottom: 0.9rem; }
+  .tl-bar2__label { font-size: 0.72rem; color: var(--muted); flex-shrink: 0; width: 8.5rem; }
+  .tl-bar2__label--left { text-align: right; }
+  .tl-bar2__track { flex: 1; display: flex; align-items: center; height: 10px; }
+  .tl-bar2__half { flex: 1; display: flex; height: 100%; }
+  .tl-bar2__half--left { justify-content: flex-end; }
+  .tl-bar2__half--right { justify-content: flex-start; }
+  .tl-bar2__fill { height: 100%; }
+  .tl-bar2__fill--left { background: #7aacdc; border-radius: 4px 0 0 4px; }
+  .tl-bar2__fill--right { background: #e08090; border-radius: 0 4px 4px 0; }
+  .tl-bar2__center { width: 2px; height: 16px; background: var(--ink); flex-shrink: 0; }
+
+  .tl-tile__meta { font-size: 0.82rem; color: var(--muted); margin: -0.3rem 0 0.7rem; }
+  .tl-tile__plain { font-size: 0.92rem; color: var(--ink); line-height: 1.55; margin: 0 0 0.5rem; }
+  .tl-tile__isnt { font-size: 0.85rem; color: var(--muted); line-height: 1.5; margin: 0 0 0.6rem; }
+  .tl-tile__isnt b { color: var(--ink); }
+  .tl-tile__short { font-size: 0.92rem; color: var(--ink); line-height: 1.55; margin: 0 0 0.7rem; font-style: italic; }
+
+  .tl-tile__src { font-size: 0.82rem; color: var(--muted); }
+  .tl-tile__src summary {
+    cursor: pointer; font-family: var(--mono); font-size: 0.66rem; letter-spacing: 0.08em;
+    text-transform: uppercase; color: var(--accent); list-style: none;
+  }
+  .tl-tile__src summary::-webkit-details-marker { display: none; }
+  .tl-tile__src p { margin: 0.6rem 0 0.2rem; line-height: 1.5; }
+  .tl-tile__src p b { color: var(--ink); }
+  .tl-tile__caveat { font-style: italic; }
+  .tl-tile__terms { color: var(--ink); }
+  .tl-tile__terms--empty { font-style: italic; color: var(--muted); }
+  .tl-tile__all { font-size: 0.76rem; word-break: break-word; }
+
+  .tl-bridge {
+    margin-top: 2.2rem; background: var(--bg-node); border: 1px solid var(--accent);
+    border-radius: 8px; padding: 1.3rem 1.5rem; display: flex; flex-direction: column; gap: 1rem;
+  }
+  .tl-bridge p { margin: 0; font-size: 0.98rem; line-height: 1.6; color: var(--ink); }
+  .tl-bridge .btn { width: fit-content; }
+
+  .tl-version { font-size: 0.78rem; color: var(--muted); line-height: 1.6; margin-top: 2.5rem; border-top: 1px solid var(--line); padding-top: 1.2rem; }
+</style>

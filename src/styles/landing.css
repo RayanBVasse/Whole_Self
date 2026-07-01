@@ -312,12 +312,24 @@ img, svg { max-width: 100%; display: block; }
 }
 
 /* ── §03 STEPS ───────────────────────────────────────── */
+.indices-more {
+  font-size: 14px;
+}
+.indices-more a { font-weight: 500; }
+
 .steps-grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   border-top: 1px solid var(--line);
-  padding-bottom: 80px;
+  padding-bottom: 40px;
 }
+.how-more {
+  padding-top: 24px;
+  border-top: 1px solid var(--line);
+  font-size: 14px;
+  color: var(--muted);
+}
+.how-more a { color: var(--accent); font-weight: 500; }
 .step { padding: 28px 28px 28px 0; }
 .step:not(:nth-child(3n+1)) {
   padding-left: 28px;

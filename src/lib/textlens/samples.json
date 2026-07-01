@@ -1,0 +1,33 @@
+{
+  "schema": "textlens_samples",
+  "version": "0.1",
+  "created": "2026-07-01",
+  "_note": "Pinned sample fixtures for the 'Try a sample' tab. A/B/C are the author's engineered contrasts; D is the added 'messy real' sample so the page isn't only clean strawmans. Labels are illustrative of a LINGUISTIC state, never a claim about the writer or about AI-authorship.",
+  "samples": [
+    {
+      "id": "A",
+      "label": "The Rigid Belief",
+      "expected_signature": "High absolutist/booster density; near-zero hedges; near-zero stance-shifts; low syntactic variation.",
+      "text": "There is an absolute, immutable boundary between who we are and what we observe. Identity is not a fluid construct; it is a fixed, architectural fact determined entirely by a person's core values and unyielding principles. I have always maintained that once you allow external variables or synthetic tools to influence your inner monologue, you completely surrender your personal autonomy. There are absolutely no gray areas in this equation. A person either possesses an uncompromised, authentic self or they are entirely hollowed out by the noise of the world. For decades, the foundational rules of human consciousness have remained completely unchanged, and they will never bend to accommodate modern technological trends. To suggest that identity can shift across environments is an objective failure of psychological stability. True mental strength means maintaining a rigid, impenetrable psychological barrier against outside influence. It is an absolute truth: boundaries are meant to protect us, and any blurring of those lines is a definitive sign of structural weakness, nothing more and nothing less. We must never compromise on the core structure of who we are, because the moment we allow our internal architecture to soften, we lose everything that makes us distinct individuals. There is no middle ground, no compromise, and absolutely no exception to this rule."
+    },
+    {
+      "id": "B",
+      "label": "Cognitive Metanoia",
+      "expected_signature": "High hedge density; many stance-shifts/self-corrections; high syntactic variation; rising-then-unresolved arc.",
+      "text": "I used to believe my identity was a static fortress, built with clear, unyielding lines that separated my mind from the world. But lately, as I look closer at how I actually process my daily interactions, that absolute certainty has started to crack. Perhaps the boundaries of the self aren't concrete walls at all; maybe they are more like porous membranes that fluctuate depending on context. I remember a specific moment last month, sitting in complete silence, when I suddenly realized that the internal voice I always assumed was entirely my own actually felt... distributed, catching echoes of external structures. It was a strange, deeply unsettling realization. On reflection, I think I was simply afraid to admit that my inner monologue might be shifting, adapting dynamically to the collaborative digital spaces I inhabit. It feels as though the edges of my personhood are becoming smudged, not necessarily because I am losing myself, but because the rigid framework I used to define 'me' was far too narrow to begin with. It is an uncomfortable, lingering shift in perspective. I find myself constantly pausing, self-correcting mid-thought, wondering if this structural drift is a loss of personal autonomy or, alternatively, a necessary uncompressing of a long-stifled internal architecture. I don't have a definitive answer yet, but the dogmatic definitions I once clung to no longer seem capable of holding the genuine weight of my lived experience."
+    },
+    {
+      "id": "C",
+      "label": "Flattened Prose",
+      "expected_signature": "High transition-phrase density; low semantic variance; flat windowed entropy; few first-person/self-correction markers.",
+      "_label_caveat": "Displayed as 'one signature of flattened, probabilistic prose' — NEVER as an AI-detection verdict.",
+      "text": "In contemporary discussions surrounding digital humanities and human consciousness, it is important to note that the intersection of technology and identity presents a multi-faceted paradigm. Furthermore, as individuals engage with advanced language models on a daily basis, a notable shift in communicative registers often occurs. Moreover, this phenomenon can be characterized as an algorithmic flattening of linguistic diversity, whereby unique stylistic expressions are gradually replaced by highly standardized textual outputs. In conclusion, it is vital to recognize that while artificial intelligence offers unprecedented operational efficiency for content generation, it simultaneously introduces a structural convergence within modern prose. Therefore, researchers must carefully evaluate how these computational frameworks impact the underlying architecture of human expression, ensuring that the evolutionary trajectory of digital literacy balances technological optimization with the preservation of authentic narrative voice. Additionally, it is worth noting that the long-term implications of this text compression remain a subject of intense academic debate across disciplines. Consequently, a comprehensive understanding of register drift requires a balanced analytical framework that takes into account both deterministic semantic markers and the broader probabilistic vectors of machine-assisted communication architectures."
+    },
+    {
+      "id": "D",
+      "label": "Messy Real",
+      "expected_signature": "Moderate on everything — some hedges, one or two stance-shifts, mixed sentence lengths, everyday register. The point: neither strawman-rigid, nor tidy-metanoia, nor machine-smooth. Shows the engine reads ordinary writing without forcing it into a bucket.",
+      "text": "Honestly I don't really know where I land on this. My job's fine, mostly. Some days I like it and some days I sit in the car for ten minutes before I go in, which probably means something, or maybe it just means I'm tired. My manager keeps telling me to 'take ownership' and I nod like that lands, but I'm not sure it does. I kept waiting to feel like a real adult about work and it hasn't happened. I used to think you were supposed to love what you do. Now I think maybe that's a thing people say once they got lucky. But then last week a customer actually thanked me for helping, properly, and I felt good for about an hour, so who knows. I'm not unhappy. I'm not going to quit tomorrow. I just figured that by now the whole thing would feel more decided than it does, and it doesn't, and I'm slowly making peace with that being okay."
+    }
+  ]
+}

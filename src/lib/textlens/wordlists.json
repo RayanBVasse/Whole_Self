@@ -1,0 +1,43 @@
+{
+  "schema": "textlens_wordlists",
+  "version": "0.1",
+  "created": "2026-07-01",
+  "status": "draft — R1-cleared sources; author review before public use",
+  "_guardrail": "These lists power DESCRIPTIVE linguistic tiles only. The absolutist list has clinical provenance (anxiety/depression research); the sandbox reads the LANGUAGE PATTERN, never a mental state. No tile infers diagnosis, ranks the person, or claims AI-authorship.",
+  "_matcher_notes": "Match case-insensitively on word boundaries for single tokens; multiword entries (e.g. 'on reflection', 'in conclusion', 'tend to') require phrase matching. Density = matched tokens / total tokens. Some words appear in more than one list by design; each list is scored independently and attributed to its own source.",
+
+  "tile_mapping": {
+    "tile1_openness_vs_certainty": { "openness_side": "hedges", "certainty_side": ["certainty_boosters", "absolutist"] },
+    "tile2_stance_shift": "stance_shift",
+    "tile4_transitions": "transitions"
+  },
+
+  "lists": {
+    "hedges": {
+      "construct": "Epistemic openness / tentativeness",
+      "source": "Hyland, K. (2005). Metadiscourse: Exploring Interaction in Writing. Continuum. (interactional metadiscourse — hedges), plus common colloquial hedges.",
+      "terms": ["about","almost","apparently","appear","appears","approximately","around","could","doubt","essentially","fairly","feel","feels","felt","frequently","generally","guess","in general","in most cases","in my opinion","in my view","kind of","largely","likely","mainly","may","maybe","might","more or less","mostly","often","on reflection","on the whole","ought","perhaps","possible","possibly","presumably","probable","probably","quite","rather","relatively","roughly","seem","seems","seemed","should","sometimes","somewhat","sort of","suggest","suppose","suspect","tend to","tends to","typically","uncertain","unclear","unlikely","usually","wonder","i think","i guess","i wonder"]
+    },
+    "certainty_boosters": {
+      "construct": "Certainty / emphasis (boosters)",
+      "source": "Hyland, K. (2005). Metadiscourse: Exploring Interaction in Writing. Continuum. (interactional metadiscourse — boosters).",
+      "terms": ["actually","always","certain","certainly","clear","clearly","definitely","evident","evidently","in fact","indeed","must","never","no doubt","obvious","obviously","of course","plainly","surely","truly","undeniably","undoubtedly","without doubt"]
+    },
+    "absolutist": {
+      "construct": "Absolutist language (totality of magnitude/probability)",
+      "source": "Al-Mosaiwi, M., & Johnstone, T. (2018). In an absolute state: Elevated use of absolutist words is a marker specific to anxiety, depression, and suicidal ideation. Clinical Psychological Science, 6(4), 529–542. (published 19-word absolutist dictionary).",
+      "clinical_caveat": "Used here ONLY as a linguistic pattern. The source links absolutism to distress; the sandbox makes no such inference and states so on the tile.",
+      "terms": ["absolutely","all","always","complete","completely","constant","constantly","definitely","entire","ever","every","everyone","everything","full","must","never","nothing","totally","whole"]
+    },
+    "stance_shift": {
+      "construct": "Self-correction / stance revision / contrast",
+      "source": "Author-compiled from contrastive–concessive discourse markers and autobiographical-revision phrasing (grounded in discourse-marker literature; not a single validated list).",
+      "terms": ["but","however","yet","though","although","whereas","on the other hand","then again","on second thought","on reflection","in retrospect","looking back","actually","in fact","i used to","used to think","used to believe","now i","now i realize","now i think","i changed my mind","i realized","i realize","came to see","started to","no longer","i was wrong","that said","turns out"]
+    },
+    "transitions": {
+      "construct": "Interactive connective / framing boilerplate (the 'smoothness' tell)",
+      "source": "Hyland, K. (2005). Metadiscourse: Exploring Interaction in Writing. Continuum. (interactive metadiscourse — transitions/frame markers), additive/resultive subset curated for flattened-prose signal.",
+      "terms": ["furthermore","moreover","in addition","additionally","similarly","likewise","in conclusion","to conclude","in summary","overall","therefore","thus","hence","consequently","as a result","accordingly","notably","it is important to note","it is worth noting","it is vital to","it is crucial to","in contemporary"]
+    }
+  }
+}
