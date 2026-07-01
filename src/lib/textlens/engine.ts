@@ -15,11 +15,19 @@
  */
 
 import wordlists from './wordlists.json';
+import nrcData from './nrc_emolex_v1.json';
 
 type WordList = { construct: string; source: string; clinical_caveat?: string; terms: string[] };
 
 const LISTS = wordlists.lists as Record<'hedges' | 'certainty_boosters' | 'absolutist' | 'stance_shift' | 'transitions', WordList>;
 export const WORDLISTS_VERSION = wordlists.version;
+
+const NRC_WORDS = nrcData.words as Record<string, string[]>;
+const NRC_SPECIFIC = new Set<string>(nrcData.specific_emotions);
+export const NRC_VERSION = nrcData.version;
+export const NRC_SOURCE = nrcData.source;
+export const NRC_LICENSE_NOTE = nrcData.license_note;
+export const NRC_WORD_COUNT = nrcData.word_count;
 
 // ── Tokenizing helpers ───────────────────────────────────────────────────────
 
@@ -61,6 +69,11 @@ function density(count: number, totalWords: number): number {
   return totalWords > 0 ? count / totalWords : 0;
 }
 
+function tokenize(text: string): string[] {
+  const matches = text.match(/[A-Za-z']+/g);
+  return matches ? matches.map((w) => w.toLowerCase()) : [];
+}
+
 // ── Tile results ─────────────────────────────────────────────────────────────
 
 export interface BarSide {
@@ -96,6 +109,17 @@ export interface Tile4Result {
   hits: Record<string, number>;
 }
 
+export interface Tile5Result {
+  hasData: boolean; // false if no NRC-tagged word occurs at all
+  diversity: number; // distinct emotion-tagged words / total words
+  distinctCount: number;
+  specificity: number | null; // specific-emotion occurrences / all emotion-tagged occurrences; null if hasData is false
+  specificOccurrences: number;
+  genericOnlyOccurrences: number;
+  categoryTally: Record<string, number>; // occurrences per specific emotion (anger, joy, ...)
+  matchedWords: Record<string, string[]>; // matched word -> its NRC categories
+}
+
 export interface ReadinessInfo {
   words: number;
   sentences: number;
@@ -110,6 +134,44 @@ export interface TextLensResult {
   tile2: Tile2Result;
   tile3: Tile3Result;
   tile4: Tile4Result;
+  tile5: Tile5Result;
+}
+
+// ── Tile 5 — emotion vocabulary diversity & specificity (NRC EmoLex) ─────────
+
+function analyseEmotionVocab(text: string, totalWords: number): Tile5Result {
+  const tokens = tokenize(text);
+  const distinct = new Set<string>();
+  const matchedWords: Record<string, string[]> = {};
+  const categoryTally: Record<string, number> = {};
+  let specificOccurrences = 0;
+  let genericOnlyOccurrences = 0;
+
+  for (const tok of tokens) {
+    const cats = NRC_WORDS[tok];
+    if (!cats) continue;
+    distinct.add(tok);
+    matchedWords[tok] = cats;
+    const specificCats = cats.filter((c) => NRC_SPECIFIC.has(c));
+    if (specificCats.length > 0) {
+      specificOccurrences++;
+      for (const c of specificCats) categoryTally[c] = (categoryTally[c] ?? 0) + 1;
+    } else {
+      genericOnlyOccurrences++;
+    }
+  }
+
+  const totalTagged = specificOccurrences + genericOnlyOccurrences;
+  return {
+    hasData: totalTagged > 0,
+    diversity: density(distinct.size, totalWords),
+    distinctCount: distinct.size,
+    specificity: totalTagged > 0 ? specificOccurrences / totalTagged : null,
+    specificOccurrences,
+    genericOnlyOccurrences,
+    categoryTally,
+    matchedWords,
+  };
 }
 
 // ── Main analysis ────────────────────────────────────────────────────────────
@@ -162,7 +224,9 @@ export function analyse(text: string): TextLensResult {
     hits: transitions.hits,
   };
 
-  return { words, tile1, tile2, tile3, tile4 };
+  const tile5 = analyseEmotionVocab(text, words);
+
+  return { words, tile1, tile2, tile3, tile4, tile5 };
 }
 
 /** Live, non-blocking readiness info for the strip under the input box. */
@@ -191,4 +255,8 @@ export function readiness(text: string): ReadinessInfo {
 
 export function getListMeta(name: keyof typeof LISTS) {
   return LISTS[name];
+}
+
+export function getNrcMeta() {
+  return { version: NRC_VERSION, source: NRC_SOURCE, licenseNote: NRC_LICENSE_NOTE, wordCount: NRC_WORD_COUNT };
 }

@@ -65,12 +65,12 @@ const samples = samplesData.samples;
       <a href="/login" class="btn btn-p">Start your Whole Self reflection →</a>
     </div>
 
-    <p class="tl-version">Word lists v0.1 · Hyland, K. (2005). <i>Metadiscourse: Exploring Interaction in Writing.</i> Continuum · Al-Mosaiwi, M., &amp; Johnstone, T. (2018). <i>Clinical Psychological Science, 6</i>(4). Absolutist words are read here only as a linguistic pattern, never a clinical inference.</p>
+    <p class="tl-version">Word lists v0.1 · Hyland, K. (2005). <i>Metadiscourse: Exploring Interaction in Writing.</i> Continuum · Al-Mosaiwi, M., &amp; Johnstone, T. (2018). <i>Clinical Psychological Science, 6</i>(4). Absolutist words are read here only as a linguistic pattern, never a clinical inference. Emotion vocabulary tile uses the NRC Word-Emotion Association Lexicon v1 · Mohammad, S. M., &amp; Turney, P. D. (2013). <i>Computational Intelligence, 29</i>(3) — free for research and non-commercial use; this is a free, non-commercial reflective tool.</p>
   </section>
 </DarkPageLayout>
 
 <script>
-  import { analyse, readiness, getListMeta, WORDLISTS_VERSION, type TextLensResult } from '../lib/textlens/engine';
+  import { analyse, readiness, getListMeta, getNrcMeta, WORDLISTS_VERSION, type TextLensResult } from '../lib/textlens/engine';
   import samplesData from '../lib/textlens/samples.json';
 
   const $ = (id: string) => document.getElementById(id);
@@ -242,17 +242,68 @@ const samples = samplesData.samples;
       </div>`;
   }
 
+  function renderTile5(r: TextLensResult): string {
+    const meta = getNrcMeta();
+    const t5 = r.tile5;
+
+    let body: string;
+    if (!t5.hasData) {
+      body = `<p class="tl-tile__short">No words in this text matched the emotion lexicon — try a longer or more feeling-focused passage.</p>`;
+    } else {
+      const specPct = t5.specificity !== null ? Math.round(t5.specificity * 100) : null;
+      const tally = Object.entries(t5.categoryTally)
+        .sort((a, b) => b[1] - a[1])
+        .map(([cat, n]) => `${esc(cat)}${n > 1 ? ` ×${n}` : ''}`)
+        .join(', ');
+      body = `
+        <div class="tl-tile__pair">
+          <div class="tl-tile__pair-item">
+            <div class="tl-tile__stat">${t5.distinctCount} <span>distinct words</span></div>
+            <div class="tl-track"><div class="tl-track__fill" style="width:${pct(t5.diversity, 0.08)}%"></div></div>
+            <p class="tl-tile__meta">Diversity — distinct feeling-words out of ${r.words} words</p>
+          </div>
+          <div class="tl-tile__pair-item">
+            <div class="tl-tile__stat">${specPct}<span>% specific</span></div>
+            <div class="tl-track"><div class="tl-track__fill" style="width:${specPct}%"></div></div>
+            <p class="tl-tile__meta">Specificity — ${t5.specificOccurrences} specific-emotion vs. ${t5.genericOnlyOccurrences} broad positive/negative-only</p>
+          </div>
+        </div>
+        ${tally ? `<p class="tl-tile__meta"><b>Specific emotions found:</b> ${tally}</p>` : ''}`;
+    }
+
+    return `
+      <div class="tl-tile">
+        <div class="tl-tile__head">
+          <span class="tl-tile__num">05</span>
+          <h3 class="tl-tile__title">Emotion vocabulary — diversity &amp; specificity</h3>
+          <span class="tl-tile__lens">→ Inner-Life</span>
+        </div>
+        ${body}
+        <p class="tl-tile__plain">How many distinct feeling-words appear (diversity), and how often those are specific emotions — joy, fear, anger — rather than only broad positive/negative language (specificity).</p>
+        <p class="tl-tile__isnt"><b>What this isn't:</b> A count against a fixed lexicon — not a measure of how emotional, expressive, or articulate someone is.</p>
+        <details class="tl-tile__src">
+          <summary>What this counts (NRC EmoLex v${meta.version})</summary>
+          <p><b>NRC Word-Emotion Association Lexicon</b> — ${esc(meta.source)}</p>
+          <p class="tl-tile__caveat">${esc(meta.licenseNote)}</p>
+          <p class="tl-tile__terms">${meta.wordCount.toLocaleString()} lexicon words carry at least one emotion/sentiment tag; matching is by exact word form (not stemmed or lemmatized).</p>
+          ${Object.keys(t5.matchedWords).length
+            ? `<p class="tl-tile__terms"><b>Matched in this text:</b> ${Object.entries(t5.matchedWords).map(([w, cats]) => `${esc(w)} (${cats.map(esc).join(', ')})`).join('; ')}</p>`
+            : ''}
+        </details>
+      </div>`;
+  }
+
   analyzeBtn.addEventListener('click', () => {
     const result = analyse(input.value);
     resultsEl.innerHTML =
-      renderTile1(result) + renderTile2(result) + renderTile3(result) + renderTile4(result);
+      renderTile1(result) + renderTile2(result) + renderTile3(result) + renderTile4(result) + renderTile5(result);
     resultsEl.hidden = false;
     bridgeEl.hidden = false;
     resultsEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   });
 </script>
 
-<style>
+<style is:global>
   .tl {
     max-width: 48rem;
     padding-top: clamp(2.5rem, 6vw, 4.5rem);
@@ -329,6 +380,11 @@ const samples = samplesData.samples;
 
   .tl-tile__stat { font-family: var(--serif); font-size: 1.8rem; color: var(--ink); margin-bottom: 0.5rem; }
   .tl-tile__stat span { font-family: var(--sans, inherit); font-size: 0.7rem; letter-spacing: 0.05em; text-transform: uppercase; color: var(--muted); margin-left: 0.5rem; }
+
+  .tl-tile__pair { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; margin-bottom: 0.6rem; }
+  @media (max-width: 560px) { .tl-tile__pair { grid-template-columns: 1fr; gap: 0.9rem; } }
+  .tl-tile__pair-item .tl-tile__stat { font-size: 1.4rem; }
+  .tl-tile__pair-item .tl-track { margin-bottom: 0.4rem; }
 
   .tl-track { height: 6px; background: var(--line); border-radius: 3px; overflow: hidden; margin-bottom: 0.7rem; }
   .tl-track__fill { height: 100%; background: var(--accent); border-radius: 3px; }
