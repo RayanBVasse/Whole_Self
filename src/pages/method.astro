@@ -161,7 +161,7 @@ const dimensions: Dimension[] = [
     <p class="ms__hint">Tap any one to open it.</p>
 
     {dimensions.map((d) => (
-      <details class="ms-acc">
+      <details class={`ms-acc ms-acc--${d.code.toLowerCase()}`}>
         <summary>
           <span class="ms-acc__title">{d.title} <span class="ms-acc__tag">{d.code}</span></span>
         </summary>
@@ -311,9 +311,60 @@ const dimensions: Dimension[] = [
     line-height: 1.55;
     margin: 1rem 0 0.4rem;
   }
-  .ms-trivia b { color: var(--ochre-dark); }
   .ms-book { font-size: 0.88rem; color: var(--ink-faint); margin: 0.7rem 0 0; }
   .ms-src { font-size: 0.88rem; color: var(--ink-faint); font-style: italic; margin: 0.9rem 0 0; }
+
+  /* five-dimension accordions — per-dimension dark-tinted colours */
+  .ms-acc--sti, .ms-acc--pfi, .ms-acc--bti, .ms-acc--cci, .ms-acc--pri { border: none; }
+  .ms-acc--sti summary::after,
+  .ms-acc--pfi summary::after,
+  .ms-acc--bti summary::after,
+  .ms-acc--cci summary::after,
+  .ms-acc--pri summary::after {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.05rem;
+    font-weight: 300;
+  }
+
+  .ms-acc--sti { background: #1e2535; border-left: 3px solid #4a7fc0; }
+  .ms-acc--sti .ms-acc__title { color: #c8daf0; }
+  .ms-acc--sti .ms-acc__tag, .ms-acc--sti summary::after { background: #2a3d5a; color: #7aacdc; }
+  .ms-acc--sti .ms-acc__body > p:first-child, .ms-acc--sti .ms-refs { color: #a8c0d8; }
+  .ms-acc--sti .ms-acc__body h3 { color: #5a90c8; }
+  .ms-acc--sti .ms-trivia { background: #1a2840; color: #b0c8e0; }
+
+  .ms-acc--pfi { background: #1e2e2a; border-left: 3px solid #3a9080; }
+  .ms-acc--pfi .ms-acc__title { color: #b8d8d0; }
+  .ms-acc--pfi .ms-acc__tag, .ms-acc--pfi summary::after { background: #224038; color: #60b0a0; }
+  .ms-acc--pfi .ms-acc__body > p:first-child, .ms-acc--pfi .ms-refs { color: #98c0b8; }
+  .ms-acc--pfi .ms-acc__body h3 { color: #4aa898; }
+  .ms-acc--pfi .ms-trivia { background: #1a3030; color: #a8c8c0; }
+
+  .ms-acc--bti { background: #2e1e20; border-left: 3px solid #c05870; }
+  .ms-acc--bti .ms-acc__title { color: #f0c8cc; }
+  .ms-acc--bti .ms-acc__tag, .ms-acc--bti summary::after { background: #4a2830; color: #e08090; }
+  .ms-acc--bti .ms-acc__body > p:first-child, .ms-acc--bti .ms-refs { color: #d0a8b0; }
+  .ms-acc--bti .ms-acc__body h3 { color: #c06878; }
+  .ms-acc--bti .ms-trivia { background: #3a2028; color: #e0b0b8; }
+
+  .ms-acc--cci { background: #2a2218; border-left: 3px solid #c08830; }
+  .ms-acc--cci .ms-acc__title { color: #f0dca8; }
+  .ms-acc--cci .ms-acc__tag, .ms-acc--cci summary::after { background: #463218; color: #e0a840; }
+  .ms-acc--cci .ms-acc__body > p:first-child, .ms-acc--cci .ms-refs { color: #d0b878; }
+  .ms-acc--cci .ms-acc__body h3 { color: #c09038; }
+  .ms-acc--cci .ms-trivia { background: #3a2c18; color: #e8cc90; }
+
+  .ms-acc--pri { background: #221828; border-left: 3px solid #8050c0; }
+  .ms-acc--pri .ms-acc__title { color: #d8c0f0; }
+  .ms-acc--pri .ms-acc__tag, .ms-acc--pri summary::after { background: #38225a; color: #b080e8; }
+  .ms-acc--pri .ms-acc__body > p:first-child, .ms-acc--pri .ms-refs { color: #b898d8; }
+  .ms-acc--pri .ms-acc__body h3 { color: #9060d0; }
+  .ms-acc--pri .ms-trivia { background: #2a1840; color: #c8a8e8; }
   .ms-est-close {
     font-size: 0.92rem;
     color: var(--ink-faint);
