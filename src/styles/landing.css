@@ -3,6 +3,7 @@
   --bg:      #2B3242;
   --bg-alt:  #252C3A;
   --bg-node: #333B4D;
+  --bg-deep: #121928;
   --ink:     #E9EAF1;
   --muted:   #969DB0;
   --line:    #3F475A;
@@ -29,7 +30,7 @@ img, svg { max-width: 100%; display: block; }
 /* ── NAV ─────────────────────────────────────────────── */
 .nav-bar {
   border-bottom: 1px solid var(--line);
-  background: var(--bg);
+  background: var(--bg-deep);
   position: sticky;
   top: 0;
   z-index: 100;
@@ -403,7 +404,7 @@ img, svg { max-width: 100%; display: block; }
 
 /* ── FOOTER ──────────────────────────────────────────── */
 footer {
-  background: var(--bg-alt);
+  background: var(--bg-deep);
   border-top: 1px solid var(--line);
   padding: 64px 0 52px;
 }
