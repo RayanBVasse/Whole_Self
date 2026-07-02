@@ -48,10 +48,10 @@ const samples = samplesData.samples;
       <p class="tl-panel__hint tl-panel__hint--ephemeral">Ephemeral: your text is computed in your browser and discarded — never stored or logged.</p>
     </div>
 
-    <textarea id="tl-input" class="tl-input" rows="10" placeholder="Paste or type text here…" maxlength="6000"></textarea>
+    <textarea id="tl-input" class="tl-input" rows="10" placeholder="Paste or type text here…" maxlength="15000"></textarea>
 
     <div class="tl-readiness" id="tl-readiness">
-      <span class="tl-chip" id="tl-chip-words">0 words</span>
+      <span class="tl-chip" id="tl-chip-words">0/1000</span>
       <span class="tl-chip" id="tl-chip-epistemic">Epistemic markers: —</span>
       <span class="tl-chip" id="tl-chip-syntax">Sentence variation: —</span>
     </div>
@@ -112,14 +112,32 @@ const samples = samplesData.samples;
     });
   });
 
+  // ── Word limit — same word-count basis the chip displays ─────────────────
+  const WORD_LIMIT = 1000;
+  function capToWordLimit(text: string): string {
+    const re = /[A-Za-z']+/g;
+    let count = 0;
+    let m: RegExpExecArray | null;
+    while ((m = re.exec(text)) !== null) {
+      count++;
+      if (count === WORD_LIMIT) return text.slice(0, m.index + m[0].length);
+    }
+    return text;
+  }
+
   // ── Readiness strip (informational only — never blocks Analyze) ─────────
   function updateReadiness() {
     const r = readiness(input.value);
-    chipWords.textContent = `${r.words} word${r.words === 1 ? '' : 's'}`;
+    chipWords.textContent = `${r.words}/${WORD_LIMIT}`;
+    chipWords.classList.toggle('tl-chip--limit', r.words >= WORD_LIMIT);
     chipEpistemic.textContent = `Epistemic markers: ${r.epistemicDensityLabel}`;
     chipSyntax.textContent = `Sentence variation: ${r.syntacticVariationLabel}`;
   }
-  input.addEventListener('input', updateReadiness);
+  input.addEventListener('input', () => {
+    const capped = capToWordLimit(input.value);
+    if (capped !== input.value) input.value = capped;
+    updateReadiness();
+  });
 
   // ── Tile rendering ───────────────────────────────────────────────────────
   function pct(d: number, max = 0.15): number {
@@ -363,6 +381,7 @@ const samples = samplesData.samples;
     color: var(--muted); background: var(--bg-alt); border: 1px solid var(--line);
     border-radius: 999px; padding: 0.3rem 0.75rem;
   }
+  .tl-chip--limit { color: var(--accent); border-color: var(--accent); }
 
   .tl-analyze { width: fit-content; }
 
