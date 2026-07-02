@@ -124,7 +124,7 @@ export const PROVENANCE: Record<string, ItemProvenance> = {
   'BTI-O-22': {
     construct: 'Relational Belonging',
     source: 'Author IP — Beyond Tribes Index',
-    note: `The Organic pattern includes a confidence in the relationship's robustness — that it holds during difficulty, not just during ease.`,
+    note: `Communal/Relational belonging includes a confidence in the relationship's robustness — that it holds during difficulty, not just during ease.`,
   },
   'BTI-O-23': {
     construct: 'Relational Belonging',
