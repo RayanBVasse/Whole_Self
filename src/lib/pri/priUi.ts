@@ -493,6 +493,10 @@ export function initPriRoom(opts: PriRoomOptions): void {
     const rf = row.reflection ?? 0;
     const n = row.narrative_identity ?? 0;
     const comp = row.composite ?? 0;
+    // Emotional granularity is not yet persisted as a DB column — shown in bounded_summary text.
+    const prose = row.bounded_summary
+      ? `<div class="report__prose">${renderProse(row.bounded_summary)}</div>`
+      : '';
     void selene(
       `<div class="report">
         <p class="report__score">${Math.round(comp * 100)}<span>%</span></p>
@@ -503,13 +507,10 @@ export function initPriRoom(opts: PriRoomOptions): void {
           <p><b>Reflection:</b> ${Math.round(rf * 100)}% — ${esc(row.reflection_band ?? '—')}</p>
           <p><b>Narrative Identity:</b> ${Math.round(n * 100)}% — ${esc(row.narrative_band ?? '—')}</p>
         </div>
+        ${prose}
       </div>`,
       600,
     );
-    // Emotional granularity is not yet persisted as a DB column — shown in bounded_summary text.
-    if (row.bounded_summary) {
-      void selene(`<div class="report__prose">${renderProse(row.bounded_summary)}</div>`, 420);
-    }
     offerContinue();
   }
 
@@ -915,9 +916,7 @@ export function initPriRoom(opts: PriRoomOptions): void {
       divergeNarrative,
     );
 
-    renderReportCard(result);
-
-    void selene(`<div class="report__prose">${renderProse(summary)}</div>`, 420);
+    renderReportCard(result, summary);
 
     // Wall 3 — rumination safeguard (PRI only, §B safety spec)
     if (shouldShowRuminationSafeguard(result.reflection_facets)) {
@@ -967,8 +966,11 @@ export function initPriRoom(opts: PriRoomOptions): void {
     offerContinue();
   }
 
-  function renderReportCard(result: PriResult) {
+  function renderReportCard(result: PriResult, summaryProse?: string) {
     const pct = (n: number) => `${Math.round(n * 100)}%`;
+    const prose = summaryProse
+      ? `<div class="report__prose">${renderProse(summaryProse)}</div>`
+      : '';
     void selene(
       `<div class="report">
         <p class="report__score">${pct(result.composite)}</p>
@@ -987,6 +989,7 @@ export function initPriRoom(opts: PriRoomOptions): void {
               : ''
           }
         </div>
+        ${prose}
         <p class="note">${esc(GLOBAL_CLAIM_BOUNDARY)}</p>
         <p class="note" style="margin-top:0.6rem"><b>Big Five context:</b> ${esc(BIG_FIVE_NOTE)}</p>
       </div>`,
