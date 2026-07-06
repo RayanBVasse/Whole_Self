@@ -15,7 +15,7 @@ import type { FindingsPacket, Quote } from './packetBuilder';
 
 // ── Escape ────────────────────────────────────────────────────────────────────
 
-function esc(s: string): string {
+export function esc(s: string): string {
   return String(s)
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
@@ -23,17 +23,17 @@ function esc(s: string): string {
     .replace(/"/g, '&quot;');
 }
 
-function pct(v: number): string {
+export function pct(v: number): string {
   return `${Math.round(v * 100)}%`;
 }
 
 // ── Band label helpers ────────────────────────────────────────────────────────
 
-function bandLabel(band: string): string {
+export function bandLabel(band: string): string {
   return band.replace(/_/g, ' ');
 }
 
-function priReading(p: FindingsPacket['modules']['pri']): string {
+export function priReading(p: FindingsPacket['modules']['pri']): string {
   const parts: string[] = [];
   if (p.curiosity_band) parts.push(`${bandLabel(p.curiosity_band)} curiosity`);
   if (p.richness_band) parts.push(`${bandLabel(p.richness_band)} psychological richness`);
@@ -42,7 +42,7 @@ function priReading(p: FindingsPacket['modules']['pri']): string {
   return parts.join(' · ') || 'see table below';
 }
 
-function pfiReading(pfi: FindingsPacket['modules']['pfi']): string {
+export function pfiReading(pfi: FindingsPacket['modules']['pfi']): string {
   const f = pfi.facets;
   const entries = Object.entries(f).sort((a, b) => b[1] - a[1]);
   if (!entries.length) return 'see table below';
@@ -51,7 +51,7 @@ function pfiReading(pfi: FindingsPacket['modules']['pfi']): string {
   return [...top, ...low].join(', ');
 }
 
-function cciReading(cci: FindingsPacket['modules']['cci']): string {
+export function cciReading(cci: FindingsPacket['modules']['cci']): string {
   const s1 = cci.section1;
   const ind = s1['independent'] ?? 0;
   const int = s1['interdependent'] ?? 0;
@@ -72,7 +72,7 @@ function cciReading(cci: FindingsPacket['modules']['cci']): string {
   return base;
 }
 
-function btiReading(bti: FindingsPacket['modules']['bti']): string {
+export function btiReading(bti: FindingsPacket['modules']['bti']): string {
   const { dominant_motif, dominant_ratio } = bti;
   const level =
     dominant_ratio >= 0.8
@@ -228,7 +228,7 @@ const SELENE_NOTE = `
 
 // ── CSS ───────────────────────────────────────────────────────────────────────
 
-const CSS = `
+export const CSS = `
   *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
   body {
     font-family: Georgia, 'Times New Roman', serif;

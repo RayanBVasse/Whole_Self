@@ -96,7 +96,10 @@ const dimensions: Dim[] = [
   const emailEl = $('dash-email')!;
   const signoutEl = $('dash-signout')!;
 
-  // ── Report gate: all 5 modules at status='reflected' ──────────────────────
+  // ── Report gate: all 5 modules reflected AND the LLM is available ──────────
+  // The v2 report is Selene-phrased, so it needs the LLM; keep the button
+  // inactive (with an honest note) whenever generation can't actually run.
+  const LLM_AVAILABLE = import.meta.env.PUBLIC_WSAI_LLM === '1';
   const reflectedModules = new Set<string>();
   function markReflected(code: string) {
     reflectedModules.add(code);
@@ -105,8 +108,13 @@ const dimensions: Dim[] = [
     const btn = document.getElementById('report-btn') as HTMLButtonElement | null;
     if (!progressEl || !btn) return;
     if (n >= 5) {
-      progressEl.textContent = 'All 5 reflections complete';
-      btn.disabled = false;
+      if (LLM_AVAILABLE) {
+        progressEl.textContent = 'All 5 reflections complete';
+        btn.disabled = false;
+      } else {
+        progressEl.textContent = 'All 5 complete — report generation is temporarily unavailable';
+        btn.disabled = true;
+      }
     } else {
       progressEl.textContent = `${n} of 5 reflections complete`;
     }
