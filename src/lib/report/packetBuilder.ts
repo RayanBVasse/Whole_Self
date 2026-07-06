@@ -19,6 +19,27 @@ export interface Quote {
   text: string;
   module: 'STI' | 'PRI' | 'PFI' | 'CCI' | 'BTI';
   facet?: string;
+  /** reflective = a reading of the person; meta_question = a question the user
+   *  ASKED (ends with '?') — surfaced as "a question you carried in", never a reading. */
+  kind?: 'reflective' | 'meta_question';
+}
+
+// ── Per-module mini-reflection block (v2 report — lens sections pull from this) ─
+
+export interface WithinModuleTension {
+  pattern: string;
+  question: string;
+}
+
+export interface MiniReflection {
+  /** the module's saved single label/reading where one exists ('' if none) */
+  band: string;
+  /** the module's own saved summary prose (bounded_summary) */
+  mini_summary: string;
+  /** quotes routed to THIS lens (may originate in another module); facet + kind set */
+  tagged_quotes: Quote[];
+  /** deterministic; surfaced as a question, never a verdict */
+  within_module_tension: WithinModuleTension | null;
 }
 
 // ── Cross-check shape ────────────────────────────────────────────────────────
@@ -85,6 +106,14 @@ export interface FindingsPacket {
     cci: CciData;
     bti: BtiData;
   };
+  /** v2: each lens section composes from its own module's block. */
+  mini_reflections: {
+    sti: MiniReflection;
+    pri: MiniReflection;
+    pfi: MiniReflection;
+    cci: MiniReflection;
+    bti: MiniReflection;
+  };
   wall3: {
     self_reflection: number;
     insight: number;
@@ -117,6 +146,111 @@ function btiDominant(ratios: BtiData['dimension_ratios']): { motif: string; rati
   const entries = Object.entries(ratios) as [keyof typeof ratios, number][];
   const top = entries.reduce((a, b) => (b[1] > a[1] ? b : a));
   return { motif: BTI_MOTIF_LABELS[top[0]] ?? top[0], ratio: top[1] };
+}
+
+// ── Quote enrichment: facet routing (keyword) + kind (question detection) ─────
+// Free-chat quotes carry no facet at capture time, so we route each to the lens
+// it best illuminates by keyword overlap (author-curated, conservative, tunable).
+// A quote may route to a lens other than the module it was captured in — e.g.
+// an "outsider" line captured during Solitude routes to Belonging.
+
+const FACET_KEYWORDS: Record<string, string[]> = {
+  solitude: ['alone', 'solitude', 'by myself', 'on my own', 'quiet', 'retreat', 'withdraw', 'time to myself', 'being alone', 'lonely', 'loneliness'],
+  curiosity: ['curious', 'curiosity', 'wonder', 'wondered', 'explore', 'fascinated', 'interested in', 'why does', 'how does'],
+  richness: ['variety', 'vivid', 'imagine', 'imagination', 'novel', 'new experience', 'perspective', 'depth', 'meaningful life'],
+  reflection: ['reflect', 'realize', 'realized', 'realise', 'realised', 'understand', 'insight', 'introspect', 'look inward', 'make sense of'],
+  narrative_identity: ['my story', 'my life', 'journey', 'chapter', 'looking back', 'turning point', 'growing up', 'over the years', 'resilient'],
+  persona: ['mask', 'pretend', 'authentic', 'be myself', 'adapt', 'different person', 'roles', 'fit in', 'perform', 'who i really am', 'in every room'],
+  belonging: ['belong', 'group', 'community', 'outsider', 'misfit', 'dismissed', 'accepted', 'rejected', 'excluded', 'left out', 'tribe', 'my own terms', "didn't fit", 'not let in'],
+  culture: ['culture', 'cultural', 'heritage', 'language', 'country', 'immigrant', 'foreign', 'between worlds', 'home country', 'abroad', 'my roots', 'where i grew up'],
+};
+
+/** Which lens/module a routed facet belongs to. */
+const FACET_TO_MODULE: Record<string, Quote['module']> = {
+  solitude: 'STI',
+  curiosity: 'PRI', richness: 'PRI', reflection: 'PRI', narrative_identity: 'PRI',
+  persona: 'PFI',
+  belonging: 'BTI',
+  culture: 'CCI',
+};
+
+function routeFacet(text: string): string | undefined {
+  const low = ` ${text.toLowerCase()} `;
+  let bestFacet: string | undefined;
+  let bestScore = 0;
+  for (const [facet, kws] of Object.entries(FACET_KEYWORDS)) {
+    let score = 0;
+    for (const kw of kws) if (low.includes(kw)) score++;
+    if (score > bestScore) { bestScore = score; bestFacet = facet; }
+  }
+  return bestFacet;
+}
+
+/** Author-approved rule: a captured turn that ends with '?' is a question the
+ *  user asked → meta_question; everything else is a reflective statement. */
+function quoteKind(text: string): 'reflective' | 'meta_question' {
+  return text.trim().endsWith('?') ? 'meta_question' : 'reflective';
+}
+
+/** Assign kind + a routed facet (only where one isn't already set, e.g. McAdams). */
+function enrichQuote(q: Quote): Quote {
+  return { ...q, kind: q.kind ?? quoteKind(q.text), facet: q.facet ?? routeFacet(q.text) };
+}
+
+/** The module a quote is grouped under for v2 lens sections: its routed facet's
+ *  lens, falling back to the module it was captured in. */
+function routedModule(q: Quote): Quote['module'] {
+  return (q.facet && FACET_TO_MODULE[q.facet]) || q.module;
+}
+
+// ── Exclusion / imposition markers (STI + BTI within-module tensions) ─────────
+// The user's own words carrying a history of being kept out — scanned across the
+// whole narrative (exclusion surfacing in one module informs another's tension).
+const EXCLUSION_MARKERS = [
+  'outsider', 'misfit', 'dismissed', 'rejected', 'excluded', 'exclusion',
+  'left out', "didn't belong", 'did not belong', "didn't fit", 'did not fit',
+  'not accepted', 'not let in', 'pushed out', 'shut out', 'cast out',
+  'discriminat', 'ostraci', 'alienat', 'unwanted', 'not welcome',
+];
+
+function hasExclusionMarkers(texts: string[]): boolean {
+  const blob = texts.join(' ').toLowerCase();
+  return EXCLUSION_MARKERS.some((m) => blob.includes(m));
+}
+
+// ── Within-module tension detectors (deterministic; surfaced as questions) ────
+
+function pfiTension(facets: Record<string, number>): WithinModuleTension | null {
+  const cc = facets['cross_context_consistency'] ?? 0;
+  const fa = facets['felt_alignment'] ?? 0;
+  if (cc >= 0.75 && fa <= 0.4) {
+    return {
+      pattern: 'Same in every room, yet rarely fully yourself',
+      question: 'Where does the steady, un-performing version of you cost you something — and where does it protect you?',
+    };
+  }
+  return null;
+}
+
+function stiTension(compositeRaw: number, narrative: string[]): WithinModuleTension | null {
+  const comp = compositeRaw > 1 ? compositeRaw / 50 : compositeRaw;
+  if (comp >= 0.7 && hasExclusionMarkers(narrative)) {
+    return {
+      pattern: 'Solitude reads high and chosen, yet the narrative carries exclusion',
+      question: 'How much of your ease alone is chosen, and how much was forged by not being let in?',
+    };
+  }
+  return null;
+}
+
+function btiTension(autonomous: number, narrative: string[]): WithinModuleTension | null {
+  if (autonomous >= 0.75 && hasExclusionMarkers(narrative)) {
+    return {
+      pattern: 'Autonomy-preserving belonging alongside a history of exclusion',
+      question: 'Is autonomy here a stance you value — or the belonging you built when the other kinds were not safe? Both can be true; which feels truer?',
+    };
+  }
+  return null;
 }
 
 // ── Wall-3 ───────────────────────────────────────────────────────────────────
@@ -225,7 +359,7 @@ export async function buildPacket(
   const [stiRes, priRes, pfiRes, cciRes, btiRes] = await Promise.all([
     db
       .from('sti_sessions')
-      .select('status, composite, band, followup_answers, pre_report_chat')
+      .select('status, composite, band, followup_answers, pre_report_chat, bounded_summary')
       .eq('user_id', userId)
       .eq('status', 'reflected')
       .order('last_active_at', { ascending: false })
@@ -234,7 +368,7 @@ export async function buildPacket(
     db
       .from('pri_sessions')
       .select(
-        'status, richness, curiosity, reflection, narrative_identity, composite, richness_band, curiosity_band, reflection_band, narrative_band, reflection_subdims, mcadams_answers, reflection_narrative, pre_report_chat',
+        'status, richness, curiosity, reflection, narrative_identity, composite, richness_band, curiosity_band, reflection_band, narrative_band, reflection_subdims, mcadams_answers, reflection_narrative, bounded_summary, pre_report_chat',
       )
       .eq('user_id', userId)
       .eq('status', 'reflected')
@@ -243,7 +377,7 @@ export async function buildPacket(
       .maybeSingle(),
     db
       .from('pfi_sessions')
-      .select('status, phase1_facets, contexts, pre_report_chat')
+      .select('status, phase1_facets, contexts, pre_report_chat, bounded_summary')
       .eq('user_id', userId)
       .eq('status', 'reflected')
       .order('last_active_at', { ascending: false })
@@ -251,7 +385,7 @@ export async function buildPacket(
       .maybeSingle(),
     db
       .from('cci_sessions')
-      .select('status, gate_answer, section1_facets, section2_facets, pre_report_chat')
+      .select('status, gate_answer, section1_facets, section2_facets, pre_report_chat, bounded_summary')
       .eq('user_id', userId)
       .eq('status', 'reflected')
       .order('last_active_at', { ascending: false })
@@ -259,7 +393,7 @@ export async function buildPacket(
       .maybeSingle(),
     db
       .from('bti_sessions')
-      .select('status, phase1_scores, session_facts, pre_report_chat')
+      .select('status, phase1_scores, session_facts, pre_report_chat, bounded_summary')
       .eq('user_id', userId)
       .eq('status', 'reflected')
       .order('last_active_at', { ascending: false })
@@ -294,7 +428,7 @@ export async function buildPacket(
   const sti: StiData = {
     composite: Number(stiRow.composite ?? 0),
     band: String(stiRow.band ?? 'unknown'),
-    quotes: stiQuotes,
+    quotes: stiQuotes.map(enrichQuote),
   };
 
   const priSubdims = priRow.reflection_subdims as
@@ -319,7 +453,7 @@ export async function buildPacket(
     ),
   };
 
-  // Include McAdams free-text as quotes if available
+  // Include McAdams free-text as quotes if available (life-story → narrative identity)
   const mcadams = priRow.mcadams_answers as Record<string, string> | null;
   if (mcadams) {
     for (const [key, text] of Object.entries(mcadams)) {
@@ -328,13 +462,15 @@ export async function buildPacket(
       }
     }
   }
+  // Enrich all PRI quotes (chat + McAdams) with kind + routed facet.
+  pri.quotes = pri.quotes.map(enrichQuote);
 
   const pfi: PfiData = {
     facets: (pfiRow.phase1_facets as Record<string, number>) ?? {},
     quotes: extractUserQuotes(
       pfiRow.pre_report_chat as Array<{role:string;text:string}>|null,
       'PFI',
-    ),
+    ).map(enrichQuote),
   };
 
   const cciS1 = (cciRow.section1_facets as Record<string, number>) ?? {};
@@ -346,7 +482,7 @@ export async function buildPacket(
     quotes: extractUserQuotes(
       cciRow.pre_report_chat as Array<{role:string;text:string}>|null,
       'CCI',
-    ),
+    ).map(enrichQuote),
   };
 
   const btiPhase1 = (btiRow.phase1_scores as { category:number; relational:number; exchange:number; autonomous:number }) ?? {
@@ -360,7 +496,7 @@ export async function buildPacket(
     quotes: extractUserQuotes(
       btiRow.pre_report_chat as Array<{role:string;text:string}>|null,
       'BTI',
-    ),
+    ).map(enrichQuote),
   };
 
   // Wall-3
@@ -369,7 +505,7 @@ export async function buildPacket(
   // Cross-checks
   const cross_checks = buildCrossChecks(pri, pfi, cci, bti);
 
-  // All quotes, pooled (for synthesis anchor)
+  // All quotes, pooled (enriched with facet + kind) — synthesis anchor.
   const all_quotes: Quote[] = [
     ...sti.quotes,
     ...pri.quotes,
@@ -378,11 +514,50 @@ export async function buildPacket(
     ...bti.quotes,
   ];
 
+  // v2 mini-reflection blocks: regroup the enriched pool by the lens each quote
+  // illuminates (routed facet), so a lens can pull its own strongest material.
+  const allQuoteTexts = all_quotes.map((q) => q.text);
+  const quotesFor = (m: Quote['module']) => all_quotes.filter((q) => routedModule(q) === m);
+
+  const mini_reflections: FindingsPacket['mini_reflections'] = {
+    sti: {
+      band: sti.band,
+      mini_summary: String(stiRow.bounded_summary ?? ''),
+      tagged_quotes: quotesFor('STI'),
+      within_module_tension: stiTension(sti.composite, allQuoteTexts),
+    },
+    pri: {
+      band: '',
+      mini_summary: String(priRow.bounded_summary ?? priRow.reflection_narrative ?? ''),
+      tagged_quotes: quotesFor('PRI'),
+      within_module_tension: null,
+    },
+    pfi: {
+      band: '',
+      mini_summary: String(pfiRow.bounded_summary ?? ''),
+      tagged_quotes: quotesFor('PFI'),
+      within_module_tension: pfiTension(pfi.facets),
+    },
+    cci: {
+      band: '',
+      mini_summary: String(cciRow.bounded_summary ?? ''),
+      tagged_quotes: quotesFor('CCI'),
+      within_module_tension: null,
+    },
+    bti: {
+      band: bti.dominant_motif,
+      mini_summary: String(btiRow.bounded_summary ?? ''),
+      tagged_quotes: quotesFor('BTI'),
+      within_module_tension: btiTension(bti.dimension_ratios.autonomous, allQuoteTexts),
+    },
+  };
+
   return {
     user_id: userId,
     generated_at: new Date().toISOString(),
     engine_version: REPORT_ENGINE_VERSION,
     modules: { sti, pri, pfi, cci, bti },
+    mini_reflections,
     wall3,
     cross_checks,
     all_quotes,
