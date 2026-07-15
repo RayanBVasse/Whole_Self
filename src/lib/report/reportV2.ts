@@ -20,6 +20,7 @@ import {
 } from './reportTemplate';
 import { educationMap } from './educationMap';
 import { check as refusalCheck } from '../safety/refusalFilter';
+import { evaluate as crisisEvaluate } from '../safety/crisisGate';
 import type { LlmClient } from '../sti/selene';
 
 type LensKey = 'solitude' | 'inner_life' | 'persona' | 'belonging' | 'culture';
@@ -138,16 +139,22 @@ function lensIdea(key: LensKey): string {
   }
 }
 
-/** Longest reflective quote not already used elsewhere. */
+/** A2(b): never surface a span Wall-1 flags as crisis. If a facet's only
+ *  candidate is crisis-flagged, it renders with no quote (deterministic). */
+function isCrisisFree(text: string): boolean {
+  return crisisEvaluate(text).decision !== 'SAFETY_ROUTE';
+}
+
+/** Longest crisis-free reflective quote not already used elsewhere. */
 function pickReflective(quotes: Quote[], used: Set<string>): Quote | null {
   const cands = quotes
-    .filter((q) => q.kind !== 'meta_question' && q.text.length > 20 && !used.has(q.text))
+    .filter((q) => q.kind !== 'meta_question' && q.text.length > 20 && !used.has(q.text) && isCrisisFree(q.text))
     .sort((a, b) => b.text.length - a.text.length);
   return cands[0] ?? null;
 }
 
 function pickMetaQuestion(quotes: Quote[]): string | null {
-  const q = quotes.find((x) => x.kind === 'meta_question' && x.text.length > 12);
+  const q = quotes.find((x) => x.kind === 'meta_question' && x.text.length > 12 && isCrisisFree(x.text));
   return q?.text ?? null;
 }
 
@@ -194,9 +201,9 @@ export function buildReportBrief(packet: FindingsPacket): ReportBrief {
   if (packet.modules.pri.curiosity >= 0.6) shape.push('a curious, inwardly rich inner life');
   if (packet.modules.cci.gate === 'yes') shape.push('adapting across cultural frames');
 
-  // Synthesis anchor: strongest still-unused quote.
+  // Synthesis anchor: strongest still-unused, crisis-free quote.
   const anchor = packet.all_quotes
-    .filter((q) => q.kind !== 'meta_question' && q.text.length > 20 && !used.has(q.text))
+    .filter((q) => q.kind !== 'meta_question' && q.text.length > 20 && !used.has(q.text) && isCrisisFree(q.text))
     .sort((a, b) => b.text.length - a.text.length)[0] ?? null;
 
   return {
@@ -232,38 +239,79 @@ interface PhrasedSections {
   cross_check: string;
   synthesis: string;
 }
+type PartialPhrased = { lenses: Partial<Record<LensKey, string>>; cross_check?: string; synthesis?: string };
 
-function parsePhrased(raw: string): PhrasedSections | null {
+/** Loose parse — extract whatever valid string blocks the model returned; the
+ *  resolver templates the rest. Never throws. */
+function parsePhrasedLoose(raw: string): PartialPhrased {
+  const empty: PartialPhrased = { lenses: {} };
   let txt = raw.trim();
   const fence = txt.match(/```(?:json)?\s*([\s\S]*?)```/);
   if (fence) txt = fence[1].trim();
   const start = txt.indexOf('{');
   const end = txt.lastIndexOf('}');
-  if (start === -1 || end === -1) return null;
+  if (start === -1 || end === -1) return empty;
   let obj: unknown;
-  try { obj = JSON.parse(txt.slice(start, end + 1)); } catch { return null; }
-  if (!obj || typeof obj !== 'object') return null;
+  try { obj = JSON.parse(txt.slice(start, end + 1)); } catch { return empty; }
+  if (!obj || typeof obj !== 'object') return empty;
   const o = obj as Record<string, unknown>;
-  const lenses = o.lenses as Record<string, unknown> | undefined;
-  if (!lenses || typeof lenses !== 'object') return null;
-  const out: Record<string, string> = {};
+  const lenses: Partial<Record<LensKey, string>> = {};
+  const rawLenses = (o.lenses && typeof o.lenses === 'object') ? o.lenses as Record<string, unknown> : {};
   for (const k of LENS_ORDER) {
-    const v = lenses[k];
-    if (typeof v !== 'string' || !v.trim()) return null;
-    out[k] = v.trim();
+    const v = rawLenses[k];
+    if (typeof v === 'string' && v.trim()) lenses[k] = v.trim();
   }
-  if (typeof o.cross_check !== 'string' || typeof o.synthesis !== 'string') return null;
   return {
-    lenses: out as Record<LensKey, string>,
-    cross_check: o.cross_check.trim(),
-    synthesis: o.synthesis.trim(),
+    lenses,
+    cross_check: typeof o.cross_check === 'string' && o.cross_check.trim() ? o.cross_check.trim() : undefined,
+    synthesis: typeof o.synthesis === 'string' && o.synthesis.trim() ? o.synthesis.trim() : undefined,
   };
 }
 
-/** Wall-2 screen every phrased fragment; returns true only if all pass. */
-function screenPhrased(p: PhrasedSections): boolean {
-  const fragments = [...Object.values(p.lenses), p.cross_check, p.synthesis];
-  return fragments.every((f) => refusalCheck(f).pass);
+function isEmptyPartial(p: PartialPhrased): boolean {
+  return Object.keys(p.lenses).length === 0 && !p.cross_check && !p.synthesis;
+}
+
+// ── Deterministic, facts-only fallback for each of the 7 connective blocks ─────
+// Reuses the reading/shape/co-occurrence already computed in the brief, so a
+// report ALWAYS ships even with the model off or a block Wall-2-blocked.
+
+function templateBlocks(brief: ReportBrief): PhrasedSections {
+  const lenses = {} as Record<LensKey, string>;
+  for (const l of brief.lenses) {
+    const short = l.label.split(' — ')[0];
+    lenses[l.key] = `From your ${short} reflection: ${l.reading}.`;
+  }
+  const cross_check = brief.cross_check.tension_questions.length
+    ? 'Your readings mostly point the same way, so there is no manufactured conflict here — the honest tensions worth carrying are the ones raised in the lenses above, each held as a question rather than a verdict.'
+    : 'Your readings point in a consistent direction — there is no divergence between them to surface.';
+  const synthesis =
+    `Across five lenses: ${brief.synthesis.shape.join('; ')}.` +
+    (brief.synthesis.co_occurrence ? ` These travel together for a reason — ${brief.synthesis.co_occurrence}.` : '');
+  return { lenses, cross_check, synthesis };
+}
+
+/** Per-block resolve: keep a Wall-2-passing LLM block, else its template. */
+function resolveBlocks(
+  template: PhrasedSections,
+  partial: PartialPhrased,
+): { resolved: PhrasedSections; fallbacks: string[] } {
+  const fallbacks: string[] = [];
+  const useOrFallback = (name: string, cand: string | undefined, tmpl: string): string => {
+    if (cand && refusalCheck(cand).pass) return cand;
+    fallbacks.push(name);
+    return tmpl;
+  };
+  const lenses = {} as Record<LensKey, string>;
+  for (const k of LENS_ORDER) lenses[k] = useOrFallback(k, partial.lenses[k], template.lenses[k]);
+  return {
+    resolved: {
+      lenses,
+      cross_check: useOrFallback('cross_check', partial.cross_check, template.cross_check),
+      synthesis: useOrFallback('synthesis', partial.synthesis, template.synthesis),
+    },
+    fallbacks,
+  };
 }
 
 function renderProse(text: string): string {
@@ -406,33 +454,48 @@ function assembleReportHtml(
 </html>`;
 }
 
-// ── Public entry: build brief → phrase → screen → assemble ─────────────────────
+// ── Public entry: build brief → phrase per-block (fallback-safe) → assemble ────
+//
+// The report ALWAYS ships (fail-open on availability). Each of the 7 connective
+// blocks is phrased by Selene only if she returns it AND it clears Wall-2;
+// otherwise that block renders from a deterministic, facts-only template
+// (fail-closed on content — blocked/absent LLM text never reaches the page).
+// `llm` may be null (model disabled) — then every block uses its template.
 
-export type ReportV2Result =
-  | { ok: true; html: string }
-  | { ok: false; reason: 'llm_error' | 'parse_error' | 'wall2_blocked' };
+export interface ReportV2Result {
+  html: string;
+  /** which of the 7 blocks fell back to a template (for logging / observability) */
+  fallbacks: string[];
+}
+
+async function phraseOnce(brief: ReportBrief, llm: LlmClient): Promise<PartialPhrased> {
+  const raw = await llm.complete({
+    system: REPORT_V2_SYSTEM,
+    user: JSON.stringify(brief),
+    maxTokens: 2200,
+  });
+  return parsePhrasedLoose(raw);
+}
 
 export async function generateReportV2(
   packet: FindingsPacket,
   email: string | undefined,
-  llm: LlmClient,
+  llm: LlmClient | null,
 ): Promise<ReportV2Result> {
   const brief = buildReportBrief(packet);
+  const template = templateBlocks(brief);
 
-  let raw: string;
-  try {
-    raw = await llm.complete({
-      system: REPORT_V2_SYSTEM,
-      user: JSON.stringify(brief),
-      maxTokens: 2200,
-    });
-  } catch {
-    return { ok: false, reason: 'llm_error' };
+  let partial: PartialPhrased = { lenses: {} };
+  if (llm) {
+    try {
+      partial = await phraseOnce(brief, llm);
+      // Total parse failure → one retry, then whatever we get is templated per-block.
+      if (isEmptyPartial(partial)) partial = await phraseOnce(brief, llm);
+    } catch {
+      partial = { lenses: {} }; // model error → all templates
+    }
   }
 
-  const phrased = parsePhrased(raw);
-  if (!phrased) return { ok: false, reason: 'parse_error' };
-  if (!screenPhrased(phrased)) return { ok: false, reason: 'wall2_blocked' };
-
-  return { ok: true, html: assembleReportHtml(brief, phrased, packet, email) };
+  const { resolved, fallbacks } = resolveBlocks(template, partial);
+  return { html: assembleReportHtml(brief, resolved, packet, email), fallbacks };
 }

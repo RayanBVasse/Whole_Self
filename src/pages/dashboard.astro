@@ -96,10 +96,10 @@ const dimensions: Dim[] = [
   const emailEl = $('dash-email')!;
   const signoutEl = $('dash-signout')!;
 
-  // ── Report gate: all 5 modules reflected AND the LLM is available ──────────
-  // The v2 report is Selene-phrased, so it needs the LLM; keep the button
-  // inactive (with an honest note) whenever generation can't actually run.
-  const LLM_AVAILABLE = import.meta.env.PUBLIC_WSAI_LLM === '1';
+  // ── Report gate: all 5 modules reflected AND the launch flag is on ─────────
+  // The report always ships once open (facts-only if the model is down), so the
+  // button is gated on the single launch/R3 flag — NOT on live LLM availability.
+  const REPORT_OPEN = import.meta.env.PUBLIC_WSAI_REPORT_OPEN === '1';
   const reflectedModules = new Set<string>();
   function markReflected(code: string) {
     reflectedModules.add(code);
@@ -108,11 +108,11 @@ const dimensions: Dim[] = [
     const btn = document.getElementById('report-btn') as HTMLButtonElement | null;
     if (!progressEl || !btn) return;
     if (n >= 5) {
-      if (LLM_AVAILABLE) {
+      if (REPORT_OPEN) {
         progressEl.textContent = 'All 5 reflections complete';
         btn.disabled = false;
       } else {
-        progressEl.textContent = 'All 5 complete — report generation is temporarily unavailable';
+        progressEl.textContent = 'All 5 complete — your full report opens at public launch';
         btn.disabled = true;
       }
     } else {

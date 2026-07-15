@@ -13,10 +13,18 @@
 export const prerender = false;
 
 import type { APIRoute } from 'astro';
-import { authenticate, json, llmEnabled } from '../../../lib/server/stiApi';
+import { authenticate, json } from '../../../lib/server/stiApi';
 import { createAnthropicLlm } from '../../../lib/server/llm';
 import { buildPacket, NotReflectedError } from '../../../lib/report/packetBuilder';
 import { generateReportV2 } from '../../../lib/report/reportV2';
+
+/** Single launch/R3 gate. Until this is on, the report is not open — enforced
+ *  here (server) and on the dashboard button, which read the same build-time
+ *  PUBLIC flag so they always agree. NOT tied to LLM availability: when open,
+ *  the report always ships (facts-only if the model is down). */
+function reportOpen(): boolean {
+  return import.meta.env.PUBLIC_WSAI_REPORT_OPEN === '1';
+}
 
 export const POST: APIRoute = async ({ request }) => {
   const auth = await authenticate(request);
@@ -34,11 +42,8 @@ export const POST: APIRoute = async ({ request }) => {
     return json(200, { html: existing.report_html, cached: true });
   }
 
-  // v2 report is Selene-phrased — it requires the LLM. The dashboard button is
-  // only active when the LLM is available, so this is the belt-and-braces gate.
-  if (!llmEnabled()) return json(503, { error: 'llm_disabled' });
-  const llm = createAnthropicLlm();
-  if (!llm) return json(503, { error: 'llm_not_configured' });
+  // R3 launch gate — reports don't open until the safety red-team has cleared.
+  if (!reportOpen()) return json(403, { error: 'report_not_open' });
 
   // Build the deterministic findings packet
   let packet;
@@ -61,11 +66,13 @@ export const POST: APIRoute = async ({ request }) => {
     /* non-blocking */
   }
 
-  // Selene phrases the data-driven sections; Wall-2 screens her output.
+  // Selene phrases the connective prose; each block is Wall-2 screened and
+  // falls back to a deterministic template if she is unavailable or blocked.
+  // llm may be null (model disabled) — the report still ships, facts-only.
+  const llm = createAnthropicLlm();
   const result = await generateReportV2(packet, email, llm);
-  if (!result.ok) {
-    // Never cache a failed/blocked generation — the user can retry.
-    return json(503, { error: 'report_generation_failed', reason: result.reason });
+  if (result.fallbacks.length) {
+    console.warn(`[wsai/report/build] ${result.fallbacks.length} block(s) templated:`, result.fallbacks.join(', '));
   }
 
   // Store (UNIQUE on user_id so upsert is safe; conflict = regenerate replaces old)

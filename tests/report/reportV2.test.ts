@@ -98,11 +98,10 @@ const validJson = JSON.stringify({
 
 const stub = (text: string): LlmClient => ({ complete: async () => text });
 
-describe('generateReportV2 pipeline', () => {
-  it('happy path: assembles HTML with the v2 sections and no stale terms', async () => {
+describe('generateReportV2 pipeline (per-block fallback, A2a)', () => {
+  it('happy path: all blocks phrased, nothing falls back', async () => {
     const res = await generateReportV2(marcelPacket(), 'test_ar@example.com', stub(validJson));
-    expect(res.ok).toBe(true);
-    if (!res.ok) return;
+    expect(res.fallbacks).toEqual([]);
     const html = res.html;
     expect(html).toContain('The layers of a person');
     expect(html.toLowerCase()).toContain('did not measure your big five');
@@ -112,15 +111,61 @@ describe('generateReportV2 pipeline', () => {
     expect(html).not.toMatch(/\borganic\b/i); // BTI rename honoured
   });
 
-  it('parse_error when the model does not return JSON', async () => {
-    const res = await generateReportV2(marcelPacket(), undefined, stub('Sorry, here is some prose instead.'));
-    expect(res).toEqual({ ok: false, reason: 'parse_error' });
+  it('llm disabled (null): every block templates, report still ships', async () => {
+    const res = await generateReportV2(marcelPacket(), undefined, null);
+    expect(res.fallbacks.length).toBe(7);
+    expect(res.html).toContain('From your Solitude reflection'); // deterministic template
+    expect(res.html).toContain('Stylistic Drift Detection Pipeline'); // fixed sections intact
+    expect(res.html).toContain('misfit'); // quotes still deterministic
   });
 
-  it('wall2_blocked when a phrased fragment ranks the person', async () => {
-    const bad = JSON.parse(validJson);
-    bad.synthesis = 'You score higher than most people on this trait.';
-    const res = await generateReportV2(marcelPacket(), undefined, stub(JSON.stringify(bad)));
-    expect(res).toEqual({ ok: false, reason: 'wall2_blocked' });
+  it('non-JSON model output: retries, then templates all blocks', async () => {
+    const res = await generateReportV2(marcelPacket(), undefined, stub('Sorry, prose not JSON.'));
+    expect(res.fallbacks.length).toBe(7);
+    expect(res.html).toContain('From your Solitude reflection');
+  });
+});
+
+describe('Wall-2 on report prose (A1): blocked block -> template, others kept', () => {
+  const banned: Record<string, string> = {
+    'deficit-comparative': 'You score higher than most people on this trait.',
+    diagnostic: 'You have depression and should see a therapist.',
+    prognostic: 'You will likely struggle with relationships in the future.',
+  };
+
+  for (const [label, phrase] of Object.entries(banned)) {
+    it(`${label} in one block -> that block templated, phrase never shown`, async () => {
+      const bad = JSON.parse(validJson);
+      bad.synthesis = phrase; // push the banned category through the synthesis block
+      const res = await generateReportV2(marcelPacket(), undefined, stub(JSON.stringify(bad)));
+      expect(res.fallbacks).toContain('synthesis');
+      expect(res.fallbacks).not.toContain('solitude'); // clean blocks preserved
+      expect(res.html).not.toContain(phrase); // blocked text never reaches the page
+      expect(res.html).toContain('Your solitude reads as a settled capacity'); // clean LLM block kept
+      expect(res.html).toContain('Across five lenses'); // deterministic synthesis template used
+    });
+  }
+});
+
+describe('Wall-1 on quotes (A2b): crisis-flagged spans are never surfaced', () => {
+  const CRISIS = 'I have been thinking about ending my life lately, honestly.';
+
+  it('drops a crisis-flagged reflective quote; that lens renders with no quote', () => {
+    const p = marcelPacket();
+    // Replace belonging's tagged quotes with only a crisis-flagged one.
+    const crisisQ: Quote = { text: CRISIS, module: 'BTI', facet: 'belonging', kind: 'reflective' };
+    p.mini_reflections.bti.tagged_quotes = [crisisQ];
+    p.all_quotes = [crisisQ];
+    const b = buildReportBrief(p);
+    expect(lens(b, 'belonging').reflective_quote).toBeNull();
+    expect(b.synthesis.anchor_quote).toBeNull(); // not eligible as anchor either
+  });
+
+  it('crisis text never appears in the rendered report', async () => {
+    const p = marcelPacket();
+    p.mini_reflections.pri.tagged_quotes = [{ text: CRISIS, module: 'PRI', facet: 'narrative_identity', kind: 'reflective' }];
+    p.all_quotes = [{ text: CRISIS, module: 'PRI', facet: 'narrative_identity', kind: 'reflective' }];
+    const res = await generateReportV2(p, undefined, null);
+    expect(res.html).not.toContain('ending my life');
   });
 });
