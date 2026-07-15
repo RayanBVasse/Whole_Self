@@ -82,6 +82,25 @@ const dimensions: Dim[] = [
       <p class="dash-foot">
         One reading-room, all your dimensions. Free dimensions open now; others unlock later.
       </p>
+
+      <!-- Your data — self-serve export / delete (WSAI data only) -->
+      <section class="dash-data" aria-labelledby="dash-data-h">
+        <h2 id="dash-data-h">Your data</h2>
+        <p class="dash-data__lead">
+          Everything you do here is yours. You can download all of it, or delete it — this is your
+          Whole Self data only. Your Living-Literature sign-in is separate: to remove that login,
+          email <a href="mailto:rayan@living-literature.org?subject=Living-Literature%20login%20removal">rayan@living-literature.org</a>.
+        </p>
+        <div class="dash-data__actions">
+          <button id="data-export" class="btn" type="button">Download all my data</button>
+          <button id="data-delete" class="btn dash-data__danger" type="button">Delete all my Whole Self data</button>
+        </div>
+        <p class="dash-data__note">
+          After deleting, you can still sign in — your dashboard will simply be empty. Want to start
+          fresh later? Request a reset at
+          <a href="mailto:rayan@living-literature.org?subject=Whole%20Self%20reset">rayan@living-literature.org</a>.
+        </p>
+      </section>
     </div>
   </section>
 </DarkPageLayout>
@@ -180,6 +199,53 @@ const dimensions: Dim[] = [
           btn.disabled = false;
           btn.textContent = originalLabel;
           alert('Something went wrong. Please try again.');
+        }
+      });
+
+      // ── Your data: export + delete (WSAI data only) ──────────────────────
+      const bearer = async () => {
+        const { data: s } = await supabase!.auth.getSession();
+        return s.session?.access_token ?? null;
+      };
+
+      document.getElementById('data-export')?.addEventListener('click', async () => {
+        const btn = document.getElementById('data-export') as HTMLButtonElement;
+        const label = btn.textContent ?? '';
+        btn.disabled = true; btn.textContent = 'Preparing…';
+        try {
+          const token = await bearer();
+          if (!token) { btn.disabled = false; btn.textContent = label; return; }
+          const resp = await fetch('/api/account/export', { headers: { Authorization: `Bearer ${token}` } });
+          if (!resp.ok) { alert('Could not prepare your data. Please try again.'); btn.disabled = false; btn.textContent = label; return; }
+          const blob = await resp.blob();
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url; a.download = 'whole-self-data.json';
+          document.body.appendChild(a); a.click(); document.body.removeChild(a);
+          URL.revokeObjectURL(url);
+        } catch { alert('Something went wrong. Please try again.'); }
+        btn.disabled = false; btn.textContent = label;
+      });
+
+      document.getElementById('data-delete')?.addEventListener('click', async () => {
+        const typed = prompt('This permanently deletes all your Whole Self data. Your sign-in stays, but the dashboard will be empty.\n\nType DELETE to confirm:');
+        if (typed !== 'DELETE') return;
+        const btn = document.getElementById('data-delete') as HTMLButtonElement;
+        btn.disabled = true; btn.textContent = 'Deleting…';
+        try {
+          const token = await bearer();
+          if (!token) { btn.disabled = false; btn.textContent = 'Delete all my Whole Self data'; return; }
+          const resp = await fetch('/api/account/delete', {
+            method: 'POST',
+            headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+            body: JSON.stringify({ confirm: 'DELETE' }),
+          });
+          if (!resp.ok) { alert('Could not delete your data. Please try again or email us.'); btn.disabled = false; btn.textContent = 'Delete all my Whole Self data'; return; }
+          alert('Your Whole Self data has been deleted.');
+          window.location.reload();
+        } catch {
+          alert('Something went wrong. Please try again.');
+          btn.disabled = false; btn.textContent = 'Delete all my Whole Self data';
         }
       });
     })();
@@ -468,4 +534,26 @@ const dimensions: Dim[] = [
     border-top: 1px solid var(--rule);
     padding-top: 1.4rem;
   }
+
+  .dash-data {
+    margin-top: 3rem;
+    border-top: 1px solid var(--rule);
+    padding-top: 1.8rem;
+    max-width: 46rem;
+  }
+  .dash-data h2 {
+    font-family: var(--mono);
+    font-size: 0.68rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--ink-faint);
+    margin: 0 0 0.8rem;
+  }
+  .dash-data__lead { color: var(--ink-soft); font-size: 0.92rem; line-height: 1.6; margin: 0 0 1.1rem; }
+  .dash-data__actions { display: flex; gap: 0.8rem; flex-wrap: wrap; margin-bottom: 0.9rem; }
+  .dash-data__actions .btn { font-size: 0.78rem; }
+  .dash-data__danger { border-color: var(--ochre-dark); color: var(--ochre-dark); }
+  .dash-data__danger:hover { background: var(--ochre-dark); border-color: var(--ochre-dark); color: var(--paper); }
+  .dash-data__note { font-size: 0.85rem; color: var(--ink-faint); line-height: 1.55; margin: 0; }
+  .dash-data a { color: var(--ochre-dark); }
 </style>
