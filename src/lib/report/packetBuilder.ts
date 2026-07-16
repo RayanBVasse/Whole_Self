@@ -29,6 +29,9 @@ export interface Quote {
 export interface WithinModuleTension {
   pattern: string;
   question: string;
+  /** declarative "that ___" clause for the report's synthesis Big-Five tie
+   *  (v2 BigFive-Woven handoff) — fixed per tension type, not personalized. */
+  synthesis_clause: string;
 }
 
 export interface MiniReflection {
@@ -227,6 +230,7 @@ function pfiTension(facets: Record<string, number>): WithinModuleTension | null 
     return {
       pattern: 'Same in every room, yet rarely fully yourself',
       question: 'Where does the steady, un-performing version of you cost you something — and where does it protect you?',
+      synthesis_clause: 'your consistency lives alongside rarely feeling fully yourself',
     };
   }
   return null;
@@ -238,6 +242,7 @@ function stiTension(compositeRaw: number, narrative: string[]): WithinModuleTens
     return {
       pattern: 'Solitude reads high and chosen, yet the narrative carries exclusion',
       question: 'How much of your ease alone is chosen, and how much was forged by not being let in?',
+      synthesis_clause: 'your solitude reads as autonomy rather than aversion',
     };
   }
   return null;
@@ -248,6 +253,7 @@ function btiTension(autonomous: number, narrative: string[]): WithinModuleTensio
     return {
       pattern: 'Autonomy-preserving belonging alongside a history of exclusion',
       question: 'Is autonomy here a stance you value — or the belonging you built when the other kinds were not safe? Both can be true; which feels truer?',
+      synthesis_clause: 'your independence was as much forged as chosen',
     };
   }
   return null;

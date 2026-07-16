@@ -8,8 +8,15 @@
  * synthesis) from a structured brief — she never sees a free hand with facts.
  * Her output is Wall-2 screened before it enters the page.
  *
+ * The Big-Five bridge lines (per lens) and the synthesis's Big-Five tie
+ * paragraph are a separate, ALWAYS-deterministic layer — never sent to the
+ * LLM, never phrased by Selene — built from fixed adjacency copy and
+ * threshold-based folk-trait phrases. The assembled tie paragraph is still
+ * Wall-2 screened (belt-and-braces) with its own static fallback.
+ *
  * Guardrails: descriptive never diagnostic; no ranking/percentiles; Big Five is
- * context only (never a user score); quote-or-cut (only brief quotes are used).
+ * context only (never a user score, adjacency/translation only — construct to
+ * trait, never user to trait-score); quote-or-cut (only brief quotes are used).
  *
  * Pairs with packetBuilder.ts (mini_reflection blocks) and the Marcel exemplar.
  */
@@ -38,17 +45,20 @@ const LENS_LABEL: Record<LensKey, string> = {
 
 // ── Authored, vetted copy ─────────────────────────────────────────────────────
 
+/** Rendered inline per lens as "*In Big Five terms:* {value}" — the familiar
+ *  anchor plus the mandatory "but" differentiator. Canonical wording per the
+ *  BigFive-Woven handoff; personalize numbers only, never the trait claim. */
 const BIG_FIVE_ADJACENCY: Record<LensKey, string> = {
   solitude:
-    'Looks like plain introversion at the trait layer, but the research reads it better as autonomy than introversion (Nguyen, Weinstein & Ryan, 2022) — a Layer-2 relationship the trait label misses.',
+    'this looks like introversion — but the research reads it as autonomy, not introversion (Nguyen, Weinstein & Ryan, 2022); the lens asks what your solitude is for, not how sociable you are.',
   inner_life:
-    'Curiosity and psychological richness sit in the neighbourhood of Openness — but here we are reading how you use that openness (and, in narrative identity, Layer 3), not scoring the trait.',
+    'curiosity and richness sit in the neighbourhood of Openness — but Openness asks how much; this asks what your inner life is made of (Layer 3, your story), which is why coherence matters more here than any trait score.',
   persona:
-    'Self-monitoring shapes how your traits get expressed across rooms, not which traits you have — a Layer-2 lens on the surface, not a reading of the person underneath.',
+    "no single dial names this — staying the same (or shifting) across rooms is about how you express whatever traits you have (self-monitoring; Snyder, 1974), a layer the Big Five doesn't reach.",
   belonging:
-    'Bonding style brushes against Agreeableness and Extraversion, but belonging is learned and relational (Layer 2) — how you have come to connect, not a fixed sociability score.',
+    "the Big Five's agreeableness/extraversion touch how much you seek people; this reads how you belong — a characteristic adaptation (Layer 2) no trait score captures.",
   culture:
-    'Cuts across the whole trait layer: living between cultural frames changes how any trait shows up depending on which frame is active — context the Big Five, measured once, cannot capture.',
+    'openness sits near the willingness to move across cultural frames — but this is your lived cultural story (Layers 2–3), how the frames sit for you, not a disposition.',
 };
 
 const LENS_DOESNT_MEAN: Record<LensKey, string> = {
@@ -71,11 +81,11 @@ const WHAT_THIS_IS = `
 const LAYERS = `
 <p>Psychology tends to describe a person in three layers (McAdams &amp; Pals, 2006). It helps to know which one you are reading here.</p>
 <ul>
-<li><strong>Layer 1 — traits.</strong> The broad, stable dispositions — the <strong>Big Five</strong> (openness, conscientiousness, extraversion, agreeableness, neuroticism). This is where the familiar “personality test” lives. <em>This reflection does not measure your Big Five</em> — we did not test your traits, and we will not guess them.</li>
+<li><strong>Layer 1 — traits.</strong> The broad, stable dispositions — the <strong>Big Five</strong> (openness, conscientiousness, extraversion, agreeableness, neuroticism). This is where the familiar “personality test” lives. This reflection is not a Big Five test — <em>we did not measure your Big Five</em>, and we will not guess it.</li>
 <li><strong>Layer 2 — characteristic adaptations.</strong> How you <em>use</em> what you are: your goals, values, coping, and the ways you have learned to handle solitude, belonging, and cultural life. <strong>Most of this reflection lives here.</strong></li>
 <li><strong>Layer 3 — narrative identity.</strong> The story you tell to make sense of it all. Your Inner-Life lens reaches into this layer.</li>
 </ul>
-<p>So when a reading below brushes up against the Big Five, we say <em>how it relates</em> — not to score you, but to show where the trait layer ends and the lived layer begins. A clean example: high solitude tolerance looks, at Layer 1, like plain “introversion.” But the research finds it is better explained by <strong>autonomy than by introversion</strong> (Nguyen, Weinstein &amp; Ryan, 2022) — a Layer-2 story the trait label misses. That gap, between the trait and the lived relationship, is the whole reason this report exists.</p>`;
+<p>So when a reading below brushes up against the Big Five, we say <em>how it relates</em> — not to score you, but to show where the trait layer ends and the lived layer begins. A clean example: high solitude tolerance looks, at Layer 1, like plain “introversion.” But the research finds it is better explained by <strong>autonomy than by introversion</strong> (Nguyen, Weinstein &amp; Ryan, 2022) — a Layer-2 story the trait label misses. That gap, between the trait and the lived relationship, is the whole reason this report exists. Below, each lens notes in a line <strong>where it sits on the Big Five</strong> — the familiar map — and the synthesis draws those threads together at the end.</p>`;
 
 const HOW_MADE = `
 <p>Your readings were produced by <strong>fixed, transparent rules</strong>, not by an AI deciding what you are like — you could check the arithmetic. Selene did only two things: she <strong>asked</strong> the questions and drew out your words, and she <strong>phrased</strong> this report. She never judged, scored, or decided what is true about you. Two safety checks bracket everything she writes: one screens your text for crisis before anything else, and one makes sure nothing she says diagnoses, ranks, predicts, prescribes, or tells you who you are. Selene is a <em>lamp, not an audience</em>: she asks more than she tells, keeps no memory between sessions, and never flatters.</p>`;
@@ -169,6 +179,60 @@ function coOccurrenceLine(packet: FindingsPacket): string | null {
     return 'curiosity and psychological richness tend to travel together as facets of an openness-adjacent orientation (Oishi & Westgate, 2022; Kashdan et al., 2018)';
   }
   return null;
+}
+
+// ── Big Five synthesis tie (v2 BigFive-Woven handoff) ──────────────────────────
+// A deterministic, folk-Big-Five reading built from whichever lenses have a
+// clean trait analogy (Persona and Culture deliberately never contribute —
+// their own bridge lines are the two most hedged: "no single dial names this"
+// and "sits near... not a disposition"), plus whichever within-module tensions
+// fired, reused via their fixed synthesis_clause. Never LLM-authored.
+
+const TRAIT_ADJACENT_FALLBACK = 'somewhere in the moderate middle on most of the usual dials';
+const TENSION_FALLBACK = 'the way these five readings sit together as a particular life, not a set of dials';
+const BIG_FIVE_TIE_FALLBACK =
+  "A Big Five test would have placed you on five broad dials and stopped there. What the dials can't see is the shape underneath — how you use what you are, and the story you tell about it. That is where this reflection actually lives.";
+
+function joinOxford(items: string[]): string {
+  if (items.length === 0) return '';
+  if (items.length === 1) return items[0];
+  if (items.length === 2) return `${items[0]} and ${items[1]}`;
+  return `${items.slice(0, -1).join(', ')}, and ${items[items.length - 1]}`;
+}
+
+/** Folk-Big-Five phrases — only for lenses with a clean trait analogy. */
+function traitAdjacentPhrases(packet: FindingsPacket): string[] {
+  const m = packet.modules;
+  const phrases: string[] = [];
+  const stiNorm = m.sti.composite > 1 ? m.sti.composite / 50 : m.sti.composite;
+  if (stiNorm >= 0.7) phrases.push('introverted');
+  if (m.pri.curiosity >= 0.65 || m.pri.richness >= 0.65) phrases.push('high in openness');
+  if (m.bti.dimension_ratios.autonomous >= 0.7) phrases.push('low on the need to affiliate');
+  return phrases;
+}
+
+/** Declarative "that ___" clauses reused from whichever tensions fired. */
+function lensThroughlines(packet: FindingsPacket): string[] {
+  const keys: (keyof FindingsPacket['mini_reflections'])[] = ['sti', 'pfi', 'bti'];
+  return keys
+    .map((k) => packet.mini_reflections[k].within_module_tension?.synthesis_clause)
+    .filter((c): c is string => !!c);
+}
+
+function bigFiveTie(packet: FindingsPacket): string {
+  const traits = traitAdjacentPhrases(packet);
+  const traitPhrase = traits.length ? joinOxford(traits) : TRAIT_ADJACENT_FALLBACK;
+  const throughlines = lensThroughlines(packet).map((c) => `that ${c}`);
+  const shapeClause = throughlines.length ? joinOxford(throughlines) : TENSION_FALLBACK;
+  return `A Big Five test would have placed you on five broad dials and stopped there — most likely reading you as ${traitPhrase}. None of that would be wrong; none of it would be the point. What the dials can't see is the shape underneath — ${shapeClause}. Those are the Level-2 and Level-3 things — how you use what you are, and the story you tell about it — and they are where this reflection actually lives.`;
+}
+
+/** Wall-2 screens the assembled tie; falls back to a static, pre-vetted
+ *  paragraph (never the dynamic one) if it somehow trips a banned category. */
+function resolveBigFiveTie(packet: FindingsPacket): { text: string; fellBack: boolean } {
+  const candidate = bigFiveTie(packet);
+  if (refusalCheck(candidate).pass) return { text: candidate, fellBack: false };
+  return { text: BIG_FIVE_TIE_FALLBACK, fellBack: true };
 }
 
 export function buildReportBrief(packet: FindingsPacket): ReportBrief {
@@ -327,8 +391,9 @@ const CSS_V2 = `
   .lens-idea { color: #555; margin-bottom: 0.5rem; }
   .lens-note { color: #555; font-style: italic; }
   .lens-tension { border-left: 3px solid #c8a96e; padding-left: 0.9rem; margin: 1rem 0; }
+  .lens-bigfive { color: #555; margin-top: 0.5rem; }
   .lens-what { color: #555; font-style: italic; margin-top: 0.5rem; }
-  .adjacency td:first-child { font-weight: 700; width: 9rem; }
+  .big-five-tie { margin-top: 1rem; }
 `;
 
 function renderLens(l: LensBrief, phrased: string): string {
@@ -340,6 +405,7 @@ function renderLens(l: LensBrief, phrased: string): string {
     ${l.reflective_quote ? `<blockquote>"${esc(l.reflective_quote)}"</blockquote>` : ''}
     ${l.meta_question ? `<p class="lens-note">A question you carried in — worth noting as a question, not a reading: <em>"${esc(l.meta_question)}"</em></p>` : ''}
     ${l.tension_question ? `<p class="lens-tension"><em>A tension worth sitting with:</em> ${esc(l.tension_question)}</p>` : ''}
+    <p class="lens-bigfive"><em>In Big Five terms:</em> ${esc(l.big_five_adjacency)}</p>
     <p class="lens-what"><em>What it doesn't mean:</em> ${esc(l.doesnt_mean)}</p>`;
 }
 
@@ -351,19 +417,6 @@ function refIdFor(key: LensKey): string {
     case 'belonging': return 'bti.category';
     case 'culture': return 'cci.self_construal';
   }
-}
-
-function renderAdjacencyTable(): string {
-  const rows = LENS_ORDER.map((k) => {
-    const short = LENS_LABEL[k].split(' — ')[0];
-    return `<tr><td>${esc(short)}</td><td>${esc(BIG_FIVE_ADJACENCY[k])}</td></tr>`;
-  }).join('\n');
-  return `
-    <table class="adjacency">
-      <thead><tr><th>Lens</th><th>How it relates to the Big Five (Layer 1)</th></tr></thead>
-      <tbody>${rows}</tbody>
-    </table>
-    <p style="font-size:0.85rem;color:#777;margin-top:0.6rem">We did not measure your Big Five. These are adjacencies — how each lived reading relates to the trait layer — not trait scores.</p>`;
 }
 
 function renderTable(packet: FindingsPacket): string {
@@ -390,6 +443,7 @@ function assembleReportHtml(
   brief: ReportBrief,
   phrased: PhrasedSections,
   packet: FindingsPacket,
+  bigFiveTieText: string,
   email?: string,
 ): string {
   const date = new Date(packet.generated_at).toLocaleDateString('en-GB', {
@@ -424,9 +478,6 @@ function assembleReportHtml(
     <p>Each lens pairs a little of the science with your own reading — drawn from the reflection you did in that module.</p>
     ${lensesHtml}
 
-    <h2>How each lens relates to the Big Five</h2>
-    ${renderAdjacencyTable()}
-
     <h2>The cross-check — your own answers, side by side</h2>
     ${renderProse(phrased.cross_check)}
 
@@ -434,6 +485,7 @@ function assembleReportHtml(
     ${renderProse(phrased.synthesis)}
     ${anchorQuote ? `<blockquote>"${esc(anchorQuote)}"</blockquote>` : ''}
     <p>${esc(SYNTHESIS_CLOSE)}</p>
+    <p class="big-five-tie"><strong>And in the terms you already know:</strong> ${esc(bigFiveTieText)}</p>
 
     <h2>Where this goes next</h2>
     ${WHERE_NEXT}
@@ -497,5 +549,9 @@ export async function generateReportV2(
   }
 
   const { resolved, fallbacks } = resolveBlocks(template, partial);
-  return { html: assembleReportHtml(brief, resolved, packet, email), fallbacks };
+
+  const tie = resolveBigFiveTie(packet);
+  if (tie.fellBack) fallbacks.push('big_five_tie');
+
+  return { html: assembleReportHtml(brief, resolved, packet, tie.text, email), fallbacks };
 }

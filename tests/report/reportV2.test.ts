@@ -34,11 +34,11 @@ function marcelPacket(): FindingsPacket {
       bti: { dimension_ratios: { category: 0, relational: 0.5, exchange: 0.25, autonomous: 1.0 }, dominant_motif: 'Autonomous', dominant_ratio: 1.0, quotes: [misfitQ, extraQ] },
     },
     mini_reflections: {
-      sti: mr('monastic_temperament', [soloQ], { pattern: 'x', question: 'How much of your ease alone is chosen, and how much was forged by not being let in?' }),
+      sti: mr('monastic_temperament', [soloQ], { pattern: 'x', question: 'How much of your ease alone is chosen, and how much was forged by not being let in?', synthesis_clause: 'your solitude reads as autonomy rather than aversion' }),
       pri: mr('', [resilQ], null),
-      pfi: mr('', [], { pattern: 'x', question: 'Where does the steady, un-performing version of you cost you something?' }),
+      pfi: mr('', [], { pattern: 'x', question: 'Where does the steady, un-performing version of you cost you something?', synthesis_clause: 'your consistency lives alongside rarely feeling fully yourself' }),
       cci: mr('', [], null),
-      bti: mr('Autonomous', [misfitQ, extraQ], { pattern: 'x', question: 'Is autonomy here a stance you value — or the belonging you built when the other kinds were not safe?' }),
+      bti: mr('Autonomous', [misfitQ, extraQ], { pattern: 'x', question: 'Is autonomy here a stance you value — or the belonging you built when the other kinds were not safe?', synthesis_clause: 'your independence was as much forged as chosen' }),
     },
     wall3: { self_reflection: 0.77, insight: 0.6, fired: false },
     cross_checks: [],
@@ -79,6 +79,55 @@ describe('buildReportBrief (Marcel exemplar shape)', () => {
   it('does not reuse a lens quote as the synthesis anchor (de-dup)', () => {
     const used = new Set(brief.lenses.map((l) => l.reflective_quote).filter(Boolean));
     expect(used.has(brief.synthesis.anchor_quote)).toBe(false);
+  });
+
+  it('every lens carries its fixed Big Five bridge line', () => {
+    expect(lens(brief, 'solitude').big_five_adjacency).toContain('autonomy, not introversion');
+    expect(lens(brief, 'inner_life').big_five_adjacency).toContain('Openness');
+    expect(lens(brief, 'persona').big_five_adjacency).toContain('no single dial names this');
+    expect(lens(brief, 'belonging').big_five_adjacency).toContain('agreeableness/extraversion');
+    expect(lens(brief, 'culture').big_five_adjacency).toContain('willingness to move across cultural frames');
+  });
+});
+
+describe('Big Five woven through the report (BigFive-Woven handoff)', () => {
+  it('renders "In Big Five terms:" per lens, before "What it doesn\'t mean", no standalone table', async () => {
+    const res = await generateReportV2(marcelPacket(), undefined, stub(validJson));
+    const html = res.html;
+    expect(html).not.toContain('How each lens relates to the Big Five'); // standalone table retired
+    expect((html.match(/In Big Five terms:/g) ?? []).length).toBe(5); // one per lens
+    const bigFiveIdx = html.indexOf('In Big Five terms:');
+    const doesntMeanIdx = html.indexOf("What it doesn't mean:");
+    expect(bigFiveIdx).toBeGreaterThan(-1);
+    expect(bigFiveIdx).toBeLessThan(doesntMeanIdx);
+  });
+
+  it('Layers section carries the forward-pointer', async () => {
+    const res = await generateReportV2(marcelPacket(), undefined, stub(validJson));
+    expect(res.html).toContain('where it sits on the Big Five');
+  });
+
+  it('synthesis tie: all 3 traits + all 3 tensions fire (Marcel triggers everything)', async () => {
+    const res = await generateReportV2(marcelPacket(), undefined, stub(validJson));
+    expect(res.fallbacks).not.toContain('big_five_tie');
+    expect(res.html).toContain('And in the terms you already know:');
+    expect(res.html).toContain('introverted, high in openness, and low on the need to affiliate');
+    expect(res.html).toContain('that your solitude reads as autonomy rather than aversion');
+    expect(res.html).toContain('that your consistency lives alongside rarely feeling fully yourself');
+    expect(res.html).toContain('that your independence was as much forged as chosen');
+  });
+
+  it('synthesis tie falls back gracefully when no traits/tensions fire', async () => {
+    const p = marcelPacket();
+    p.modules.sti.composite = 10; // low — no "introverted"
+    p.modules.pri.curiosity = 0.2; p.modules.pri.richness = 0.2; // no "openness"
+    p.modules.bti.dimension_ratios.autonomous = 0.1; // no "low need to affiliate"
+    p.mini_reflections.sti.within_module_tension = null;
+    p.mini_reflections.pfi.within_module_tension = null;
+    p.mini_reflections.bti.within_module_tension = null;
+    const res = await generateReportV2(p, undefined, stub(validJson));
+    expect(res.html).toContain('somewhere in the moderate middle');
+    expect(res.html).toContain('the way these five readings sit together');
   });
 });
 
