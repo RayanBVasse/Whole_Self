@@ -60,27 +60,6 @@ export const ROOM_MODULES: Record<ModuleKey, ModuleDef> = {
   PFI: {
     name: 'Persona', full: 'Persona Fluidity Index',
     frame: {
-      bg: '#2A2338', surface: '#231C31', surface2: '#2F283E', border: '#453A58',
-      text: '#EDE8F2', soft: '#C4BAD0', faint: '#9A8FAA',
-      accent: '#C490D8', accentDeep: '#D8AAEA', glow: 'rgba(196,144,216,.18)',
-    },
-    paper: {
-      canvas: '#F0ECF6', canvas2: '#E6E0EF', canvasText: '#261E35',
-      canvasSoft: '#6A5E7A', canvasFaint: '#9A8FAA', canvasBorder: '#D8D0E6',
-      canvasAccent: '#8A4AAA', msgSelene: '#F6F2FA', msgUser: '#E6DAEE',
-      reportBg: '#D8D0E8',
-    },
-    ink: {
-      canvas: '#1E1828', canvas2: '#251F30', canvasText: '#EDE8F2',
-      canvasSoft: '#C4BAD0', canvasFaint: '#9A8FAA', canvasBorder: '#3A3048',
-      canvasAccent: '#C490D8', msgSelene: '#221C30', msgUser: '#2C2440',
-      reportBg: '#2C2442',
-    },
-  },
-
-  BTI: {
-    name: 'Belonging', full: 'Beyond Tribes Index',
-    frame: {
       bg: '#2C2018', surface: '#261A12', surface2: '#33241B', border: '#4A3526',
       text: '#F0E8DF', soft: '#CEC0B0', faint: '#A08870',
       accent: '#D4834A', accentDeep: '#E89E6A', glow: 'rgba(212,131,74,.20)',
@@ -89,13 +68,34 @@ export const ROOM_MODULES: Record<ModuleKey, ModuleDef> = {
       canvas: '#F5EDE4', canvas2: '#EDE2D5', canvasText: '#2C1E14',
       canvasSoft: '#7A6050', canvasFaint: '#A08870', canvasBorder: '#DDD0BC',
       canvasAccent: '#B06030', msgSelene: '#FAF3EC', msgUser: '#EEDDCA',
-      reportBg: '#E2D5C0',
+      reportBg: '#EDD8C8',
     },
     ink: {
       canvas: '#221510', canvas2: '#2A1C14', canvasText: '#F0E8DF',
       canvasSoft: '#CEC0B0', canvasFaint: '#A08870', canvasBorder: '#3E2D20',
       canvasAccent: '#D4834A', msgSelene: '#261812', msgUser: '#301E14',
-      reportBg: '#352618',
+      reportBg: '#2E1E14',
+    },
+  },
+
+  BTI: {
+    name: 'Belonging', full: 'Beyond Tribes Index',
+    frame: {
+      bg: '#232B18', surface: '#1E2614', surface2: '#28331C', border: '#3D4A28',
+      text: '#EEF0E0', soft: '#C8CFB0', faint: '#98A078',
+      accent: '#B7CC5C', accentDeep: '#CADD78', glow: 'rgba(183,204,92,.20)',
+    },
+    paper: {
+      canvas: '#F3F5E8', canvas2: '#E9EDD8', canvasText: '#212A14',
+      canvasSoft: '#68705A', canvasFaint: '#98A078', canvasBorder: '#D4DCB8',
+      canvasAccent: '#7A9030', msgSelene: '#F8FAEE', msgUser: '#E4EAD0',
+      reportBg: '#E2E8CC',
+    },
+    ink: {
+      canvas: '#181F10', canvas2: '#202815', canvasText: '#EEF0E0',
+      canvasSoft: '#C8CFB0', canvasFaint: '#98A078', canvasBorder: '#333F20',
+      canvasAccent: '#B7CC5C', msgSelene: '#1C2312', msgUser: '#242C16',
+      reportBg: '#222A14',
     },
   },
 
